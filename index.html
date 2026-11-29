@@ -439,8 +439,12 @@ let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 function blank(){return {rate:47.6,cats:[...DEF_CATS],fixedCats:[...DEF_FIXED],plans:[],debts:[],periods:[]}}
 if(!S||!S.periods) S=blank();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-function fill(){['cats','fixedCats','plans','periods','debts','wallets'].forEach(k=>{if(!S[k])S[k]=[]});if(!S.extraSrc)S.extraSrc=['مكافأة','عمل إضافي','هدية','بيع غرض'];if(!S.profile)S.profile={name:'',home:'',email:'',phone:'',photo:''};if(!S.lang)S.lang='ar';if(S.rateAuto===undefined)S.rateAuto=true}
-fill(); LANG=S.lang;
+/* v35: an account from before the currency choice (25 Nov 2026), switched to "$" by mistake while paid in dollars and spending in pounds:
+   spending goes back to pounds, and salaries entered as "$" since then become dollar salaries. Accounts that chose $ from the start are left alone. */
+function fixCur(){if(S.cur==='USD'&&S.periods.some(p=>p.start<'2026-11-25'||p.salary.cur==='USD'||p.transfers.length)){
+  S.cur='EGP';S.rateAuto=true;S.periods.forEach(p=>{if(p.start>='2026-11-25'&&p.salary.cur==='EGP')p.salary.cur='USD'});return true}}
+function fill(){['cats','fixedCats','plans','periods','debts','wallets'].forEach(k=>{if(!S[k])S[k]=[]});if(!S.extraSrc)S.extraSrc=['مكافأة','عمل إضافي','هدية','بيع غرض'];if(!S.profile)S.profile={name:'',home:'',email:'',phone:'',photo:''};if(!S.lang)S.lang='ar';if(S.rateAuto===undefined)S.rateAuto=true;fixCur()}
+fill(); LANG=S.lang; try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 function save(fromCloud){if(!fromCloud)S._ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast(L('مساحة التخزين ممتلئة، جرّب صورة أصغر','Storage is full, try a smaller photo'))}if(!fromCloud){SYNC.push();DRIVE.push()}}
 
 /* ---------- sync between phone and laptop (Firebase, the owner's own project) ---------- */
@@ -998,8 +1002,8 @@ function walletsCard(){
 /* the top of Home in each new shape: same numbers, different picture */
 function topFor(c,closed){
   const p=c.p, k=SKIN();
-  const pct=Math.min(100,Math.round((c.fixedAll+c.daily)/Math.max(1,c.budget)*100));
-  const spent=c.fixedAll+c.daily;
+  const spent=c.fixedPaid+c.daily; // only what was really paid: a new month starts at 0%
+  const pct=Math.min(100,Math.round(spent/Math.max(1,c.budget)*100));
   const range=`${dshort(p.start)} ${L('إلى','to')} ${dshort(c.end)}`;
   const salary=p.salary.cur==='USD'?'$'+fmt(p.salary.amount):fmt(p.salary.amount)+' '+CUR();
   const today=p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0);
@@ -1075,7 +1079,7 @@ function home(){
   const maxCat=cats.length?cats[0][1]:1;
   const perDay=Array.from({length:c.D},(_,i)=>{const dt=addDays(p.start,i);return p.daily.filter(d=>d.date===dt).reduce((a,d)=>a+d.amount,0)});
   const maxDay=Math.max(1,...perDay);
-  const used=c.fixedAll+c.daily, tot=Math.max(c.budget,used,1);
+  const used=c.fixedPaid+c.daily, tot=Math.max(c.budget,used,1);
   const recent=[...p.daily].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
   const closed=!!p.end;
   const unpaid=c.fixedAll-c.fixedPaid;
@@ -1093,8 +1097,8 @@ function home(){
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;justify-content:space-between;font-size:13px"><span>${L('المصروف من الراتب','Used of salary')}</span><b class="num">${Math.round(used/Math.max(1,c.budget)*100)}%</b></div>
-      <div class="meter"><i style="width:${c.fixedAll/tot*100}%;background:var(--usd)"></i><i style="width:${c.daily/tot*100}%;background:var(--accent)"></i></div>
-      <div class="legend"><span><i style="background:var(--usd)"></i>${L('أساسية','Bills')} ${fmt(c.fixedAll)}</span><span><i style="background:var(--accent)"></i>${L('يومية','Daily')} ${fmt(c.daily)}</span><span><i style="background:var(--accent-soft)"></i>${L('الراتب ≈','Salary ≈')} ${fmt(c.budget)} ${CUR()}</span></div>
+      <div class="meter"><i style="width:${c.fixedPaid/tot*100}%;background:var(--usd)"></i><i style="width:${c.daily/tot*100}%;background:var(--accent)"></i></div>
+      <div class="legend"><span><i style="background:var(--usd)"></i>${L('أساسية مدفوعة','Bills paid')} ${fmt(c.fixedPaid)}</span><span><i style="background:var(--accent)"></i>${L('يومية','Daily')} ${fmt(c.daily)}</span><span><i style="background:var(--accent-soft)"></i>${L('الراتب ≈','Salary ≈')} ${fmt(c.budget)} ${CUR()}</span></div>
     </div>
   </section>`,
     days:()=>`<section>
