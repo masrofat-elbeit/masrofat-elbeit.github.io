@@ -360,7 +360,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-11-29 · 34';
+const VER='2026-11-29 · 35';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1462,7 +1462,10 @@ function openSheet(kind,o){
     </div>
     <div class="field"><label>${L('بأي عملة تستلم راتبك؟','Which currency is your salary paid in?')}</label><div class="chips" id="nCur"><button class="chip ${sal.cur==='USD'&&dollarOK()?'on':''}" data-pick="USD" ${dollarOK()?'':'hidden'}>${L('بالدولار $','In dollars $')}</button><button class="chip ${sal.cur==='EGP'||!dollarOK()?'on':''}" data-pick="EGP">${L(`بـ${CUR()}`,`In ${CUR()}`)}</button></div></div>
     <div class="grid2"><div class="field"><label for="nAmt">${L('المبلغ','Amount')}</label><input id="nAmt" class="num" inputmode="decimal" value="${sal.amount||''}" placeholder="0"></div>
-    <div class="field" id="nRateF" ${sal.cur==='USD'?'':'hidden'}><label for="nRate">${L('سعر الدولار اليوم','Today\'s dollar rate')}</label><input id="nRate" class="num" inputmode="decimal" value="${S.rate}"></div></div>
+    <div class="field" id="nRateF" ${sal.cur==='USD'&&dollarOK()?'':'hidden'}><label for="nRate">${L('سعر الدولار اليوم','Today\'s dollar rate')}</label><input id="nRate" class="num" inputmode="decimal" value="${S.rate}"></div></div>
+    <div id="nConvF" ${sal.cur==='USD'&&dollarOK()?'':'hidden'}><div class="field"><label for="nConv">${L(`كم دولارًا ستحوّل إلى ${CUR()} للصرف؟`,`How many dollars will you convert to ${CUR()} to spend?`)}</label><input id="nConv" class="num" inputmode="decimal" placeholder="0"></div>
+    <div class="conv" id="nConvOut" style="display:block"></div></div>
+    ${dollarOK()?'':`<p class="note" style="margin:0">${L('تستلم بالدولار وتصرف بالجنيه؟ اجعل «العملة» في الإعدادات «جنيه مصري»، وسيظهر هنا اختيار «بالدولار $».','Paid in dollars but spend in pounds? Set "Currency" in Settings to Egyptian pound, and "In dollars $" will show here.')}</p>`}
     ${op?`<div class="conv" style="display:block"><span>${L('سيُغلق','Closing')} <b style="font-size:inherit;color:inherit">${pname(op)}</b> ${L('يوم','on')} <span id="nClose">${dshort(addDays(date,-1))}</span>. ${L('إجمالي مصروفاته حتى الآن','Spent so far')} <b class="num" style="font-size:inherit">${fmt(cs.daily+cs.fixedPaid)} ${CUR()}</b>${L('، ويمكنك الرجوع إليه في أي وقت من «الشهور».','; you can reopen it any time from "Months".')}</span></div>
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nCopy" class="chk" checked> ${L('انقل المصروفات الأساسية (إيجار، كهرباء…) إلى الشهر الجديد','Carry bills (rent, electricity…) to the new month')}</label>
     ${cs.cash>0?`<div class="conv" style="display:block;background:var(--accent-soft)">${L(`المتبقي معك من ${pname(op)}`,`Left from ${pname(op)}`)} <b class="num" style="font-size:18px;color:var(--accent-text)">${fmt(cs.cash)} ${CUR()}</b>${S.wallets.length?L('. ماذا تفعل به؟','. What to do with it?'):''}</div>
@@ -1575,6 +1578,7 @@ function openSheet(kind,o){
   document.documentElement.classList.add('modal');
   NAVSHEET=['cat','wMove'].includes(kind)?null:{kind,id:o&&o.id||null};saveNav();
   if(kind==='wMove')updWm();
+  if(kind==='newPeriod')updNConv();
 }
 function closeSheet(fromBack){if(!sheetOpen())return;VOICE.stop();$('#overlay').innerHTML='';setTimeout(()=>{SYNC.flush();DRIVE.flush()},50);
   document.documentElement.classList.remove('modal');NAVSHEET=null;saveNav();
@@ -1663,6 +1667,9 @@ function updWm(){const b=$('#wmPrev');if(!b)return;const a=numv('#wmAmt'),cash=+
   const box=(lb,x,y)=>`<div class="stat"><span>${lb}</span><b class="num" dir="ltr" style="font-size:16px;text-align:end">${fmt(x)} → ${fmt(y)}</b></div>`;
   b.innerHTML=(fromCash?box(L('المال الذي معك','Your cash'),cash,inn?cash-a:cash+a):'')+box(L('رصيد المحفظة','Wallet balance'),bal,inn?bal+a:bal-a)}
 function updNSave(){const i=$('#nSave');if(!i)return;const max=+i.dataset.max,v=Math.min(max,numv('#nSave'));const l=$('#nCarryL');if(l)l.innerHTML=L(`انقل المتبقي (<b class="num">${fmt(max-v)}</b> ${CUR()}) مع الراتب الجديد`,`Carry the rest (<b class="num">${fmt(max-v)}</b> ${CUR()}) to the new salary`)}
+function updNConv(){const o=$('#nConvOut');if(!o)return;const a=numv('#nAmt'),r=numv('#nRate')||S.rate,v=Math.min(a,numv('#nConv'));
+  o.innerHTML=v>0?L(`ستحصل على <b class="num" style="font-size:inherit">${fmt(v*r)} ${CUR()}</b> للصرف (بسعر ${r})، ويبقى معك <b class="num" style="font-size:inherit">$${fmt(a-v)}</b> بالدولار.`,`You get <b class="num" style="font-size:inherit">${fmt(v*r)} ${CUR()}</b> to spend (at ${r}), and keep <b class="num" style="font-size:inherit">$${fmt(a-v)}</b> in dollars.`)
+  :L(`الراتب <b class="num" style="font-size:inherit">$${fmt(a)}</b> ≈ ${fmt(a*r)} ${CUR()}. اكتب ما ستحوّله الآن، والباقي يبقى بالدولار وتحوّله لاحقًا.`,`Salary <b class="num" style="font-size:inherit">$${fmt(a)}</b> ≈ ${fmt(a*r)} ${CUR()}. Enter what you convert now; the rest stays in dollars for later.`)}
 function updConv(){const o=$('#cvOut');if(o)o.textContent=fmt(numv('#cvUsd')*numv('#cvRate'))+' '+CUR()}
 const go=t=>{if(t!==tab){try{history.pushState({app:1,tab:t},'')}catch(e){}}tab=t;filter='*';QUICK=false;render();scrollTo(0,0)};
 const RO_MSG=()=>L('هذا الشهر مغلق. افتحه للتعديل أولًا','This month is closed. Unlock it first');
@@ -1691,7 +1698,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.go){go(t.dataset.go);return}
   if(t.dataset.filter){filter=t.dataset.filter;render();return}
   if(t.dataset.open){if(isRO()&&!['plan','newPeriod','walletEdit','more','look','share'].includes(t.dataset.open)){toast(RO_MSG());return}openSheet(t.dataset.open);return}
-  if(t.dataset.pick){t.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===t));if(t.parentNode.id==='pType')$('#pTurnF').hidden=t.dataset.pick!=='جمعية';if(t.parentNode.id==='nCur')$('#nRateF').hidden=t.dataset.pick!=='USD';if(t.parentNode.id==='wmFrom'){$('#wmSrcF').hidden=t.dataset.pick!=='ext';updWm()}return}
+  if(t.dataset.pick){t.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===t));if(t.parentNode.id==='pType')$('#pTurnF').hidden=t.dataset.pick!=='جمعية';if(t.parentNode.id==='nCur'){$('#nRateF').hidden=$('#nConvF').hidden=t.dataset.pick!=='USD';updNConv()}if(t.parentNode.id==='wmFrom'){$('#wmSrcF').hidden=t.dataset.pick!=='ext';updWm()}return}
   if(t.dataset.delplan){S.plans=S.plans.filter(x=>x.id!==t.dataset.delplan);save();render();toast(L('تم الحذف','Deleted'));return}
   if(t.dataset.del){const [list,id]=t.dataset.del.split(':');const p=P();p[list]=(p[list]||[]).filter(x=>x.id!==id);save();render();toast(L('تم الحذف','Deleted'));return}
   const a=t.dataset.act;
@@ -1737,7 +1744,8 @@ document.addEventListener('click',e=>{
     const op=openP();
     if(op&&date<=op.start){toast(L('يجب أن يكون التاريخ بعد ','Date must be after ')+dshort(op.start));return}
     const nr=numv('#nRate'); if(nr) S.rate=nr;
-    const np={id:uid(),key,start:date,end:null,salary:{amount,cur},transfers:[],fixed:[],daily:[]};
+    const conv=cur==='USD'&&$('#nConvF')?Math.max(0,Math.min(amount,numv('#nConv'))):0;
+    const np={id:uid(),key,start:date,end:null,salary:{amount,cur},transfers:conv>0?[{id:uid(),date,usd:conv,rate:S.rate}]:[],fixed:[],daily:[]};
     let msg=L('بدأ حساب ','Started ')+keyLabel(key);
     if(op){
       op.end=addDays(date,-1); delete op.planEnd;
@@ -1892,6 +1900,7 @@ document.addEventListener('input',e=>{const id=e.target.id;
   if(id==='salAmt'||id==='salRate')updSal();
   if(id==='wmAmt')updWm();
   if(id==='nSave')updNSave();
+  if(id==='nConv'||id==='nAmt'||id==='nRate')updNConv();
   if(id==='pfName'&&!PHOTO){$('#pfAv').innerHTML=esc(initial(e.target.value))||'—'}
   if(id==='pAmt'||id==='pCount'){const n=Math.round(numv('#pCount')),st=$('#pStart').value||TODAY.slice(0,7);$('#pSum').innerHTML=`<span>${L('الإجمالي','Total')}${n?L(' · آخر شهر ',' · last month ')+keyLabel(shift(st,n-1)):''}</span><b class="num">${fmt(numv('#pAmt')*n)} ${CUR()}</b>`}
 });
