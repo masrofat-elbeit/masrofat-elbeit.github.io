@@ -360,7 +360,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-11-26 · 33';
+const VER='2026-11-29 · 34';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -371,14 +371,14 @@ const CAT_EN={'أكل وشرب':'Food & drinks','مصاريف البيت':'House
 /* ---------- language ---------- */
 let LANG='ar';
 /* income type (S.income): what the money that starts each month is called. undefined = 'salary' (everyone before Nov 2026) */
-const INCOMES=[['salary','راتب','Salary'],['pension','معاش','Pension'],['project','مشروع أو عمل حر','Business or freelance'],['allowance','مصروف من الزوج أو الأهل','Monthly allowance (from spouse or family)']];
+const INCOMES=[['salary','راتب','Salary'],['pension','معاش','Pension'],['project','مشروع أو عمل حر','Business or freelance'],['allowance','مصروف شهري','Monthly allowance']];
 const INC=()=>{const v=typeof S!=='undefined'&&S&&S.income;return INCOMES.some(x=>x[0]===v)?v:'salary'};
 const INC_W={
   pension:{ar:[['راتبك أو دخلك','معاشك أو دخلك'],['بالراتب','بالمعاش'],['الراتب','المعاش'],['راتبك','معاشك'],['راتب','معاش']],
            en:[['salary bank','pension bank'],['Salary','Pension'],['salary','pension']]},
   project:{ar:[['راتبك أو دخلك','دخلك'],['بالراتب','بدخل المشروع'],['الراتب','دخل المشروع'],['راتبك','دخل مشروعك'],['راتب','دخل']],
            en:[['salary bank','bank'],['salary or income','income'],['Salary','Income'],['salary','income']]},
-  allowance:{ar:[['راتبك أو دخلك','مصروف البيت'],['بالراتب','بمصروف البيت'],['الراتب','مصروف البيت'],['راتبك','مصروف البيت'],['راتب شهر','مصروف شهر'],['راتب','مصروف']],
+  allowance:{ar:[['راتبك أو دخلك','مصروفك الشهري'],['بالراتب','بالمصروف الشهري'],['الراتب','المصروف الشهري'],['راتبك','مصروفك الشهري'],['راتب شهر','مصروف شهر'],['راتب','مصروف']],
            en:[['salary bank','bank'],['salary or income','allowance'],['Salary','Allowance'],['salary','allowance']]}};
 const incW=(t,en)=>{const k=INC();if(k==='salary'||typeof t!=='string')return t;for(const [a,b] of INC_W[k][en?'en':'ar'])t=t.split(a).join(b);return t};
 const L=(ar,en)=>LANG==='en'?incW(en,1):incW(ar,0);
@@ -819,7 +819,7 @@ function onboarding(){
     <img class="logo" src="logo.png" alt="">
     <h2>${L('ابدأ حسابك من اليوم','Start your account today')}</h2>
     <div class="field" style="text-align:start"><label for="curSel">${L('عملتك','Your currency')}</label><select id="curSel">${curOpts()}</select></div>
-    <div class="field" style="text-align:start"><label>${L('من أين يأتي المبلغ الذي تصرف منه كل شهر؟','Where does the money you spend each month come from?')}</label><div class="chips" id="incChips" style="flex-wrap:wrap">${incOpts()}</div></div>
+    <div class="field" style="text-align:start"><label>${L('طبيعة الدخل','Type of income')}</label><div class="chips" id="incChips" style="flex-wrap:wrap">${incOpts()}</div></div>
     <p class="note" style="margin:0">${L('سجّل راتبك ويوم استلامه، ويصبح هذا اليوم بداية الشهر. عند استلام الراتب التالي يُغلق هذا الشهر تلقائيًا، ويمكنك الرجوع إليه في أي وقت.','Enter your salary and the day it arrived; that day starts the month. When the next salary arrives, this month closes by itself and you can come back to it any time.')}</p>
     <button class="btn full" data-open="newPeriod">${L('سجّل الراتب وابدأ','Enter salary and start')}</button>
     <button class="btn ghost full" data-act="reset">${L('جرّب التطبيق ببيانات تجريبية','Try it with sample numbers')}</button>
@@ -1331,9 +1331,9 @@ function settings(){
     </div>
   </section>
   <section>
-    <h2>${L('مصدر الدخل الشهري','Monthly income source')}</h2>
+    <h2>${L('طبيعة الدخل','Type of income')}</h2>
     <div class="chips" id="incChips" style="flex-wrap:wrap">${incOpts()}</div>
-    <p class="note" style="margin:0">${(LANG==='en'?(a,b)=>b:(a,b)=>a)('يغيّر الكلمات في التطبيق فقط (راتب، معاش، دخل المشروع، مصروف البيت)، ولا يغيّر أي مبلغ مسجّل. والدخل من عمل إضافي يُسجَّل في «الدخل» ← «دخل إضافي».','Changes the words in the app only (salary, pension, business income, allowance); recorded amounts stay the same. Money from side work goes in "Income" → "Extra money".')}</p>
+    <p class="note" style="margin:0">${(LANG==='en'?(a,b)=>b:(a,b)=>a)('يغيّر الكلمات فقط، ولا يغيّر أي مبلغ.','Changes the words only, not any amount.')}</p>
   </section>
   <section>
     <h2>${L('العملة','Currency')}</h2>
