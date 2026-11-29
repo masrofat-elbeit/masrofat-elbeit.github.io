@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&family=Cairo:wght@700;900&display=block" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0B3F35}
+body{font-family:'Cairo','Readex Pro',sans-serif;color:#fff;position:relative}
+#bg{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 30%,#13705D 0%,#0F5C4D 45%,#08372E 100%)}
+#sad{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 30%,#3b4a57 0%,#26313b 50%,#141b21 100%);opacity:0}
+#dots{position:absolute;inset:-200px;background-image:radial-gradient(rgba(255,255,255,.07) 3px,transparent 3.5px);background-size:60px 60px}
+#stage{position:absolute;inset:0;transform-origin:50% 45%}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:50}
+.scene{position:absolute;inset:0;opacity:0;visibility:hidden}
+.head{position:absolute;top:150px;left:40px;right:40px;text-align:center}
+.emo{font-family:'Noto Color Emoji';font-size:100px;line-height:1.1;display:inline-block}
+.ie{font-family:'Noto Color Emoji';font-size:.9em}
+.h{font-weight:900;font-size:80px;line-height:1.25;text-shadow:0 6px 30px rgba(0,0,0,.25)}
+.s{font-family:'Readex Pro';font-weight:600;font-size:46px;color:#9BE7C6;margin-top:8px}
+.y{color:#FFD166}
+.big{font-weight:900;font-size:180px;line-height:1.1}
+.phone{position:absolute;width:620px;height:1339px;left:230px;top:410px;border-radius:68px;background:#111;padding:14px;box-shadow:0 40px 90px rgba(0,0,0,.45),0 0 0 3px #2a2a2a inset}
+.phone .scr{width:100%;height:100%;border-radius:56px;overflow:hidden;position:relative;background:#fff}
+.phone .scr>img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.fe{position:absolute;font-family:'Noto Color Emoji';font-size:110px;filter:drop-shadow(0 12px 18px rgba(0,0,0,.3))}
+.chip{position:absolute;background:#fff;color:#0F5C4D;font-family:'Readex Pro';font-weight:700;font-size:46px;padding:22px 38px;border-radius:999px;box-shadow:0 18px 40px rgba(0,0,0,.3);white-space:nowrap}
+.chip .e{font-family:'Noto Color Emoji';margin-inline-start:12px}
+.big6{font-size:56px;padding:26px 44px}
+.cap{left:50%;top:282px;z-index:5;transform:translateX(-50%)}
+#brand{position:absolute;top:44px;right:56px;display:flex;align-items:center;gap:16px;font-family:'Readex Pro';font-weight:700;font-size:36px;opacity:.95;z-index:30}
+#brand img{width:64px;height:64px;border-radius:16px;background:#fff;padding:4px}
+#badge{position:absolute;top:40px;left:50px;z-index:30;background:#FFD166;color:#08372E;font-family:'Readex Pro';font-weight:700;font-size:36px;padding:12px 26px;border-radius:999px;opacity:0;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+#dotsbar{position:absolute;top:118px;left:50px;z-index:30;display:flex;gap:8px;opacity:0}
+#dotsbar i{width:26px;height:8px;border-radius:4px;background:rgba(255,255,255,.3)}
+#dotsbar i.on{background:#FFD166}
+.alert{position:absolute;left:70px;right:70px;top:900px;background:#fff;border-radius:36px;border-inline-start:18px solid #D64545;color:#3a1010;padding:30px 40px;box-shadow:0 30px 70px rgba(0,0,0,.4);display:flex;gap:26px;align-items:center}
+.alert .e{font-family:'Noto Color Emoji';font-size:90px}
+.alert b{display:block;font-weight:900;font-size:54px;color:#C0392B}
+.alert small{font-family:'Readex Pro';font-weight:600;font-size:38px}
+.card{position:absolute;left:90px;right:90px;height:240px;background:#fff;color:#0B3F35;border-radius:44px;display:flex;align-items:center;gap:34px;padding:0 50px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.card .e{font-family:'Noto Color Emoji';font-size:105px}
+.card b{display:block;font-weight:900;font-size:56px;line-height:1.2}
+.card small{font-family:'Readex Pro';font-weight:600;font-size:36px;color:#3d6b60}
+.url{font-family:'Readex Pro';font-weight:700;font-size:56px;direction:ltr;background:#fff;color:#0F5C4D;border-radius:999px;padding:22px 50px;display:inline-block}
+.q{position:absolute;font-family:'Cairo';font-weight:900;font-size:150px;color:#FFD166;text-shadow:0 8px 20px rgba(0,0,0,.3)}
+.rays{position:absolute;left:50%;top:40%;width:1700px;height:1700px;margin:-850px 0 0 -850px;background:repeating-conic-gradient(rgba(255,255,255,.10) 0 8deg,transparent 8deg 20deg);border-radius:50%;-webkit-mask:radial-gradient(circle,#000 20%,transparent 65%)}
+.rc{position:absolute;width:150px;height:190px;background:#fff;border-radius:10px;box-shadow:0 14px 30px rgba(0,0,0,.3);padding:18px 16px}
+.rc i{display:block;height:10px;border-radius:5px;background:#cfd8d4;margin:12px 0}
+.rc i:nth-child(1){background:#0F5C4D;width:60%}
+.rc i:last-child{background:#D64545;width:50%;margin-inline-start:auto}
+.sk{width:450px!important;height:972px!important}
+</style></head><body>
+<div id="bg"></div><div id="sad"></div><div id="dots"></div>
+<div id="brand"><img src="logo.png"><span>مصروفات البيت</span></div>
+<div id="badge">ميزة 1 من 9</div>
+<div id="dotsbar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+ <g id="body">
+  <path d="M140 820 C140 650 215 575 350 575 C485 575 560 650 560 820 Z" fill="#2F5BD3"/>
+  <path d="M300 578 L350 650 L400 578 Z" fill="#E9EEF8"/>
+  <rect x="318" y="500" width="64" height="95" rx="20" fill="#D99A6C"/>
+  <circle cx="226" cy="400" r="26" fill="#E8A97F"/><circle cx="474" cy="400" r="26" fill="#E8A97F"/>
+  <ellipse cx="350" cy="392" rx="124" ry="140" fill="#F1B98E"/>
+  <path d="M226 372 C212 262 286 222 350 222 C432 222 492 262 476 372 C462 312 418 296 352 300 C292 302 244 318 226 372 Z" fill="#2B2B33"/>
+ </g>
+ <g id="bill"><rect x="-60" y="-160" width="120" height="160" rx="8" fill="#fff" stroke="#d5ddd9" stroke-width="3"/><rect x="-42" y="-140" width="60" height="10" rx="5" fill="#0F5C4D"/><rect x="-42" y="-115" width="84" height="8" rx="4" fill="#cfd8d4"/><rect x="-42" y="-95" width="84" height="8" rx="4" fill="#cfd8d4"/><rect x="2" y="-50" width="40" height="10" rx="5" fill="#D64545"/></g>
+</defs></svg>
+
+<div id="stage">
+<!-- 1 sad person -->
+<div class="scene" id="s1">
+  <div class="head" style="top:120px"><div class="h" id="s1h">فواتير كتير… <span class="ie">🤯</span></div><div class="h y" id="s1h2" style="font-size:62px;white-space:nowrap">ومش عارف الفلوس بتروح فين؟</div></div>
+  <div class="rc" id="r1" style="left:60px;top:470px"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="rc" id="r2" style="left:860px;top:500px"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="rc" id="r3" style="left:110px;top:760px"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="rc" id="r4" style="left:830px;top:800px"><i></i><i></i><i></i><i></i><i></i></div>
+  <svg id="p1" viewBox="0 0 700 820" style="position:absolute;left:50px;top:772px;width:980px;height:1148px;overflow:visible">
+    <use href="#body"/>
+    <g id="face1">
+      <path d="M266 318 Q296 330 328 344" stroke="#2B2B33" stroke-width="11" fill="none" stroke-linecap="round"/>
+      <path d="M434 318 Q404 330 372 344" stroke="#2B2B33" stroke-width="11" fill="none" stroke-linecap="round"/>
+      <ellipse cx="300" cy="384" rx="22" ry="24" fill="#fff"/><ellipse cx="402" cy="384" rx="22" ry="24" fill="#fff"/>
+      <circle id="pl1" cx="300" cy="392" r="11" fill="#2B2B33"/><circle id="pl2" cx="402" cy="392" r="11" fill="#2B2B33"/>
+      <path d="M312 482 Q350 446 388 482" stroke="#9B4A2E" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <path id="tear" d="M284 412 Q296 440 284 452 Q272 440 284 412 Z" fill="#7FC8F0"/>
+    </g>
+    <g id="armL">
+      <path d="M190 640 C150 610 120 560 120 500" stroke="#2F5BD3" stroke-width="72" fill="none" stroke-linecap="round"/>
+      <g transform="translate(118 430)"><use href="#bill" transform="rotate(-28)"/><use href="#bill" transform="rotate(-10)"/><use href="#bill" transform="rotate(10)"/><use href="#bill" transform="rotate(28)"/><circle cx="0" cy="18" r="36" fill="#F1B98E"/></g>
+    </g>
+    <g id="armR">
+      <path d="M510 640 C560 630 590 600 600 560" stroke="#2F5BD3" stroke-width="72" fill="none" stroke-linecap="round"/>
+      <g transform="translate(600 500)">
+        <rect x="-95" y="-70" width="190" height="120" rx="18" fill="#8B5A2B"/><rect x="-80" y="-58" width="160" height="70" rx="10" fill="#4a2c12"/>
+        <path id="flap" d="M-95 -70 L95 -70 L95 -100 Q0 -140 -95 -100 Z" fill="#A0693A"/><circle cx="0" cy="60" r="36" fill="#F1B98E"/>
+      </g>
+    </g>
+  </svg>
+  <div class="q" id="q1" style="left:300px;top:820px">؟</div><div class="q" id="q2" style="left:700px;top:800px;font-size:120px">؟</div>
+  <div class="fe" id="fly" style="left:860px;top:1330px;font-size:80px">💨</div>
+</div>
+<!-- 2 WAIT -->
+<div class="scene" id="s2">
+  <div class="head" style="top:520px"><div class="emo" id="s2e" style="font-size:240px">✋</div><div class="big y" id="s2h">انتظر!</div><div class="h" id="s2h2" style="font-size:66px">لا تقلق… الحل هنا <span class="ie">👇</span></div></div>
+</div>
+<!-- 3 LOGO -->
+<div class="scene" id="s3">
+  <div class="rays" id="rays"></div>
+  <img src="logo.png" id="lg" style="position:absolute;left:350px;top:520px;width:380px;height:380px;background:#fff;border-radius:86px;padding:32px;box-shadow:0 30px 80px rgba(0,0,0,.4)">
+  <div class="head" style="top:300px"><div class="h" id="lgpre" style="font-size:70px">الحل مع تطبيق</div></div><div class="head" style="top:960px"><div class="h" id="lgt" style="font-size:108px">مصروفات البيت</div><div class="s y" id="lgs" style="font-size:56px;color:#FFD166">9 مميزات في تطبيق واحد <span class="ie">👇</span></div></div>
+</div>
+<!-- 4 phone opens -->
+<div class="scene" id="s4">
+  <div class="head"><div class="h">واجهة عصرية وأنيقة <span class="ie">✨</span></div></div>
+  <div class="phone" id="s4p"><div class="scr" style="background:linear-gradient(160deg,#2b4a8a,#6b3f8f 60%,#c2556a)">
+    <div style="position:absolute;inset:90px 40px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:46px 30px;align-content:start">
+      <div style="height:92px;border-radius:26px;background:#ffffff55"></div><div style="height:92px;border-radius:26px;background:#ffffff44"></div><div style="height:92px;border-radius:26px;background:#ffffff55"></div><div style="height:92px;border-radius:26px;background:#ffffff44"></div>
+      <div style="height:92px;border-radius:26px;background:#ffffff44"></div><div style="height:92px;border-radius:26px;background:#ffffff55"></div>
+      <div style="text-align:center"><img id="ic" src="icon2-512.png" style="width:92px;height:92px;border-radius:26px;display:block;margin:0 auto"><div style="font-family:'Readex Pro';font-size:16px;margin-top:8px;color:#fff;white-space:nowrap">مصروفات البيت</div></div>
+      <div style="height:92px;border-radius:26px;background:#ffffff55"></div>
+    </div>
+    <div id="tap4" style="position:absolute;width:120px;height:120px;border-radius:50%;border:5px solid #fff;opacity:0"></div>
+    <div id="splash" style="position:absolute;inset:0;background:#fff;opacity:0;display:flex;align-items:center;justify-content:center"><img src="logo.png" style="width:190px;height:190px"></div>
+    <img id="s4home" src="shots2/home.png" style="opacity:0">
+  </div></div>
+</div>
+<!-- 5 add (recording) -->
+<div class="scene" id="s5">
+  <div class="head"><div class="h" style="font-size:74px">أضف مصروفك في ثوانٍ <span class="ie">⚡</span></div></div>
+  <div class="chip cap" id="k1">سوبر ماركت<span class="e">🛒</span></div>
+  <div class="chip cap" id="k2">الرسم البياني يتحدث تلقائيًا<span class="e">📊</span></div>
+  <div class="chip cap" id="k3">والفواتير بلمسة<span class="e">💡</span></div>
+  <div class="phone" id="s5p"><div class="scr"><img id="recA"></div></div>
+</div>
+<!-- 6 wallet -->
+<div class="scene" id="s6">
+  <div class="head"><div class="h">محفظتك الإلكترونية <span class="ie">👛</span></div><div class="s">والكاش… في مكان واحد</div></div>
+  <div class="phone" id="s6p"><div class="scr"><img src="shots2/wallets.png"></div></div>
+  <div class="chip" id="w1" style="right:20px;top:880px">فودافون كاش<span class="e">📱</span></div>
+  <div class="chip" id="w2" style="left:20px;top:1180px">محفظة البيت<span class="e">💵</span></div>
+</div>
+<!-- 7 voice -->
+<div class="scene" id="s7">
+  <div class="head"><div class="h">لا داعي للكتابة! <span class="ie">🎤</span></div><div class="s">قلها بصوتك… ويسجّلها لك</div></div>
+  <div class="phone" id="s7p"><div class="scr"><img src="shots2/voice.png"><img id="v2" src="shots2/voice2.png" style="opacity:0"></div></div>
+  <div class="chip" id="vc" style="right:30px;top:820px;border-radius:44px 44px 8px 44px">«صرفت 200 جنيه بنزين»<span class="e">⛽</span></div>
+  <div class="chip" id="vok" style="left:40px;top:1420px;background:#7FD1AE;color:#08372E">تم التسجيل<span class="e">✅</span></div>
+</div>
+<!-- 8 reports -->
+<div class="scene" id="s8">
+  <div class="head"><div class="h">تقرير شهرك بوضوح <span class="ie">📈</span></div></div>
+  <div class="chip cap" id="k6a">معدل الصرف<span class="e">📅</span></div><div class="chip cap" id="k6b">الصرف يومًا بيوم<span class="e">📊</span></div><div class="chip cap" id="k6c">أين ذهب المال؟<span class="e">🔍</span></div>
+  <div class="phone" id="s8p"><div class="scr"><img id="recB"></div></div>
+  <div class="alert" id="al"><span class="e">⚠️</span><div><b>تنبيه!</b><small>المال لا يكفي بقية الشهر</small></div></div>
+</div>
+<!-- 9 income -->
+<div class="scene" id="s9">
+  <div class="head"><div class="h" style="font-size:96px">مهما كان دخلك <span class="ie">💰</span></div></div>
+  <div class="phone" id="s9p"><div class="scr"><img class="ii" src="shots3/inc_salary.png"><img class="ii" src="shots3/inc_pension.png" style="opacity:0"><img class="ii" src="shots3/inc_allowance.png" style="opacity:0"><img class="ii" src="shots3/inc_project.png" style="opacity:0"><div id="hl9" style="position:absolute;left:12px;right:12px;top:628px;height:150px;border:7px solid #FFD166;border-radius:26px;opacity:0"></div></div></div>
+  <div class="chip big6 i9" style="right:20px;top:760px">راتب<span class="e">💼</span></div>
+  <div class="chip big6 i9" style="left:20px;top:980px">معاش<span class="e">👴</span></div>
+  <div class="chip big6 i9" style="right:20px;top:1200px">مصروف البيت<span class="e">🏠</span></div>
+  <div class="chip big6 i9" style="left:20px;top:1420px">مشروع<span class="e">🚀</span></div>
+</div>
+<!-- 10 currency -->
+<div class="scene" id="s10">
+  <div class="head"><div class="h" style="font-size:74px">دخلك بالجنيه أو بأي عملة <span class="ie">💵</span></div><div class="s">كل ذلك متاح <span class="ie">✅</span></div></div>
+  <div class="phone" id="s10p"><div class="scr"><img src="shots3/cur_EGP.png"></div></div>
+  <div class="chip big6 m10" style="right:40px;top:860px">ج.م<span class="e">🇪🇬</span></div>
+  <div class="chip big6 m10" style="left:40px;top:1110px">$<span class="e">🇺🇸</span></div>
+  
+</div>
+<!-- 11 country -->
+<div class="scene" id="s11">
+  <div class="head"><div class="h">في أي بلد تعيش فيه <span class="ie">🌍</span></div><div class="s">التطبيق بعملة بلدك</div></div>
+  <div class="phone" id="s11p"><div class="scr"><img src="shots2/home_sar.png"></div></div>
+  <div class="chip big6 c11" style="right:20px;top:780px">ر.س<span class="e">🇸🇦</span></div>
+  <div class="chip big6 c11" style="left:20px;top:1000px">د.إ<span class="e">🇦🇪</span></div>
+  <div class="chip big6 c11" style="right:20px;top:1220px">د.ك<span class="e">🇰🇼</span></div>
+  <div class="chip big6 c11" style="left:20px;top:1440px">ج.م<span class="e">🇪🇬</span></div>
+</div>
+<!-- 12 skins -->
+<div class="scene" id="s12">
+  <div class="head"><div class="h">كما تحب <span class="ie">🎨</span></div><div class="s">6 أشكال و8 ألوان</div></div>
+  <div class="phone sk" id="sk1"><div class="scr"><img src="shots2/skin_raseed_SAR.png"></div></div>
+  <div class="phone sk" id="sk2"><div class="scr"><img src="shots2/skin_daftar_KWD.png"></div></div>
+  <div class="phone sk" id="sk3"><div class="scr"><img src="shots2/skin_hassala_AED.png"></div></div>
+  <div class="phone sk" id="sk4"><div class="scr"><img src="shots2/skin_lamsa_QAR.png"></div></div>
+  <div class="phone sk" id="sk5"><div class="scr"><img src="shots2/home.png"></div></div>
+</div>
+<!-- 13 privacy -->
+<div class="scene" id="s13">
+  <div class="head"><div class="h">والأهم… <span class="ie">🔒</span></div><div class="h y">بياناتك ملكك</div></div>
+  <div class="card" id="c1" style="top:720px"><span class="e">📱</span><div><b>على هاتفك أنت</b><small>لا يراها أحد غيرك</small></div></div>
+  <div class="card" id="c2" style="top:1010px"><span class="e">☁️</span><div><b>نسخة احتياطية</b><small>على Google Drive الخاص بك</small></div></div>
+  <div class="card" id="c3" style="top:1300px"><span class="e">📴</span><div><b>بدون إنترنت</b><small>يعمل في أي وقت وأي مكان</small></div></div>
+</div>
+<!-- 14 relieved person -->
+<div class="scene" id="s14">
+  <div class="head" style="top:120px"><div class="h">وبعد التطبيق… راحة بال <span class="ie">😌</span></div><div class="h y">كل شيء تحت السيطرة</div></div>
+  <svg id="p2" viewBox="0 0 700 820" style="position:absolute;left:50px;top:772px;width:980px;height:1148px;overflow:visible">
+    <use href="#body"/>
+    <path d="M270 330 Q300 312 330 326" stroke="#2B2B33" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M372 326 Q402 312 432 330" stroke="#2B2B33" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M278 386 Q300 362 322 386" stroke="#2B2B33" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M380 386 Q402 362 424 386" stroke="#2B2B33" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <ellipse cx="270" cy="430" rx="26" ry="16" fill="#F28C8C" opacity=".55"/><ellipse cx="432" cy="430" rx="26" ry="16" fill="#F28C8C" opacity=".55"/>
+    <path d="M300 450 Q350 510 400 450 Z" fill="#7A2E1E"/><path d="M310 452 Q350 470 390 452 L388 458 Q350 474 312 458 Z" fill="#fff"/>
+    <path d="M190 660 C230 700 270 700 300 670" stroke="#2F5BD3" stroke-width="72" fill="none" stroke-linecap="round"/>
+    <path d="M510 660 C470 700 430 700 400 670" stroke="#2F5BD3" stroke-width="72" fill="none" stroke-linecap="round"/>
+    <g transform="translate(350 640) rotate(-8)">
+      <rect x="-70" y="-130" width="140" height="250" rx="22" fill="#1a1a1a"/><rect x="-60" y="-118" width="120" height="226" rx="14" fill="#F2F6F4"/>
+      <circle cx="0" cy="-50" r="38" fill="none" stroke="#0F5C4D" stroke-width="14" stroke-dasharray="150 239"/>
+      <rect x="-45" y="10" width="90" height="12" rx="6" fill="#0F5C4D"/><rect x="-45" y="34" width="60" height="12" rx="6" fill="#9BE7C6"/><rect x="-45" y="58" width="75" height="12" rx="6" fill="#cfd8d4"/>
+    </g>
+    <circle cx="295" cy="672" r="34" fill="#F1B98E"/><circle cx="405" cy="672" r="34" fill="#F1B98E"/>
+  </svg>
+  <div class="chip rc14" style="left:50%;top:370px">سجّل مصاريفك بسهولة<span class="e">✅</span></div><div class="chip rc14" style="left:50%;top:510px">راقب الميزانية… وارتاح ماليًا<span class="e">✅</span></div><div class="chip rc14" style="left:50%;top:650px">تابع تقاريرك وأقساطك في مكان واحد<span class="e">✅</span></div><div class="fe sp" style="left:60px;top:900px">✨</div><div class="fe sp" style="left:900px;top:930px">💚</div>
+  <div class="fe sp" style="left:90px;top:1380px">✅</div><div class="fe sp" style="left:870px;top:1420px">✨</div>
+</div>
+<!-- 15 surprise -->
+<div class="scene" id="s15">
+  <div class="head" style="top:330px"><div class="h" id="sq">والمفاجأة؟ <span class="ie">🤫</span></div></div>
+  <div class="fe" id="gift" style="left:390px;top:720px;font-size:300px">🎁</div>
+  <div class="head" style="top:1080px"><div class="big y" id="free" style="font-size:160px">بسعر رمزي!</div></div>
+  <div class="fe cf" style="left:80px;top:700px">🎉</div><div class="fe cf" style="right:80px;top:760px">🎊</div><div class="fe cf" style="left:160px;top:1000px">✨</div>
+  <div class="fe cf" style="right:150px;top:1020px">🥳</div><div class="fe cf" style="left:460px;top:560px">⭐</div>
+</div>
+<!-- 16 CTA -->
+<div class="scene" id="s16">
+  <div class="head" style="top:150px"><div class="emo" id="cte">📲</div><div class="h">امسح الرمز</div><div class="s">أو ادخل بالرابط</div></div>
+  <div id="qrw" style="position:absolute;left:340px;top:660px;width:400px;height:400px;background:#fff;border-radius:40px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.35)"><img src="qr.png" style="width:100%;height:100%"></div>
+  <div style="position:absolute;left:0;right:0;top:1130px;text-align:center"><div class="url" id="url">masrofat-elbeit.github.io</div><div class="h y" id="go" style="margin-top:44px">وابدأ اليوم <span class="ie">🚀</span></div></div>
+</div>
+</div>
+<div id="flash"></div>
+<script>
+const BAR=1.875,B=BAR/4;
+// [startBar, bars, featureNo]
+const SEQ=[[0,2,0],[2,1,0],[3,1,0],[4,1,0],[5,3,1],[8,1,2],[9,2,3],[11,3,4],[14,2,5],[16,1,6],[17,1,7],[18,1,8],[19,2,9],[21,2,0],[23,2,0],[25,3.6,0]];
+const ST=SEQ.map(s=>s[0]*BAR+(s[0]===0?.05:0)),EN=SEQ.map(s=>(s[0]+s[1])*BAR),REV=BAR;
+const RA=window.RECA||[],RB=window.RECB||[],MA=window.MKA||{};
+const $=id=>document.getElementById(id);const $$=s=>document.querySelectorAll(s);
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const eo=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const pop=(el,lt,at,d=.4)=>{const k=cl((lt-at)/d);el.style.opacity=k;el.style.transform=`scale(${.85+.15*eo(k)})`;return k};
+const rise=(el,lt,at,d=.5,dist=160)=>{const k=eo((lt-at)/d);el.style.opacity=cl((lt-at)/d*1.5);el.style.transform=`translateY(${(1-k)*dist}px)`};
+const add=(el,s)=>{el.style.transform+=' '+s};
+const bob=()=>0;
+const pick=(L,rt)=>{if(!L.length)return '';let lo=0,hi=L.length-1;if(rt<=L[0][0])return L[0][1];while(lo<hi){const m=(lo+hi+1)>>1;if(L[m][0]<=rt)lo=m;else hi=m-1}return L[lo][1]};
+const setImg=async(img,src)=>{if(!src||img.dataset.s===src)return;img.dataset.s=src;img.src=src;try{await img.decode()}catch(e){}};
+const capWin=(el,lt,a,b)=>{const o=cl((lt-a)/.25)*cl((b-lt)/.25);el.style.opacity=o;el.style.transform='translateX(-50%)'};
+const chips=(sel,lt,at,step=.22)=>$$(sel).forEach((e,j)=>{pop(e,lt,at+j*step,.35);add(e,`translateY(${bob(lt,j)}px)`)});
+const drop=t=>(t>=5*BAR&&t<24*BAR)||(t>=25*BAR&&t<30*BAR);
+async function render(t){
+  
+  $('sad').style.opacity=cl((2*BAR+.1-t)/.3);
+  // beat pulse
+  
+  
+  const jobs=[];
+  for(let i=0;i<SEQ.length;i++){const s=$('s'+(i+1)),a=ST[i]-.08,b=EN[i]-.06;let o=0,k=0;
+    if(t>=a&&t<b){k=cl((t-a)/.2);o=k*(i<SEQ.length-1?cl((b-t)/.12):1)}
+    s.style.opacity=o;s.style.visibility=o>0?'visible':'hidden';
+    if(o>0){const r=SC[i](t-ST[i],EN[i]-ST[i]);if(r)jobs.push(r)}}
+  // feature badge
+  let f=0;for(let i=0;i<SEQ.length;i++)if(SEQ[i][2]&&t>=ST[i]-.05&&t<EN[i]-.05)f=SEQ[i][2];
+  const bd=$('badge');bd.style.opacity=f?1:0;$('dotsbar').style.opacity=f?1:0;
+  if(f){bd.textContent=`ميزة ${f} من 9`;const st=ST[SEQ.findIndex(s=>s[2]===f)];
+    $$('#dotsbar i').forEach((e,j)=>e.className=j<f?'on':'')}
+  let fl=0;for(const g of [2*BAR,3*BAR,25*BAR]){const r=t-g;if(r>-.02&&r<.3)fl=Math.max(fl,.5*(1-r/.3))}
+  $('flash').style.opacity=0;await Promise.all(jobs);
+}
+const SC=[
+ (lt)=>{rise($('s1h'),lt,.1);rise($('s1h2'),lt,1.5);
+   $('p1').style.transform=`translateY(${(1-eo(lt/.6))*200}px)`;
+   $('tear').style.transform=`translateY(${(lt%1.2)*30}px)`;$('tear').style.opacity=1-(lt%1.2)/1.2;
+   const lookW=lt>1.4;$('pl1').setAttribute('cx',lookW?312:300);$('pl2').setAttribute('cx',lookW?414:402);
+   $('flap').setAttribute('transform',`rotate(${-cl((lt-1.4)/.3)*35} -95 -70)`);
+   const f=$('fly');f.style.opacity=cl((lt-1.7)/.25);f.style.transform=`translate(${-(lt-1.7)*60}px,${-(lt-1.7)*90}px)`;
+   ['q1','q2'].forEach((id,j)=>{pop($(id),lt,.4+j*.3,.35);});
+   ['r1','r2','r3','r4'].forEach((id,j)=>{const e=$(id),k=cl((lt-.2-j*.15)/.4);e.style.opacity=k;e.style.transform=`rotate(${(j%2?1:-1)*15}deg) scale(${.5+.5*eo(k)})`})},
+ (lt)=>{const k=cl(lt/.3);$('s2e').style.opacity=k;$('s2e').style.transform=`scale(${.6+.4*eo(k)})`;
+   pop($('s2h'),lt,.1,.3);rise($('s2h2'),lt,.8,.4,80)},
+ (lt)=>{pop($('lg'),lt,0,.45);$('rays').style.transform=`scale(${.8+.2*eo(lt/.5)})`;$('rays').style.opacity=cl(lt/.25);
+   rise($('lgpre'),lt,0,.3,60);rise($('lgt'),lt,.2,.35,80);pop($('lgs'),lt,.6,.35)},
+ (lt)=>{rise($('s4p'),lt,0,.45,900);const ic=$('ic').getBoundingClientRect(),sc=$('s4p').querySelector('.scr').getBoundingClientRect();
+   const tp=$('tap4');const tk=cl((lt-.6)/.35);tp.style.left=(ic.left-sc.left+ic.width/2-60)+'px';tp.style.top=(ic.top-sc.top+ic.height/2-60)+'px';tp.style.opacity=lt>.55&&lt<1.0?1-tk:0;tp.style.transform=`scale(${.4+tk})`;
+   $('splash').style.opacity=cl((lt-.85)/.25);$('s4home').style.opacity=cl((lt-1.35)/.25)},
+ (lt,D)=>{rise($('s5p'),lt,0,.4,500);const rt=.9+lt*1.55;const j=setImg($('recA'),pick(RA,rt));
+   const m=MA;const tt=x=>(x-.9)/1.55;capWin($('k1'),lt,tt(m.fab||1.2)-.1,tt((m.save||4.8)+.2));capWin($('k2'),lt,tt((m.save||4.8)+.25),tt(m.elec||7.6));capWin($('k3'),lt,tt(m.elec||7.6),99);return j},
+ (lt)=>{rise($('s6p'),lt,0,.4,500);chips('#w1,#w2',lt,.3,.35)},
+ (lt,D)=>{rise($('s7p'),lt,0,.4,500);pop($('vc'),lt,.35,.35);add($('vc'),`translateY(${bob(lt,1)}px)`);$('v2').style.opacity=cl((lt-2.0)/.3);pop($('vok'),lt,2.2,.35)},
+ (lt,D)=>{rise($('s8p'),lt,0,.4,500);const rt=lt<1.6?.5+lt:(lt<3.9?2.4:Math.min(8.4,4.3+(lt-3.9)*2.6));const j=setImg($('recB'),pick(RB,rt));
+   const al=$('al');const k=cl((lt-1.2)/.35),out=cl((3.9-lt)/.3);al.style.opacity=k*out;al.style.transform=`translateY(${(1-eo(k))*-60}px)`;
+   const g=.5+.5*Math.sin((lt-1.2)*4.2);al.style.boxShadow=`0 30px 70px rgba(0,0,0,.4),0 0 ${30+40*g}px ${6+10*g}px rgba(230,60,60,${.35+.35*g})`;
+   capWin($('k6a'),lt,.1,1.2);capWin($('k6b'),lt,3.95,4.75);capWin($('k6c'),lt,4.75,99);return j},
+ (lt)=>{rise($('s9p'),lt,0,.4,500);chips('.i9',lt,.25,.8);$$('.ii').forEach((e,j)=>{e.style.opacity=j===0?1:cl((lt-.25-j*.8)/.2)});$('hl9').style.opacity=cl((lt-.3)/.3)},
+ (lt)=>{rise($('s10p'),lt,0,.35,400);chips('.m10',lt,.2,.25)},
+ (lt)=>{rise($('s11p'),lt,0,.35,400);chips('.c11',lt,.15,.2)},
+ (lt)=>{const pos=[[-2,-12],[-1,-6],[0,0],[1,6],[2,12]];['sk1','sk2','sk3','sk4','sk5'].forEach((id,j)=>{const e=$(id);const k=eo((lt-j*.07)/.45);const [x,r]=pos[j];
+   e.style.left=(315+x*150*k)+'px';e.style.top=(470+Math.abs(x)*40*k)+'px';e.style.zIndex=10-Math.abs(x);e.style.opacity=cl(k*2);e.style.transform=`rotate(${r*k}deg) scale(${j==2?1:.92})`})},
+ (lt)=>{rise($('c1'),lt,.2,.35,200);rise($('c2'),lt,.9,.35,200);rise($('c3'),lt,1.6,.35,200)},
+ (lt)=>{$$('.rc14').forEach((e,j)=>{const k=cl((lt-.35-j*.55)/.35);e.style.opacity=k;e.style.transform=`translateX(-50%) translateY(${(1-eo(k))*30}px)`});rise($('p2'),lt,0,.5,300);add($('p2'),`translateY(${bob(lt,0,6)}px)`);$$('#s14 .sp').forEach((e,j)=>{pop(e,lt,.3+j*.2,.35);add(e,`translateY(${bob(lt,j,18)}px)`)})},
+ (lt)=>{const r=lt-REV;pop($('sq'),lt,0,.35);const g=$('gift');
+   if(r<0){g.style.opacity=cl(lt/.3);g.style.transform=`scale(${1+lt*.05})`}else{const k=cl(r/.4);g.style.opacity=1-k;g.style.transform=`scale(${1.1+k*1.2})`}
+   pop($('free'),r,0,.45);$$('.cf').forEach((e,j)=>{const k=cl((r-j*.06)/.45);e.style.opacity=r<0?0:k;e.style.transform=`scale(${.6+.4*eo(k)})`})},
+ (lt)=>{pop($('cte'),lt,0);pop($('qrw'),lt,.3,.45);pop($('url'),lt,1.0);pop($('go'),lt,1.8);}
+];
+window.render=render;
+</script></body></html>
