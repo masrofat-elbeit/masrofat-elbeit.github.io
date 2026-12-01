@@ -1951,6 +1951,15 @@ if(NAV0){if(NAV0.y)setTimeout(()=>scrollTo(0,NAV0.y),60);
     if(!sh.id||o){try{openSheet(sh.kind,o||undefined)}catch(e){}}}REOPEN=false}
 })();
 </script>
-<script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  // When a new version takes over, reload once so the phone shows it now, not on the next open.
+  // Wait while a sheet is open so nothing the user is typing is lost.
+  const had=!!navigator.serviceWorker.controller;let done=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||done)return;done=true;
+    const ov=document.getElementById('overlay'),go=()=>location.reload();
+    if(!ov||!ov.innerHTML.trim())return go();
+    new MutationObserver((m,o)=>{if(!ov.innerHTML.trim()){o.disconnect();go()}}).observe(ov,{childList:true})});
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script>
 </body>
 </html>
