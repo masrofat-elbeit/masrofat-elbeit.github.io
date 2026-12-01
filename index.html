@@ -1536,7 +1536,7 @@ function openSheet(kind,o){
     </div>
     <div class="grid2"><div class="field"><label for="dpAmt">${L(`دفعة جديدة (${CUR()})`,`New payment (${CUR()})`)}</label><input id="dpAmt" class="num" inputmode="decimal" placeholder="0"></div>
     <div class="field"><label for="dpDate">${L('التاريخ','Date')}</label><input id="dpDate" type="date" value="${TODAY}"></div></div>
-    ${mine?`<label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dpExp" class="chk" checked> ${L('احسبها من مصروفات الشهر (نوع «سداد ديون»)','Count it in this month\'s expenses ("Debt repayment")')}</label>`:''}
+    ${mine?`<label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dpExp" class="chk" checked> ${L('احسبها من مصروفات الشهر (نوع «سداد ديون»)','Count it in this month\'s expenses ("Debt repayment")')}</label>`:`<div class="field"><label>${L('أين وضعت المال؟','Where did the money go?')}</label><div class="chips" id="dpTo" style="flex-wrap:wrap"><button class="chip on" data-pick="cash">${L('مع المال الذي أصرف منه','With my spending cash')}</button>${S.wallets.map(w=>`<button class="chip" data-pick="${w.id}">${esc(w.name)}</button>`).join('')}<button class="chip" data-pick="none">${L('لا تضفه','Don\'t add it')}</button></div></div>`}
     <button class="btn full" data-act="saveDebtPay" data-id="${o.id}">${L('سجّل الدفعة','Record payment')}</button>
     <div class="card list">${o.payments.length?[...o.payments].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="item"><div class="txt"><b class="num" style="text-align:start">${fmt(x.amount)} ${CUR()}</b><span>${dayName(x.date)} ${dshort(x.date)} ${x.date.slice(0,4)}</span></div><button class="x" data-act="delDebtPay" data-id="${o.id}" data-pid="${x.id}" aria-label="${L('حذف','Delete')}">×</button></div>`).join(''):`<div class="empty">${L('لا توجد دفعات بعد','No payments yet')}</div>`}</div>
     <button class="btn ghost full" data-act="editDebt" data-id="${o.id}">${L('تعديل الاسم أو المبلغ','Edit name or amount')}</button>`;
@@ -1737,9 +1737,12 @@ document.addEventListener('click',e=>{
   if(a==='saveDebtPay'){const d=S.debts.find(x=>x.id===t.dataset.id),amount=numv('#dpAmt'),date=$('#dpDate').value||TODAY;if(!amount){toast(L('اكتب مبلغ الدفعة','Enter the payment amount'));return}
     const pay={id:uid(),date,amount};
     if($('#dpExp')&&$('#dpExp').checked){const tp=periodFor(date);if(tp&&!isRO(tp)){if(!S.cats.includes('سداد ديون'))S.cats.push('سداد ديون');const did=uid();tp.daily.push({id:did,date,cat:'سداد ديون',amount,note:L('سداد لـ ','Repaid to ')+d.name});pay.daily=did}}
-    d.payments.push(pay);save();render();openSheet('debtPay',d);const i=debtInfo(d);toast(i.left?L(`تم التسجيل · المتبقي ${fmt(i.left)} ${CUR()}`,`Saved · ${fmt(i.left)} ${CUR()} left`):L('تم سداد الدين كاملًا','Debt fully settled'));return}
+    const to=(($('#dpTo .chip.on')||{}).dataset||{}).pick;let added='';
+    if(d.dir!=='عليا'&&to&&to!=='none'){const tp=periodFor(date);if(tp&&!isRO(tp)){const eid=uid(),rec={id:eid,date,amount,src:L('سداد دين','Debt repaid'),note:L('من ','From ')+d.name};if(W(to))rec.to=to;(tp.extra=tp.extra||[]).push(rec);pay.extra=eid;added=W(to)?L(' · أُضيف إلى ',' · added to ')+W(to).name:L(' · أُضيف إلى مالك',' · added to your cash')}}
+    d.payments.push(pay);save();render();openSheet('debtPay',d);const i=debtInfo(d);toast((i.left?L(`تم التسجيل · المتبقي ${fmt(i.left)} ${CUR()}`,`Saved · ${fmt(i.left)} ${CUR()} left`):L('تم سداد الدين كاملًا','Debt fully settled'))+added);return}
   if(a==='delDebtPay'){const d=S.debts.find(x=>x.id===t.dataset.id);const pay=d.payments.find(x=>x.id===t.dataset.pid);
     if(pay&&pay.daily)S.periods.forEach(p=>{p.daily=p.daily.filter(x=>x.id!==pay.daily)});
+    if(pay&&pay.extra)S.periods.forEach(p=>{if(p.extra)p.extra=p.extra.filter(x=>x.id!==pay.extra)});
     d.payments=d.payments.filter(x=>x.id!==t.dataset.pid);save();render();openSheet('debtPay',d);toast(L('تم حذف الدفعة','Payment deleted'));return}
   if(a==='savePeriod'){
     const date=$('#nDate').value, key=$('#nKey').value, amount=numv('#nAmt'), cur=($('#nCur .chip.on')||{}).dataset?.pick||'USD';
