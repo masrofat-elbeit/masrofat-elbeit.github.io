@@ -360,7 +360,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-01 · 36';
+const VER='2026-12-04 · 37';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -755,6 +755,7 @@ function wMoves(w){const out=[];
   w.moves.forEach(m=>out.push({id:m.id,date:m.date,amount:m.kind==='in'?m.amount:-m.amount,type:m.kind,pid:m.pid,note:m.note}));
   S.periods.forEach(p=>{(p.extra||[]).forEach(x=>{if(x.to===w.id)out.push({date:x.date,amount:x.amount,type:'extra',note:x.src+(x.note?' · '+x.note:''),pid:p.id})});
     p.daily.forEach(d=>{if(d.from===w.id)out.push({date:d.date,amount:-d.amount,type:'spend',note:d.note||catN(d.cat),pid:p.id})})});
+  S.debts.forEach(d=>{if(d.dir==='ليا'&&d.out&&d.out.from===w.id)out.push({date:d.out.date,amount:-d.total,type:'lend',note:d.name,pid:d.out.pid})});
   return out.sort((a,b)=>b.date.localeCompare(a.date))}
 const wBal=w=>(+w.start||0)+wMoves(w).reduce((a,m)=>a+m.amount,0);
 const wTotal=()=>S.wallets.reduce((a,w)=>a+wBal(w),0);
@@ -768,6 +769,7 @@ function calc(p=P()){
   let toW=0,fromW=0;S.wallets.forEach(w=>w.moves.forEach(m=>{if(m.pid===p.id){if(m.kind==='in')toW+=m.amount;else fromW+=m.amount}}));
   const dailyW=p.daily.filter(d=>W(d.from)).reduce((a,d)=>a+d.amount,0);
   const wallet=-extraW+dailyW-toW+fromW; // money that went to / came from the wallets instead of the pocket
+  const lent=S.debts.filter(d=>d.dir==='ليا'&&d.out&&d.out.pid===p.id&&!W(d.out.from)).reduce((a,d)=>a+d.total,0); // loans given from the pocket: not spending, but the money left
   const income=(p.salary.cur==='USD'?transEGP:p.salary.amount+transEGP)+carry+extra;
   const act=S.plans.filter(x=>plan(x,k).active);
   const plansAll=act.reduce((a,x)=>a+x.monthly,0), plansPaid=act.filter(x=>(x.paid||{})[k]).reduce((a,x)=>a+x.monthly,0);
@@ -778,11 +780,11 @@ function calc(p=P()){
   const el=p.end?D:Math.max(0,Math.min(D,ddiff(p.start,TODAY)+1));
   const left=Math.max(0,D-el);
   const usdLeft=p.salary.cur==='USD'?Math.max(0,p.salary.amount-transUSD):0;
-  const cash=income-fixedPaid-daily+wallet, free=income-fixedAll-daily+wallet;
+  const cash=income-fixedPaid-daily+wallet-lent, free=income-fixedAll-daily+wallet-lent;
   const avg=el?daily/el:0, projected=fixedAll+avg*D, budget=salaryEGP+carry+extra-extraW;
   const allow=left?(free+usdLeft*S.rate)/left:0;
   const spent=(p.end?fixedPaid:fixedAll)+daily;
-  return {p,act,carry,extra,extraW,toW,fromW,dailyW,salaryEGP,transUSD,transEGP,income,fixedAll,fixedPaid,daily,end,D,el,left,usdLeft,cash,free,avg,projected,budget,allow,spent};
+  return {p,act,carry,extra,extraW,lent,toW,fromW,dailyW,salaryEGP,transUSD,transEGP,income,fixedAll,fixedPaid,daily,end,D,el,left,usdLeft,cash,free,avg,projected,budget,allow,spent};
 }
 
 /* debts */
@@ -1491,7 +1493,7 @@ function openSheet(kind,o){
     <div class="btnrow"><button class="btn" data-act="saveExtra" style="flex:2">${L('حفظ','Save')}</button>${del}</div>`;
   } else if(kind==='wallet'){
     const ms=wMoves(o), b=wBal(o);
-    const ttl=m=>m.type==='in'?L('إيداع من المال الذي معي','Added from my cash'):m.type==='out'?L('سحب إلى المال الذي معي','Withdrawn to my cash'):m.type==='extra'?L('دخل إضافي: ','Extra money: ')+esc(m.note):L('صُرف منها: ','Spent from it: ')+esc(m.note);
+    const ttl=m=>m.type==='in'?L('إيداع من المال الذي معي','Added from my cash'):m.type==='out'?L('سحب إلى المال الذي معي','Withdrawn to my cash'):m.type==='extra'?L('دخل إضافي: ','Extra money: ')+esc(m.note):m.type==='lend'?L('سلفة لـ ','Lent to ')+esc(m.note):L('صُرف منها: ','Spent from it: ')+esc(m.note);
     html=`<h3>${esc(o.name)}</h3>
     <div class="conv"><span>${L('رصيدها الآن','Balance now')}</span><b class="num">${fmt(b)} ${CUR()}</b></div>
     <div class="btnrow"><button class="btn" data-act="wIn" data-id="${o.id}">${L('+ إضافة مبلغ','+ Add money')}</button><button class="btn ghost" data-act="wOut" data-id="${o.id}">${L('− سحب','− Withdraw')}</button></div>
@@ -1519,12 +1521,13 @@ function openSheet(kind,o){
     <button class="btn full" data-act="wMoveSave" data-id="${w.id}" data-dir="${o.dir}">${L('حفظ','Save')}</button>`;
     EDIT=null;
   } else if(kind==='debt'){
-    const dir=o?o.dir:'عليا';
+    const dir=o?o.dir:'عليا', op=o?(o.out?(W(o.out.from)?o.out.from:'cash'):'none'):'cash';
     html=`<h3>${o?L('تعديل الدين','Edit debt'):L('دين أو سلفة جديدة','New debt or loan')}</h3>
     <div class="chips" id="dDir"><button class="chip ${dir==='عليا'?'on':''}" data-pick="عليا">${L('عليّ مال لشخص','I owe someone')}</button><button class="chip ${dir==='ليا'?'on':''}" data-pick="ليا">${L('لي مال عند شخص','Someone owes me')}</button></div>
     <div class="field"><label for="dName">${L('اسم الشخص','Name')}</label><input id="dName" placeholder="${L('مثلًا: أحمد','e.g. Ahmed')}" value="${esc(o?o.name:'')}"></div>
     <div class="grid2"><div class="field"><label for="dTotal">${L(`المبلغ كاملًا (${CUR()})`,`Total (${CUR()})`)}</label><input id="dTotal" class="num" inputmode="decimal" placeholder="0" value="${o?o.total:''}"></div>
     <div class="field"><label for="dNote">${L('ملاحظة','Note')}</label><input id="dNote" placeholder="${L('اختياري','Optional')}" value="${esc(o?o.note:'')}"></div></div>
+    <div class="field" id="dOutF" ${dir==='ليا'?'':'hidden'}><label>${L('من أين خرج المال؟','Where did the money come from?')}</label><div class="chips" id="dOut" style="flex-wrap:wrap"><button class="chip ${op==='cash'?'on':''}" data-pick="cash">${L('من المال الذي أصرف منه','From my spending cash')}</button>${S.wallets.map(w=>`<button class="chip ${op===w.id?'on':''}" data-pick="${w.id}">${esc(w.name)}</button>`).join('')}<button class="chip ${op==='none'?'on':''}" data-pick="none">${L('لا تخصمه','Don\'t take it off')}</button></div><p class="note" style="margin:6px 0 0">${L('السلفة لا تُحسب من المصروفات، لكنها تُخصم من مالك. اختر «لا تخصمه» إن كانت سلفة قديمة.','A loan is not counted as spending, but it is taken off your money. Choose "Don\'t take it off" for an old loan.')}</p></div>
     ${o?'':`<div class="field"><label for="dPaid">${L('المدفوع منه سابقًا (إن وُجد)','Already paid (if any)')}</label><input id="dPaid" class="num" inputmode="decimal" placeholder="0"></div>`}
     <div class="btnrow"><button class="btn" data-act="saveDebt" style="flex:2">${L('حفظ','Save')}</button>${del}</div>`;
   } else if(kind==='debtPay'){
@@ -1534,6 +1537,7 @@ function openSheet(kind,o){
       <div class="stat"><span>${mine?L('دفعت','Paid'):L('أعاد لي','Returned')}</span><b>${egp(i.paid)}</b><em class="muted">${L('من','of')} ${fmt(o.total)}</em></div>
       <div class="stat"><span>${L('المتبقي','Left')}</span><b class="${i.left?(mine?'bad':'good'):'good'}">${egp(i.left)}</b><em class="muted">${o.payments.length} ${L('دفعة','payments')}</em></div>
     </div>
+    ${!mine&&o.out?`<p class="note" style="margin:0">${L('خُصمت السلفة','The loan was taken')} (${fmt(o.total)} ${CUR()}) ${W(o.out.from)?L('من ','from ')+esc(W(o.out.from).name):L('من المال الذي أصرف منه','from my spending cash')} ${L('يوم','on')} ${dshort(o.out.date)}</p>`:''}
     <div class="grid2"><div class="field"><label for="dpAmt">${L(`دفعة جديدة (${CUR()})`,`New payment (${CUR()})`)}</label><input id="dpAmt" class="num" inputmode="decimal" placeholder="0"></div>
     <div class="field"><label for="dpDate">${L('التاريخ','Date')}</label><input id="dpDate" type="date" value="${TODAY}"></div></div>
     ${mine?`<label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dpExp" class="chk" checked> ${L('احسبها من مصروفات الشهر (نوع «سداد ديون»)','Count it in this month\'s expenses ("Debt repayment")')}</label>`:`<div class="field"><label>${L('أين وضعت المال؟','Where did the money go?')}</label><div class="chips" id="dpTo" style="flex-wrap:wrap"><button class="chip on" data-pick="cash">${L('مع المال الذي أصرف منه','With my spending cash')}</button>${S.wallets.map(w=>`<button class="chip" data-pick="${w.id}">${esc(w.name)}</button>`).join('')}<button class="chip" data-pick="none">${L('لا تضفه','Don\'t add it')}</button></div></div>`}
@@ -1702,7 +1706,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.go){go(t.dataset.go);return}
   if(t.dataset.filter){filter=t.dataset.filter;render();return}
   if(t.dataset.open){if(isRO()&&!['plan','newPeriod','walletEdit','more','look','share'].includes(t.dataset.open)){toast(RO_MSG());return}openSheet(t.dataset.open);return}
-  if(t.dataset.pick){t.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===t));if(t.parentNode.id==='pType')$('#pTurnF').hidden=t.dataset.pick!=='جمعية';if(t.parentNode.id==='nCur'){$('#nRateF').hidden=$('#nConvF').hidden=t.dataset.pick!=='USD';updNConv()}if(t.parentNode.id==='wmFrom'){$('#wmSrcF').hidden=t.dataset.pick!=='ext';updWm()}return}
+  if(t.dataset.pick){t.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===t));if(t.parentNode.id==='pType')$('#pTurnF').hidden=t.dataset.pick!=='جمعية';if(t.parentNode.id==='nCur'){$('#nRateF').hidden=$('#nConvF').hidden=t.dataset.pick!=='USD';updNConv()}if(t.parentNode.id==='dDir')$('#dOutF').hidden=t.dataset.pick!=='ليا';if(t.parentNode.id==='wmFrom'){$('#wmSrcF').hidden=t.dataset.pick!=='ext';updWm()}return}
   if(t.dataset.delplan){S.plans=S.plans.filter(x=>x.id!==t.dataset.delplan);save();render();toast(L('تم الحذف','Deleted'));return}
   if(t.dataset.del){const [list,id]=t.dataset.del.split(':');const p=P();p[list]=(p[list]||[]).filter(x=>x.id!==id);save();render();toast(L('تم الحذف','Deleted'));return}
   const a=t.dataset.act;
@@ -1729,10 +1733,17 @@ document.addEventListener('click',e=>{
     if(changed&&$('#pyNext').checked)applyNext(p,f.name,{amount:v});
     save();closeSheet();render();toast(L(`تم دفع ${f.name} · ${fmt(v)} ${CUR()}`,`${f.name} paid · ${fmt(v)} ${CUR()}`));return}
   if(a==='saveDebt'){const name=$('#dName').value.trim(),total=numv('#dTotal');if(!name||!total){toast(L('اكتب الاسم والمبلغ','Enter name and amount'));return}
-    const dir=$('#dDir .chip.on').dataset.pick,note=$('#dNote').value.trim();
-    if(EDIT){Object.assign(S.debts.find(x=>x.id===EDIT),{name,total,dir,note});save();closeSheet();render();toast(L('تم التعديل','Updated'));return}
-    const d={id:uid(),name,dir,total,note,payments:[]};const pd=numv('#dPaid');if(pd)d.payments.push({id:uid(),date:TODAY,amount:pd});
-    S.debts.push(d);save();closeSheet();render();toast(L(`تم التسجيل · المتبقي ${fmt(debtInfo(d).left)} ${CUR()}`,`Saved · ${fmt(debtInfo(d).left)} ${CUR()} left`));return}
+    const dir=$('#dDir .chip.on').dataset.pick,note=$('#dNote').value.trim(),pick=dir==='ليا'?(($('#dOut .chip.on')||{}).dataset||{}).pick:'none';
+    const old=EDIT&&S.debts.find(x=>x.id===EDIT);
+    const same=old&&old.out&&old.dir==='ليا'&&(W(old.out.from)?old.out.from:'cash')===pick;
+    let out=same?old.out:null;if(!same&&pick&&pick!=='none'){const date=old&&old.out?old.out.date:TODAY,tp=periodFor(date);
+      if(!tp||isRO(tp)){toast(L('لا يوجد شهر مفتوح لهذا التاريخ','No open month for this date'));return}
+      const w=W(pick);if(w){const had=old&&old.out&&old.out.from===w.id&&old.dir==='ليا'?old.total:0;if(total>wBal(w)+had){toast(L(`المبلغ أكبر من رصيد ${w.name}`,`More than the balance of ${w.name}`));return}}
+      out={pid:old&&old.out&&old.out.pid===tp.id?old.out.pid:tp.id,date};if(w)out.from=w.id}
+    const took=out&&!same?(W(out.from)?L(' · خُصم من ',' · taken from ')+W(out.from).name:L(' · خُصم من مالك',' · taken off your cash')):'';
+    if(old){Object.assign(old,{name,total,dir,note});if(out)old.out=out;else delete old.out;save();closeSheet();render();toast(L('تم التعديل','Updated')+took);return}
+    const d={id:uid(),name,dir,total,note,payments:[]};if(out)d.out=out;const pd=numv('#dPaid');if(pd)d.payments.push({id:uid(),date:TODAY,amount:pd});
+    S.debts.push(d);save();closeSheet();render();toast(L(`تم التسجيل · المتبقي ${fmt(debtInfo(d).left)} ${CUR()}`,`Saved · ${fmt(debtInfo(d).left)} ${CUR()} left`)+took);return}
   if(a==='editDebt'){openSheet('debt',S.debts.find(x=>x.id===t.dataset.id));return}
   if(a==='saveDebtPay'){const d=S.debts.find(x=>x.id===t.dataset.id),amount=numv('#dpAmt'),date=$('#dpDate').value||TODAY;if(!amount){toast(L('اكتب مبلغ الدفعة','Enter the payment amount'));return}
     const pay={id:uid(),date,amount};
