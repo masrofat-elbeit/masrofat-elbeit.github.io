@@ -26,7 +26,7 @@ code{direction:ltr;unicode-bidi:isolate}
 </head>
 <body>
 <main>
-<header><img src="icon2-192.png" alt=""><div><h1>سياسة الخصوصية · مصروفات البيت</h1><div class="muted">آخر تحديث: 25 نوفمبر 2026</div></div></header>
+<header><img src="icon2-192.png" alt=""><div><h1>سياسة الخصوصية · مصروفات البيت</h1><div class="muted">آخر تحديث: 10 ديسمبر 2026</div></div></header>
 
 <section>
 <h2>باختصار</h2>
@@ -47,7 +47,8 @@ code{direction:ltr;unicode-bidi:isolate}
 <h2>حاجات تانية</h2>
 <ul>
 <li>البرنامج بيجيب سعر الدولار من ملف عام، ومش بيبعت أي بيانات عنك.</li>
-<li>تقدر تمسح كل أرقامك في أي وقت، من الإعدادات أو لما تمسح البرنامج من موبايلك.</li>
+<li>تقدر تمسح كل أرقامك في أي وقت من الإعدادات ← «احذف كل بياناتي». الزرار ده بيمسح الأرقام من موبايلك، وبيمسح ملفها من Google Drive بتاعك لو كان مربوط، وبيلغي صلاحية البرنامج عليه. وبرضه الأرقام بتتمسح لما تمسح البرنامج من موبايلك.</li>
+<li>رمز القفل وإخفاء المبالغ بيتحفظوا على موبايلك بس. الرمز نفسه مش بيتحفظ، بيتحفظ منه شكل مشفّر (hash) بس، ومش بيروح لأي مكان.</li>
 </ul>
 </section>
 
@@ -56,6 +57,7 @@ code{direction:ltr;unicode-bidi:isolate}
 <p><b>Home Expenses</b> (مصروفات البيت) is a free personal budgeting web app. All data is stored on the user's own device.</p>
 <p><b>Google user data.</b> If the user chooses "My Google Drive", the app requests only the <code>https://www.googleapis.com/auth/drive.file</code> scope. It uses it solely to create, read and update a single file, <code>masrofat-elbeit-data.json</code>, in the user's own Google Drive, so the user's budget data is backed up and can be restored on another device. The app cannot see any other file. The account email is read only to show the user which account is linked. The data travels directly between the user's device and Google Drive. It is never sent to, stored on or accessible by the developer's servers (there are none), and it is not sold, shared, transferred or used for advertising. People never read it, and it is never used to train AI or ML models.</p>
 <p>The app's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+<p><b>Deletion.</b> Settings → "Delete all my data" permanently removes all data from the device and, when Google Drive is linked, deletes the app's file from the user's Drive and revokes the app's access. The optional lock code is stored only as a salted hash on the device.</p>
 <p><b>Control.</b> Users can unlink Google Drive in Settings, delete the file from their Drive, or revoke access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
 </section>
 
