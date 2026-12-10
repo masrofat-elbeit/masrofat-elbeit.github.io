@@ -412,7 +412,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-10 · 40';
+const VER='2026-12-10 · 41';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1866,12 +1866,16 @@ const BIO={K:'masrofat_bio',
 
 /* lock: a 4-digit code that covers the screen. Only a salted hash is kept, on this phone only, never in S.
    It hides the numbers from someone holding the phone; it does not encrypt them. */
-const PIN={K:'masrofat_pin',locked:false,buf:'',hiddenAt:0,after:[],
+/* v41: the code is asked when the app is opened, not on every reload of the page. An unlock is remembered for this window
+   (sessionStorage, gone when the app is closed); being away for more than 5 minutes asks again. */
+const PIN={K:'masrofat_pin',locked:false,buf:'',hiddenAt:0,after:[],AWAY:5*60e3,
+  ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){}},
+  fresh(){const ok=this.ss('masrofat_open'),h=+this.ss('masrofat_hid')||0;return !!ok&&(!h||Date.now()-h<this.AWAY)},
   get(){try{return localStorage.getItem(this.K)||''}catch(e){return ''}},
   can:()=>!!(window.crypto&&crypto.subtle&&window.TextEncoder),
   async hash(p){let s='';try{s=localStorage.getItem('masrofat_pin_salt')||'';if(!s){s=uid()+uid()+uid();localStorage.setItem('masrofat_pin_salt',s)}}catch(e){}
     const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+':'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')},
-  show(){if(!this.get()||this.locked||!this.can())return;this.locked=true;this.buf='';const a=document.activeElement;if(a&&a.blur)a.blur();
+  show(force){if(!this.get()||this.locked||!this.can())return;if(!force&&this.fresh())return;this.ss('masrofat_open',null);this.locked=true;this.buf='';const a=document.activeElement;if(a&&a.blur)a.blur();
     const el=document.createElement('div');el.id='pinLock';el.setAttribute('role','dialog');el.dir=DIR();
     el.innerHTML=`<img src="logo.png" alt=""><h2>${L('أدخل رمز القفل','Enter your lock code')}</h2><div class="pdots" id="pDots"><i></i><i></i><i></i><i></i></div>
       <div class="pkeys">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>`<button class="${k?'':'blank'}" data-pin="${k}" aria-label="${k==='⌫'?L('حذف','Delete'):k}">${k}</button>`).join('')}</div>
@@ -1887,7 +1891,7 @@ const PIN={K:'masrofat_pin',locked:false,buf:'',hiddenAt:0,after:[],
     if(ok){this.open();return}
     const d=$('#pDots');if(d){d.classList.remove('bad');void d.offsetWidth;d.classList.add('bad')}
     setTimeout(()=>{this.buf='';this.dots()},350);try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}},
-  open(){this.locked=false;this.buf='';const el=$('#pinLock');if(el)el.remove();const f=this.after;this.after=[];f.forEach(fn=>{try{fn()}catch(e){}})},
+  open(){this.locked=false;this.buf='';this.ss('masrofat_open','1');this.ss('masrofat_hid',null);const el=$('#pinLock');if(el)el.remove();const f=this.after;this.after=[];f.forEach(fn=>{try{fn()}catch(e){}})},
   whenOpen(fn){if(this.locked)this.after.push(fn);else fn()},
   forgot(){const linked=DRIVE.linked();
     if(!confirm(L('لا يمكن إزالة القفل دون حذف بيانات التطبيق من هذا الهاتف، حتى لا يفتحه أحد غيرك.\n\n','The lock cannot be removed without deleting the app\'s data from this phone, so no one else can open it.\n\n')+(linked?L('بياناتك محفوظة على Google Drive، وبعد الحذف اربط Drive من جديد فتعود كما كانت.','Your numbers are saved in Google Drive; after deleting, link Drive again and they come back.'):L('⚠️ بياناتك غير محفوظة على Google Drive، فإذا حذفتها ستفقدها. حاول تذكّر الرمز أولًا.','⚠️ Your numbers are not saved in Google Drive, so deleting loses them. Try to remember the code first.'))+L('\n\nهل تريد حذف بيانات هذا الهاتف وإزالة القفل؟','\n\nDelete this phone\'s data and remove the lock?')))return;
@@ -1898,6 +1902,7 @@ const PIN={K:'masrofat_pin',locked:false,buf:'',hiddenAt:0,after:[],
     if(!/^\d{4}$/.test(a)){toast(L('اكتب 4 أرقام','Enter 4 digits'));return}if(a!==b){toast(L('الرمزان غير متطابقين','The two codes differ'));return}
     const wantBio=$('#pinBio')&&$('#pinBio').checked&&!$('#bioRow').hidden;
     try{localStorage.setItem(this.K,await this.hash(a))}catch(e){toast(L('تعذّر الحفظ','Could not save'));return}
+    this.ss('masrofat_open','1');
     let msg=L('تم قفل التطبيق بالرمز 🔒','The app is now locked with your code 🔒');
     if(wantBio)msg=await BIO.add()?L('تم القفل بالرمز والبصمة 🔒','Locked with your code and fingerprint 🔒'):L('تم القفل بالرمز. لم تُفعَّل البصمة، ويمكنك تفعيلها لاحقًا','Locked with your code. The fingerprint was not turned on; you can try again later');
     closeSheet();render();toast(msg)},
@@ -1915,8 +1920,8 @@ function pinSheet(){const inp=(id,lb)=>`<div class="field"><label for="${id}">${
   <label id="bioRow" hidden class="note" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="pinBio" class="chk" checked> 👆 ${L('افتح أيضًا بالبصمة','Also open with fingerprint')}</label>
   <p class="note" style="margin:0">${DRIVE.linked()?L('إذا نسيت الرمز، تحذف بيانات الهاتف وتستعيدها من Google Drive.','If you forget the code, you delete the phone\'s data and bring it back from Google Drive.'):L('⚠️ إذا نسيت الرمز، لن تفتح التطبيق إلا بحذف بياناته. احفظ بياناتك على Google Drive من «المزامنة» أولًا.','⚠️ If you forget the code, the app opens only after deleting its data. Save your numbers to Google Drive under "Sync" first.')}</p>
   <button class="btn full" data-act="pinSet">${L('حفظ الرمز','Save the code')}</button>`}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')PIN.hiddenAt=Date.now();else if(PIN.hiddenAt&&Date.now()-PIN.hiddenAt>60e3){PIN.hiddenAt=0;PIN.show()}});
-addEventListener('pageshow',e=>{if(e.persisted&&PIN.hiddenAt&&Date.now()-PIN.hiddenAt>60e3){PIN.hiddenAt=0;PIN.show()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){PIN.hiddenAt=Date.now();PIN.ss('masrofat_hid',String(PIN.hiddenAt))}else{const away=PIN.hiddenAt&&Date.now()-PIN.hiddenAt>PIN.AWAY;PIN.hiddenAt=0;PIN.ss('masrofat_hid',null);if(away)PIN.show(true)}});
+addEventListener('pageshow',e=>{if(e.persisted&&PIN.hiddenAt&&Date.now()-PIN.hiddenAt>PIN.AWAY){PIN.hiddenAt=0;PIN.ss('masrofat_hid',null);PIN.show(true)}});
 addEventListener('keydown',e=>{if(PIN.locked&&(/^\d$/.test(e.key)||e.key==='Backspace')){e.preventDefault();PIN.press(e.key==='Backspace'?'⌫':e.key)}});
 
 /* delete everything: the Drive file first (stop if that fails), then this phone */
