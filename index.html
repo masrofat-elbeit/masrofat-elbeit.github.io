@@ -383,6 +383,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 .newlist li b{display:block}
 .newlist li span.e{font-size:20px;line-height:1.2}
 .newlist li small{color:var(--muted)}
+[data-bud]::placeholder{color:var(--muted);opacity:.55;font-weight:400}
 </style>
 </head>
 <body>
@@ -411,7 +412,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-10 · 38';
+const VER='2026-12-10 · 39';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1388,8 +1389,8 @@ function settings(){
   <section>
     <h2>${L('الخصوصية والقفل','Privacy and lock')} <span class="sub">🔒</span></h2>
     <div class="card" style="display:flex;flex-direction:column;gap:8px">
-      <p class="note" style="margin:0">${PIN.get()?L('التطبيق مقفول برمز من 4 أرقام، ويُطلب عند فتحه أو بعد تركه دقيقة.','The app is locked with a 4-digit code, asked when it opens or after a minute away.'):L('اقفل التطبيق برمز من 4 أرقام حتى لا يرى أحد أرقامك. ويمكنك إخفاء المبالغ بلمسة من زر 👁 أعلى الشاشة.','Lock the app with a 4-digit code so no one sees your numbers. You can also hide amounts with the 👁 button at the top.')}</p>
-      <button class="btn ${PIN.get()?'ghost':''} full" data-open="pin">${PIN.get()?L('إلغاء رمز القفل','Remove the lock code'):L('ضع رمز القفل','Set a lock code')}</button>
+      <p class="note" style="margin:0">${PIN.get()?(BIO.get()?L('التطبيق مقفول بالرمز والبصمة، ويُطلب القفل عند فتحه أو بعد تركه دقيقة.','The app is locked with your code and fingerprint, asked when it opens or after a minute away.'):L('التطبيق مقفول برمز من 4 أرقام، ويُطلب عند فتحه أو بعد تركه دقيقة.','The app is locked with a 4-digit code, asked when it opens or after a minute away.')):L('اقفل التطبيق برمز من 4 أرقام، أو بالبصمة إن كان هاتفك يدعمها، حتى لا يرى أحد أرقامك. ويمكنك إخفاء المبالغ بلمسة من زر 👁 أعلى الشاشة.','Lock the app with a 4-digit code, or your fingerprint if the phone has one, so no one sees your numbers. You can also hide amounts with the 👁 button at the top.')}</p>
+      <button class="btn ${PIN.get()?'ghost':''} full" data-open="pin">${PIN.get()?L('البصمة وإلغاء القفل','Fingerprint and removing the lock'):L('ضع رمز القفل','Set a lock code')}</button>
     </div>
   </section>
   <section>
@@ -1671,6 +1672,7 @@ function openSheet(kind,o){
   NAVSHEET=['cat','wMove','pin','whatsnew'].includes(kind)?null:{kind,id:o&&o.id||null};saveNav();
   if(kind==='wMove')updWm();
   if(kind==='newPeriod')updNConv();
+  if(kind==='pin')BIO.can().then(ok=>{const r=$('#bioRow');if(r)r.hidden=!ok});
 }
 function closeSheet(fromBack){if(!sheetOpen())return;VOICE.stop();$('#overlay').innerHTML='';setTimeout(()=>{SYNC.flush();DRIVE.flush()},50);
   document.documentElement.classList.remove('modal');NAVSHEET=null;saveNav();
@@ -1727,24 +1729,30 @@ function dueCard(p){const l=dueList(p).filter(x=>x.left<=3);if(!l.length)return 
 /* budgets: S.budgets = { type name: monthly limit }, a plain object so two phones' budgets join key by key */
 const BUD=()=>S.budgets&&typeof S.budgets==='object'&&!Array.isArray(S.budgets)?S.budgets:{};
 const catSpent=(p,c)=>p.daily.filter(d=>d.cat===c).reduce((a,d)=>a+d.amount,0);
+/* automatic budget (default on, S.budgetAuto===false turns it off): what this home usually spends on each type,
+   the average of the last 3 closed months, rounded up to 50. A limit the user typed wins for its type. */
+const BUD_AUTO=()=>S.budgetAuto!==false;
+function autoBud(){const past=S.periods.filter(q=>q.end).slice(-3),o={};if(!past.length)return o;
+  S.cats.forEach(c=>{const v=past.reduce((a,q)=>a+catSpent(q,c),0)/past.length;if(v>=50)o[c]=Math.ceil(v/50)*50});return o}
+const effBud=()=>BUD_AUTO()?{...autoBud(),...BUD()}:BUD();
+const isAutoBud=c=>!(+BUD()[c]>0);
 function catTotals(list){const o={};list.forEach(d=>o[d.cat]=(o[d.cat]||0)+d.amount);return o}
 /* after an expense is saved (it is already in p.daily): a word when its type nears or passes its budget */
-function budgetNote(p,cat,added){try{const b=+BUD()[cat];if(!b||!added)return '';const now=catSpent(p,cat),before=now-added,n=catN(cat);
-  if(now>b&&before<=b)return L(` · ⚠️ تجاوزت ميزانية «${n}» بـ ${fmt(now-b)}`,` · ⚠️ Over the "${n}" budget by ${fmt(now-b)}`);
-  if(now>b)return L(` · ⚠️ فوق ميزانية «${n}» بـ ${fmt(now-b)}`,` · ⚠️ ${fmt(now-b)} over the "${n}" budget`);
-  if(now>=b*.8&&before<b*.8)return L(` · اقتربت من ميزانية «${n}»: ${Math.round(now/b*100)}%`,` · Close to the "${n}" budget: ${Math.round(now/b*100)}%`);
+function budgetNote(p,cat,added){try{const b=+effBud()[cat];if(!b||!added)return '';const now=catSpent(p,cat),before=now-added,n=catN(cat),au=isAutoBud(cat);
+  if(now>b&&before<=b)return au?L(` · ⚠️ تجاوزت ما تصرفه عادةً على «${n}» بـ ${fmt(now-b)}`,` · ⚠️ ${fmt(now-b)} over what you usually spend on "${n}"`):L(` · ⚠️ تجاوزت ميزانية «${n}» بـ ${fmt(now-b)}`,` · ⚠️ Over the "${n}" budget by ${fmt(now-b)}`);
+  if(now>b)return au?L(` · ⚠️ فوق المعتاد على «${n}» بـ ${fmt(now-b)}`,` · ⚠️ ${fmt(now-b)} over usual on "${n}"`):L(` · ⚠️ فوق ميزانية «${n}» بـ ${fmt(now-b)}`,` · ⚠️ ${fmt(now-b)} over the "${n}" budget`);
+  if(now>=b*.8&&before<b*.8)return au?L(` · وصلت إلى ${Math.round(now/b*100)}% مما تصرفه عادةً على «${n}»`,` · ${Math.round(now/b*100)}% of what you usually spend on "${n}"`):L(` · اقتربت من ميزانية «${n}»: ${Math.round(now/b*100)}%`,` · Close to the "${n}" budget: ${Math.round(now/b*100)}%`);
   return ''}catch(e){return ''}}
-function budRows(p,all){const B=BUD();return Object.keys(B).filter(c=>+B[c]>0&&(all||S.cats.includes(c))).map(c=>{const s=catSpent(p,c),b=+B[c];return {c,s,b,r:s/b}}).sort((a,b)=>b.r-a.r)}
-const budHtml=rows=>`<div class="card bud">${rows.map(x=>`<div class="row ${x.s>x.b?'over':''}"><div><b>${esc(catN(x.c))}</b><span class="num">${fmt(x.s)} / ${fmt(x.b)}</span></div><div class="track"><i style="width:${Math.min(100,x.r*100)}%"></i></div><span>${x.s>x.b?'⚠️ '+L('تجاوزت بـ ','Over by ')+fmt(x.s-x.b)+' '+CUR():L('متبقٍّ ','Left ')+fmt(x.b-x.s)+' '+CUR()+' · '+Math.round(x.r*100)+'%'}</span></div>`).join('')}</div>`;
+function budRows(p,all){const B=effBud();return Object.keys(B).filter(c=>+B[c]>0&&(all||S.cats.includes(c))).map(c=>{const s=catSpent(p,c),b=+B[c];return {c,s,b,r:s/b}}).sort((a,b)=>b.r-a.r)}
+const budHtml=rows=>`<div class="card bud">${rows.map(x=>`<div class="row ${x.s>x.b?'over':''}"><div><b>${esc(catN(x.c))}</b><span class="num">${fmt(x.s)} / ${fmt(x.b)}</span></div><div class="track"><i style="width:${Math.min(100,x.r*100)}%"></i></div><span>${x.s>x.b?'⚠️ '+L('تجاوزت بـ ','Over by ')+fmt(x.s-x.b)+' '+CUR():L('متبقٍّ ','Left ')+fmt(x.b-x.s)+' '+CUR()+' · '+Math.round(x.r*100)+'%'}${isAutoBud(x.c)?' · '+L('حسب المعتاد','your usual'):''}</span></div>`).join('')}</div>`;
 function budgetsCard(p){const rows=budRows(p);if(!rows.length)return '';
   return `<section><h2>${L('الميزانية لكل نوع','Budget per type')} <button class="chip" data-act="goReports">${L('التفاصيل','Details')}</button></h2>${budHtml(rows.slice(0,4))}</section>`}
-function budgetsSheet(){const B=BUD(),past=S.periods.filter(q=>q.end).slice(-3),n=past.length;
-  const avg=c=>n?Math.round(past.reduce((a,q)=>a+catSpent(q,c),0)/n/50)*50:0;
+function budgetsSheet(){const B=BUD(),A=autoBud(),n=S.periods.filter(q=>q.end).slice(-3).length;
   const lastN=LANG==='en'?(n===1?'last month':`the last ${n} months`):(n===1?'آخر شهر':n===2?'آخر شهرين':`آخر ${n} شهور`);
   return `<h3>${L('الميزانية الشهرية لكل نوع','Monthly budget per type')}</h3>
-  <p class="note" style="margin:0">${L('اكتب أقصى ما تريد صرفه في الشهر على كل نوع، وسينبّهك التطبيق عند الوصول إلى 80% وعند تجاوزه. اترك الخانة فارغة إن لم ترد حدًا.','Write the most you want to spend a month on each type. The app warns you at 80% and when you pass it. Leave a box empty for no limit.')}</p>
-  ${n?`<button class="btn ghost full" data-act="budSuggest">✨ ${L('اقترح لي من متوسط '+lastN,'Suggest from '+lastN)}</button>`:''}
-  <div class="card list">${S.cats.map(c=>`<div class="item"><div class="txt"><b>${esc(catN(c))}</b><span>${n?L('المتوسط ','Average ')+fmt(avg(c)):''}</span></div><div class="amt"><input class="num" inputmode="decimal" data-bud="${esc(c)}" data-avg="${avg(c)}" value="${+B[c]||''}" placeholder="—" aria-label="${esc(catN(c))}"></div></div>`).join('')}</div>
+  <label class="note" style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" id="budAuto" class="chk" ${BUD_AUTO()?'checked':''}> <span><b>${L('احسبها تلقائيًا من مصروفاتي','Work it out from my spending')}</b><br><span class="muted">${n?L(`يحسب التطبيق ما تصرفه عادةً على كل نوع (متوسط ${lastN})، وينبّهك عند الوصول إلى 80% منه وعند تجاوزه.`,`The app works out what you usually spend on each type (average of ${lastN}) and warns you at 80% and when you pass it.`):L('بعد أول شهر كامل، يحسب التطبيق ما تصرفه عادةً على كل نوع، وينبّهك إذا تجاوزته.','After your first full month, the app works out what you usually spend on each type and warns you when you pass it.')}</span></span></label>
+  <p class="note" style="margin:0">${L('أو اكتب حدًا بنفسك لأي نوع، ويُقدَّم على الحساب التلقائي. اترك الخانة فارغة لتُحسب تلقائيًا.','Or type your own limit for any type; it wins over the automatic one. Leave a box empty to have it worked out.')}</p>
+  <div class="card list">${S.cats.map(c=>`<div class="item"><div class="txt"><b>${esc(catN(c))}</b><span>${A[c]?L('المعتاد ','Usual ')+fmt(A[c]):L('لا صرف عليه بعد','No spending yet')}</span></div><div class="amt"><input class="num" inputmode="decimal" data-bud="${esc(c)}" value="${+B[c]||''}" placeholder="${A[c]&&BUD_AUTO()?fmt(A[c]):'—'}" aria-label="${esc(catN(c))}"></div></div>`).join('')}</div>
   <button class="btn full" data-act="saveBudgets">${L('حفظ','Save')}</button>`}
 
 /* savings goal on a wallet: { target, by:'YYYY-MM' } */
@@ -1795,8 +1803,8 @@ function reports(){
     ${cur.length?`<div class="card bud">${cur.map(([k,v])=>`<div class="row"><div><b>${esc(catN(k))}</b><span><span class="num">${fmt(v)}</span> · ${Math.round(v/Math.max(1,c.daily)*100)}%</span></div><div class="track"><i style="width:${v/mx*100}%"></i></div>${pl?`<span>${was[k]?deltaTxt(v,was[k]):L('لم يُصرف عليه في الفترة نفسها من الشهر الماضي','Nothing on it in the same days last month')}</span>`:''}</div>`).join('')}
     <div class="row"><div><b>${L('المصروفات الأساسية المدفوعة','Bills paid')}</b><span class="num">${fmt(c.fixedPaid)}</span></div></div></div>`:`<div class="card"><div class="empty">${L('لم تسجّل مصروفات لهذا الشهر بعد','No expenses this month yet')}</div></div>`}
   </section>
-  <section><h2>${L('الميزانية لكل نوع','Budget per type')} <button class="chip" data-open="budgets">✎ ${BUD()&&Object.keys(BUD()).length?L('تعديل','Edit'):L('حدّدها','Set')}</button></h2>
-    ${budRows(p).length?budHtml(budRows(p)):`<div class="card" style="display:flex;flex-direction:column;gap:8px"><p class="note" style="margin:0">${L('حدّد أقصى مبلغ لكل نوع في الشهر، مثل الطعام أو الخروج، وسينبّهك التطبيق قبل أن تتجاوزه.','Set the most to spend a month on each type, like food or outings, and the app warns you before you pass it.')}</p><button class="btn full" data-open="budgets">${L('حدّد الميزانيات','Set budgets')}</button></div>`}
+  <section><h2>${L('الميزانية لكل نوع','Budget per type')} <button class="chip" data-open="budgets">✎ ${L('تعديل','Edit')}</button></h2>
+    ${budRows(p).length?(BUD_AUTO()?`<p class="note" style="margin:0 0 8px">${L('محسوبة من متوسط ما تصرفه عادةً على كل نوع.','Worked out from what you usually spend on each type.')}</p>`:'')+budHtml(budRows(p)):`<div class="card" style="display:flex;flex-direction:column;gap:8px"><p class="note" style="margin:0">${BUD_AUTO()?L('بعد أول شهر كامل، يحسب التطبيق ما تصرفه عادةً على كل نوع، وينبّهك إذا تجاوزته. ويمكنك أيضًا أن تكتب حدًا بنفسك.','After your first full month, the app works out what you usually spend on each type and warns you when you pass it. You can also type a limit yourself.'):L('حدّد أقصى مبلغ لكل نوع في الشهر، وسينبّهك التطبيق قبل أن تتجاوزه.','Set the most to spend a month on each type and the app warns you before you pass it.')}</p><button class="btn ghost full" data-open="budgets">${L('الإعدادات','Settings')}</button></div>`}
   </section>
   ${ms.length>1?`<section><h2>${L('مصروفات الشهور','Spending by month')} <span class="sub">${L('آخر ','Last ')}${ms.length} ${L('شهور','months')}</span></h2>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
@@ -1838,6 +1846,22 @@ function searchRun(q){const box=$('#dRes'),lst=$('#dList');if(!box)return;q=VNOR
   const tot=hits.reduce((a,[,d])=>a+d.amount,0);
   box.innerHTML=`<div class="card list">${hits.length?`<div class="dayhead"><span>${hits.length} ${L('نتيجة','results')}</span><span class="num">${fmt(tot)} ${CUR()}</span></div>`+hits.slice(0,80).map(([p,d])=>`<div class="item tap" data-period="${p.id}"><div class="ic">${esc(initial(catN(d.cat)))}</div><div class="txt"><b>${esc(d.note||catN(d.cat))}</b><span>${esc(catN(d.cat))} · ${dayName(d.date)} ${dshort(d.date)} ${d.date.slice(0,4)} · ${pname(p)}</span></div><div class="amt">${fmt(d.amount)}<small>${CUR()}</small></div></div>`).join(''):`<div class="empty">${L('لا توجد نتائج','No results')}</div>`}</div>`}
 
+/* fingerprint: the phone's own unlock (WebAuthn, platform authenticator). Nothing leaves the phone and there is no server:
+   a successful check opens the cover, like the code. The code always stays as the way in for phones without it. */
+const BIO={K:'masrofat_bio',
+  get(){try{return localStorage.getItem(this.K)||''}catch(e){return ''}},
+  async can(){try{return !!(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}},
+  rnd:n=>crypto.getRandomValues(new Uint8Array(n)),
+  b64:u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+  unb64:s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),
+  async add(){try{const c=await navigator.credentials.create({publicKey:{challenge:this.rnd(32),rp:{name:'مصروفات البيت',id:location.hostname},
+      user:{id:this.rnd(16),name:'masrofat-elbeit',displayName:L('مصروفات البيت','Home Expenses')},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+    if(!c)return false;localStorage.setItem(this.K,this.b64(c.rawId));return true}catch(e){return false}},
+  async check(){const id=this.get();if(!id)return false;try{return !!await navigator.credentials.get({publicKey:{challenge:this.rnd(32),rpId:location.hostname,
+      allowCredentials:[{type:'public-key',id:this.unb64(id)}],userVerification:'required',timeout:60000}})}catch(e){return false}},
+  off(){try{localStorage.removeItem(this.K)}catch(e){}}};
+
 /* lock: a 4-digit code that covers the screen. Only a salted hash is kept, on this phone only, never in S.
    It hides the numbers from someone holding the phone; it does not encrypt them. */
 const PIN={K:'masrofat_pin',locked:false,buf:'',hiddenAt:0,after:[],
@@ -1849,8 +1873,11 @@ const PIN={K:'masrofat_pin',locked:false,buf:'',hiddenAt:0,after:[],
     const el=document.createElement('div');el.id='pinLock';el.setAttribute('role','dialog');el.dir=DIR();
     el.innerHTML=`<img src="logo.png" alt=""><h2>${L('أدخل رمز القفل','Enter your lock code')}</h2><div class="pdots" id="pDots"><i></i><i></i><i></i><i></i></div>
       <div class="pkeys">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>`<button class="${k?'':'blank'}" data-pin="${k}" aria-label="${k==='⌫'?L('حذف','Delete'):k}">${k}</button>`).join('')}</div>
+      ${BIO.get()?`<button class="btn ghost" data-act="bioOpen" style="min-width:200px">👆 ${L('افتح بالبصمة','Open with fingerprint')}</button>`:''}
       <button class="chip" data-act="pinForgot">${L('نسيت الرمز؟','Forgot the code?')}</button>`;
-    document.body.appendChild(el)},
+    document.body.appendChild(el);
+    if(BIO.get()&&document.visibilityState==='visible')setTimeout(()=>this.bio(),350)},
+  async bio(){if(!this.locked||this.bioBusy)return;this.bioBusy=true;const ok=await BIO.check();this.bioBusy=false;if(ok&&this.locked)this.open()},
   dots(){document.querySelectorAll('#pDots i').forEach((d,i)=>d.classList.toggle('on',i<this.buf.length))},
   async press(k){if(!this.locked)return;if(k==='⌫'){this.buf=this.buf.slice(0,-1);this.dots();return}if(!/^\d$/.test(k)||this.buf.length>=4)return;
     this.buf+=k;this.dots();if(this.buf.length<4)return;
@@ -1867,15 +1894,23 @@ const PIN={K:'masrofat_pin',locked:false,buf:'',hiddenAt:0,after:[],
   async set(){if(!this.can()){toast(L('هذا المتصفح لا يدعم القفل','This browser cannot lock the app'));return}
     const a=DIGITS($('#pin1').value).trim(),b=DIGITS($('#pin2').value).trim();
     if(!/^\d{4}$/.test(a)){toast(L('اكتب 4 أرقام','Enter 4 digits'));return}if(a!==b){toast(L('الرمزان غير متطابقين','The two codes differ'));return}
+    const wantBio=$('#pinBio')&&$('#pinBio').checked&&!$('#bioRow').hidden;
     try{localStorage.setItem(this.K,await this.hash(a))}catch(e){toast(L('تعذّر الحفظ','Could not save'));return}
-    closeSheet();render();toast(L('تم قفل التطبيق بالرمز 🔒','The app is now locked with your code 🔒'))},
+    let msg=L('تم قفل التطبيق بالرمز 🔒','The app is now locked with your code 🔒');
+    if(wantBio)msg=await BIO.add()?L('تم القفل بالرمز والبصمة 🔒','Locked with your code and fingerprint 🔒'):L('تم القفل بالرمز. لم تُفعَّل البصمة، ويمكنك تفعيلها لاحقًا','Locked with your code. The fingerprint was not turned on; you can try again later');
+    closeSheet();render();toast(msg)},
   async off(){const a=DIGITS($('#pin0').value).trim();if((await this.hash(a))!==this.get()){toast(L('الرمز غير صحيح','Wrong code'));return}
-    try{localStorage.removeItem(this.K)}catch(e){}closeSheet();render();toast(L('أُلغي رمز القفل','Lock code removed'))}};
+    try{localStorage.removeItem(this.K)}catch(e){}BIO.off();closeSheet();render();toast(L('أُلغي رمز القفل','Lock code removed'))}};
 function pinSheet(){const inp=(id,lb)=>`<div class="field"><label for="${id}">${lb}</label><input id="${id}" class="num" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div>`;
-  if(PIN.get())return `<h3>${L('إلغاء رمز القفل','Remove the lock code')}</h3>${inp('pin0',L('الرمز الحالي','Current code'))}<button class="btn danger full" data-act="pinOff">${L('إلغاء القفل','Remove the lock')}</button>`;
+  if(PIN.get())return `<h3>${L('القفل','Lock')}</h3>
+  <div id="bioRow" hidden class="card" style="display:flex;flex-direction:column;gap:8px"><b>👆 ${L('البصمة','Fingerprint')}</b>
+    ${BIO.get()?`<p class="note" style="margin:0">${L('يفتح التطبيق ببصمتك أو بالرمز.','The app opens with your fingerprint or the code.')}</p><button class="btn ghost full" data-act="bioOff">${L('إيقاف البصمة','Turn fingerprint off')}</button>`
+    :`<p class="note" style="margin:0">${L('افتح التطبيق ببصمتك بدل كتابة الرمز في كل مرة.','Open the app with your fingerprint instead of typing the code.')}</p><button class="btn full" data-act="bioOn">${L('فعّل البصمة','Turn fingerprint on')}</button>`}</div>
+  <p class="note" style="margin:0">${L('لإلغاء القفل، اكتب الرمز الحالي:','To remove the lock, type the current code:')}</p>${inp('pin0',L('الرمز الحالي','Current code'))}<button class="btn danger full" data-act="pinOff">${L('إلغاء القفل','Remove the lock')}</button>`;
   return `<h3>${L('رمز القفل','Lock code')}</h3>
   <p class="note" style="margin:0">${L('اختر 4 أرقام تتذكرها. يُطلب الرمز عند فتح التطبيق، وبعد تركه أكثر من دقيقة.','Pick 4 digits you will remember. The code is asked when the app opens, and after a minute away.')}</p>
   <div class="grid2">${inp('pin1',L('الرمز','Code'))}${inp('pin2',L('أعد كتابته','Again'))}</div>
+  <label id="bioRow" hidden class="note" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="pinBio" class="chk" checked> 👆 ${L('افتح أيضًا بالبصمة','Also open with fingerprint')}</label>
   <p class="note" style="margin:0">${DRIVE.linked()?L('إذا نسيت الرمز، تحذف بيانات الهاتف وتستعيدها من Google Drive.','If you forget the code, you delete the phone\'s data and bring it back from Google Drive.'):L('⚠️ إذا نسيت الرمز، لن تفتح التطبيق إلا بحذف بياناته. احفظ بياناتك على Google Drive من «المزامنة» أولًا.','⚠️ If you forget the code, the app opens only after deleting its data. Save your numbers to Google Drive under "Sync" first.')}</p>
   <button class="btn full" data-act="pinSet">${L('حفظ الرمز','Save the code')}</button>`}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')PIN.hiddenAt=Date.now();else if(PIN.hiddenAt&&Date.now()-PIN.hiddenAt>60e3){PIN.hiddenAt=0;PIN.show()}});
@@ -1894,12 +1929,12 @@ async function deleteAll(){
   wipeLocal();alert(L('تم حذف كل بياناتك.','All your data was deleted.'));location.reload()}
 
 /* what's new, once per version */
-const NEW_V='38';
+const NEW_V='39';
 function newSheet(){const it=[['⏰',L('مواعيد الدفع','Due dates'),L('اكتب يوم دفع الفاتورة أو القسط، ويذكّرك التطبيق قبلها بثلاثة أيام.','Add the day a bill or installment is due and the app reminds you 3 days before.')],
   ['📊',L('التقارير','Reports'),L('أين ذهب المال، والمقارنة بالشهر الماضي، وتصدير Excel.','Where the money went, last month compared, Excel export.')],
-  ['🎯',L('ميزانية لكل نوع','Budget per type'),L('حدّد حدًا للطعام أو الخروج مثلًا، وينبّهك التطبيق قبل تجاوزه.','Set a limit for food or outings and get warned before you pass it.')],
+  ['🎯',L('ميزانية لكل نوع','Budget per type'),L('يحسب التطبيق ما تصرفه عادةً على كل نوع، وينبّهك إذا تجاوزته.','The app learns what you usually spend on each type and warns you when you pass it.')],
   ['🐷',L('أهداف الادخار','Savings goals'),L('هدف لكل محفظة، مثل المدارس أو رمضان، وكم تدّخر شهريًا.','A goal per wallet, like school or Ramadan, and how much to save monthly.')],
-  ['🔒',L('الخصوصية','Privacy'),L('زر 👁 يخفي المبالغ، ورمز قفل من الإعدادات، وبحث في كل الشهور.','👁 hides amounts, a lock code in Settings, and search across months.')]];
+  ['🔒',L('الخصوصية','Privacy'),L('زر 👁 يخفي المبالغ، وقفل بالرمز أو البصمة من الإعدادات، وبحث في كل الشهور.','👁 hides amounts, a code or fingerprint lock in Settings, and search across months.')]];
   return `<h3>${L('الجديد في «مصروفات البيت»','New in Home Expenses')}</h3><ul class="newlist">${it.map(([e,b,t])=>`<li><span class="e">${e}</span><span><b>${b}</b><small>${t}</small></span></li>`).join('')}</ul><button class="btn full" data-act="close">${L('تمام','Got it')}</button>`}
 
 /* ---------- render ---------- */
@@ -1994,12 +2029,14 @@ document.addEventListener('click',e=>{
   const a=t.dataset.act;
   if(t.dataset.pin!==undefined){PIN.press(t.dataset.pin);return}
   if(a==='pinForgot'){PIN.forgot();return}
+  if(a==='bioOpen'){PIN.bio();return}
+  if(a==='bioOn'){BIO.add().then(ok=>{toast(ok?L('تم تفعيل البصمة 👆','Fingerprint on 👆'):L('لم تُفعَّل البصمة','Fingerprint was not turned on'));if(ok)openSheet('pin')});return}
+  if(a==='bioOff'){BIO.off();toast(L('أُوقفت البصمة، والقفل بالرمز فقط','Fingerprint off; the code still locks the app'));openSheet('pin');return}
   if(a==='hideNums'){HIDE=!HIDE;try{if(HIDE)localStorage.setItem('masrofat_hide','1');else localStorage.removeItem('masrofat_hide')}catch(e){}render();toast(HIDE?L('أُخفيت المبالغ. اضغط 👁 لإظهارها','Amounts hidden. Tap 👁 to show them'):L('ظهرت المبالغ','Amounts shown'));return}
   if(a==='goReports'){go('reports');return}
-  if(a==='budSuggest'){document.querySelectorAll('[data-bud]').forEach(i=>{if(+i.dataset.avg)i.value=i.dataset.avg});toast(L('راجع الأرقام ثم اضغط «حفظ»','Check the numbers, then tap "Save"'));return}
   if(a==='saveBudgets'){const nb={};Object.entries(BUD()).forEach(([k,v])=>{if(!S.cats.includes(k))nb[k]=v});
     document.querySelectorAll('[data-bud]').forEach(i=>{const v=parseFloat(DIGITS(i.value).replace(/,/g,''));if(v>0)nb[i.dataset.bud]=v});
-    S.budgets=nb;save();closeSheet();render();toast(L('تم حفظ الميزانيات','Budgets saved'));return}
+    S.budgets=nb;if($('#budAuto')&&!$('#budAuto').checked)S.budgetAuto=false;else delete S.budgetAuto;save();closeSheet();render();toast(L('تم حفظ الميزانيات','Budgets saved'));return}
   if(a==='csvMonth'){const p=P();if(p)download(`masrofat-${p.key}.csv`,csvOf([p]));return}
   if(a==='csvAll'){if(!S.periods.length){toast(L('لا توجد بيانات بعد','Nothing yet'));return}download(`masrofat-all-${TODAY}.csv`,csvOf(S.periods));return}
   if(a==='shareSum'){const tx=summaryText();if(navigator.share)navigator.share({title:L('ملخص الشهر','Month summary'),text:tx}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(tx).then(()=>toast(L('تم نسخ الملخص','Summary copied'))):Promise.reject()).catch(()=>prompt(L('انسخ الملخص:','Copy the summary:'),tx));return}
