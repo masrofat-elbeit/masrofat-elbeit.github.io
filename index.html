@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1F1D19">
+<meta name="theme-color" content="#F2F6F4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مصروفات البيت">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script>/* look: apply the chosen shape before first paint, and load only that shape's font */
 (function(){var F={classic:'Tajawal:wght@400;500;700;800',mizan:'Readex+Pro:wght@400;500;600;700',raseed:'IBM+Plex+Sans+Arabic:wght@400;500;700',daftar:'Noto+Kufi+Arabic:wght@500;700;800&family=Noto+Naskh+Arabic:wght@400;600;700',hassala:'Baloo+Bhaijaan+2:wght@500;600;700;800',lamsa:'Alexandria:wght@400;500;600;800'},k='classic',t='';
-try{k=localStorage.getItem('masrofat_skin')||'classic';t=localStorage.getItem('masrofat_tint')||''}catch(e){}if(!F[k])k='classic';
+try{k=localStorage.getItem('masrofat_skin')||(localStorage.getItem('masrofat_elbeit_app_v1')?'classic':'mizan');t=localStorage.getItem('masrofat_tint')||''}catch(e){}if(!F[k])k='classic';
 var r=document.documentElement;r.setAttribute('data-skin',k);if(t){r.setAttribute('data-tint','');r.style.setProperty('--tint',t)}
 var l=document.createElement('link');l.rel='stylesheet';l.id='skinFont';l.media='print';l.onload=function(){this.media='all'};l.href='https://fonts.googleapis.com/css2?family='+F[k]+'&display=swap';document.head.appendChild(l);window.SKIN_FONTS=F})()</script>
 <style>
@@ -412,7 +412,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-10 · 39';
+const VER='2026-12-10 · 40';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -488,7 +488,9 @@ function sample(){
   };
 }
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-function blank(){return {rate:47.6,cats:[...DEF_CATS],fixedCats:[...DEF_FIXED],plans:[],debts:[],periods:[]}}
+function blank(){return {skin:'mizan',rate:47.6,cats:[...DEF_CATS],fixedCats:[...DEF_FIXED],plans:[],debts:[],periods:[]}}
+/* v40: the green look (Mizan) is the default for new users; anyone who already has data and never chose a look keeps the classic one */
+if(S&&S.periods&&!S.skin) S.skin='classic';
 if(!S||!S.periods) S=blank();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* v35: an account from before the currency choice (25 Nov 2026), switched to "$" by mistake while paid in dollars and spending in pounds:
