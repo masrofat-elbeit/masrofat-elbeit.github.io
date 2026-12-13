@@ -412,7 +412,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-13 · 43';
+const VER='2026-12-13 · 44';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -612,11 +612,26 @@ const authErr=c=>(LANG==='en'?AUTH_ERR_EN:AUTH_ERR_AR)[c]||L('حدثت مشكل�
    Scope drive.file: the app sees only the one file it made, nothing else in the user's Drive. */
 const GD_CLIENT_ID='1048864659214-h8mv9c32f5o9afgi942auvvfj6g90i6j.apps.googleusercontent.com'; // the owner's Google Cloud OAuth "Web client" ID (not secret). null = Google Drive option hidden.
 const GD_FILE='masrofat-elbeit-data.json';
+/* v44: a shared household. The owner of the Drive file shares it with a partner's Gmail (Drive permission, role writer);
+   the partner's app opens that same file. Still no server: the numbers live in the owner's Drive, the developer never sees them.
+   GD_API_KEY (Google Picker) is only needed when the partner's app cannot open the shared file directly. null = no Picker. */
+const GD_API_KEY=null;
+const GD_APP_ID=GD_CLIENT_ID?GD_CLIENT_ID.split('-')[0]:'';
+const PERSONAL=['profile','lang','skin','tint','cards','nav','voiceAuto','voiceSave'];
+const SHARED=()=>DRIVE.linked()&&(!!DRIVE.st.joined||(DRIVE.st.partners||[]).length>0);
+const myName=()=>((S.profile&&S.profile.name)||(DRIVE.st.email||'').split('@')[0]||'').trim();
+const joinLink=id=>'https://masrofat-elbeit.github.io/?join='+encodeURIComponent(id);
+const PICK={can:()=>!!GD_API_KEY,
+  load(cb){if(window.google&&google.picker)return cb();const sc=document.createElement('script');sc.src='https://apis.google.com/js/api.js';sc.onload=()=>gapi.load('picker',cb);sc.onerror=()=>toast(L('يلزم اتصال بالإنترنت','You need internet'));document.head.appendChild(sc)},
+  open(id){this.load(()=>{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('application/json');if(id&&v.setFileIds)v.setFileIds(id);else v.setOwnedByMe(false);
+    new google.picker.PickerBuilder().addView(v).setOAuthToken(DRIVE.token).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setTitle(L('اختر ملف «مصروفات البيت» المشترك','Pick the shared Home Expenses file'))
+      .setCallback(d=>{if(d.action===google.picker.Action.PICKED&&d.docs&&d.docs[0]){DRIVE.pj=d.docs[0].id;DRIVE.sync()}}).build().setVisible(true)})}};
 const GD_API='https://www.googleapis.com/';
 let STORE='';try{STORE=localStorage.getItem('masrofat_store')||''}catch(e){} // where the user chose to keep a copy: 'drive' | 'local' | 'account'
 function setStore(v){STORE=v;try{localStorage.setItem('masrofat_store',v)}catch(e){}}
 const DRIVE={on:!!GD_CLIENT_ID,lib:false,libLoading:false,client:null,token:null,exp:0,st:{},status:'',busy:false,timer:null,
   init(){try{this.st=JSON.parse(localStorage.getItem('masrofat_gd')||'{}')||{}}catch(e){this.st={}}
+    setInterval(()=>{if(document.visibilityState==='visible'&&SHARED()&&this.ok()&&!this.busy)this.sync()},60000); // see the partner's entries without reopening
     try{const t=JSON.parse(localStorage.getItem('masrofat_gd_tok')||'null');if(t&&t.exp>Date.now()){this.token=t.tok;this.exp=t.exp}}catch(e){}
     if(!this.on)return;if(STORE!=='local'&&STORE!=='account')this.loadLib();if(this.linked()&&this.ok())this.sync()},
   keep(){try{localStorage.setItem('masrofat_gd',JSON.stringify(this.st))}catch(e){}},
@@ -650,12 +665,14 @@ const DRIVE={on:!!GD_CLIENT_ID,lib:false,libLoading:false,client:null,token:null
   base(){try{return JSON.parse(localStorage.getItem('masrofat_gd_base')||'null')}catch(e){return null}},
   synced(rts){this.st.rts=rts;this.st.sent=S._ts||rts;delete this.st.dirtySince;this.st.last=Date.now();this.keep();try{localStorage.setItem('masrofat_gd_base',JSON.stringify(S))}catch(e){}},
   /* compare with the copy on Drive; if another phone saved meanwhile, join both (mergeData) */
-  async sync(){if(!this.ok()||this.busy||WIPING)return;if(sheetOpen()||typing()){clearTimeout(this.later);this.later=setTimeout(()=>this.sync(),4000);return}this.busy=true;this.status=L('جارٍ الحفظ على Drive…','Saving to Drive…');rerenderDrive();
+  async sync(){if(this.pj&&this.ok()&&!this.busy&&!WIPING)return this.join();if(!this.ok()||this.busy||WIPING)return;if(sheetOpen()||typing()){clearTimeout(this.later);this.later=setTimeout(()=>this.sync(),4000);return}this.busy=true;this.status=L('جارٍ الحفظ على Drive…','Saving to Drive…');rerenderDrive();
     try{
       if(!this.st.email){const u=await (await this.api(GD_API+'drive/v3/about?fields=user(emailAddress)')).json();this.st.email=(u.user&&u.user.emailAddress)||'Google';this.keep()}
       let f=null;
-      if(this.st.fileId){try{f=await (await this.api(GD_API+'drive/v3/files/'+this.st.fileId+'?fields=id,trashed,appProperties')).json();if(f.trashed)f=null}catch(e){if(e.auth)throw e;f=null}}
-      if(!f){const q=encodeURIComponent(`name='${GD_FILE}' and trashed=false`);const l=await (await this.api(GD_API+'drive/v3/files?q='+q+'&orderBy=modifiedTime desc&fields=files(id,appProperties)')).json();f=(l.files||[])[0]||null}
+      if(this.st.fileId){try{f=await (await this.api(GD_API+'drive/v3/files/'+this.st.fileId+'?fields=id,trashed,appProperties')).json();if(f.trashed)f=null}catch(e){if(e.auth||(this.st.joined&&e.code!==404&&e.code!==403))throw e;f=null}}
+      if(!f&&this.st.joined){this.leave(true);return}
+      if(!this.st.joined&&(this.st.partners||[]).length&&f&&Date.now()-(this.st.pAt||0)>6e5)await this.listShares(f.id);
+      if(!f){const q=encodeURIComponent(`name='${GD_FILE}' and trashed=false and 'me' in owners`);const l=await (await this.api(GD_API+'drive/v3/files?q='+q+'&orderBy=modifiedTime desc&fields=files(id,appProperties)')).json();f=(l.files||[])[0]||null}
       const first=!this.st.fileId;this.st.fileId=f?f.id:null;this.keep();
       const rts=f&&f.appProperties?+f.appProperties.ts||0:0,known=this.st.rts||this.st.sent||0;
       if(f&&first&&rts){ // this phone is linking to a Drive that already has numbers
@@ -673,7 +690,38 @@ const DRIVE={on:!!GD_CLIENT_ID,lib:false,libLoading:false,client:null,token:null
     catch(e){this.status=e&&e.auth?L('اضغط «حفظ على Drive» للمتابعة','Tap "Save to Drive" to continue'):!navigator.onLine?L('لا يوجد اتصال، سيتم الحفظ عند عودة الإنترنت','No internet; will save when it is back'):L('لم يتم الحفظ على Drive الآن، ستتم المحاولة مجددًا','Not saved to Drive now; will try again')}
     this.busy=false;rerenderDrive();
     if(this.ok()&&this.dirty()&&!this.timer)this.push()},
-  apply(nd){S=nd;fill();LANG=S.lang;if(!S.periods.find(p=>p.id===curId))curId=(S.periods[S.periods.length-1]||{}).id;save(true);render()},
+  apply(nd){if(SHARED())PERSONAL.forEach(k=>{if(S[k]!==undefined)nd[k]=S[k];else delete nd[k]});S=nd;fill();LANG=S.lang;if(!S.periods.find(p=>p.id===curId))curId=(S.periods[S.periods.length-1]||{}).id;save(true);render()},
+  /* partner: open the file the owner shared (from the invite link, or picked in Google's file window) */
+  async join(){const id=this.pj;this.busy=true;this.status=L('جارٍ فتح المصروفات المشتركة…','Opening the shared expenses…');rerenderDrive();
+    const done=()=>{this.pj=null;try{localStorage.removeItem('masrofat_join')}catch(e){}this.busy=false;rerenderDrive()};
+    try{
+      if(!this.st.email){const u=await (await this.api(GD_API+'drive/v3/about?fields=user(emailAddress)')).json();this.st.email=(u.user&&u.user.emailAddress)||'Google';this.keep()}
+      if(id===this.st.fileId){done();toast(this.st.joined?L('أنت في الحساب المشترك بالفعل','You are already in the shared account'):L('هذا هو ملفك أنت. أرسل الرابط إلى شريكك ليفتحه من هاتفه','This is your own file. Send the link to your partner to open on their phone'));return}
+      let f=null;try{f=await (await this.api(GD_API+'drive/v3/files/'+id+'?fields=id,trashed,appProperties,owners(emailAddress)')).json();if(f.trashed)f=null}catch(e){if(e.auth)throw e;if(e.code!==404&&e.code!==403)throw e;f=null}
+      if(!f){this.busy=false;if(PICK.can()){this.status='';PICK.open(id);return}
+        done();this.status=L(`لم نجد المصروفات المشتركة على ${this.st.email}. تأكد أن شريكك أضاف هذا البريد نفسه، ثم افتح الرابط مرة أخرى.`,`Could not find the shared expenses for ${this.st.email}. Make sure your partner added this same email, then open the link again.`);rerenderDrive();alert(this.status);return}
+      const owner=((f.owners||[])[0]||{}).emailAddress||'';
+      if(S.periods.length&&!confirm(L(`ستظهر على هذا الهاتف مصروفات البيت المشتركة مع ${owner}، وتحل محل الأرقام الحالية على الهاتف.\n\nأرقامك الحالية تبقى محفوظة في ملفك على Google Drive، وتعود إليها إذا تركت الحساب المشترك.\n\nمتابعة؟`,`This phone will show the household expenses shared with ${owner}, in place of the numbers on it now.\n\nYour current numbers stay in your own Drive file, and come back if you leave the shared account.\n\nGo on?`))){done();return}
+      const nd=await this.download(id);
+      if(S.periods.length&&(this.dirty()||!this.st.fileId)){try{await this.upload()}catch(e){}} // keep this phone's own latest numbers in its own file first
+      Object.assign(this.st,{fileId:id,joined:true,owner,own:this.st.fileId||null,partners:[]});this.keep();
+      this.apply(nd);this.synced(f.appProperties?+f.appProperties.ts||0:0);
+      this.status=L('محفوظ على Drive','Saved to Drive');done();tab='home';render();toast(L('أنتما الآن تريان المصروفات نفسها ✓','You now both see the same expenses ✓'))}
+    catch(e){done();this.status=e&&e.auth?L('اضغط «حفظ على Drive» للمتابعة','Tap "Save to Drive" to continue'):L('تعذّر فتح المصروفات المشتركة. تأكد من الإنترنت وحاول مجددًا','Could not open the shared expenses. Check the internet and try again');rerenderDrive()}},
+  /* partner leaves (or the owner stopped sharing): the phone keeps the numbers it has, and goes back to its own file next time */
+  leave(lost){Object.assign(this.st,{fileId:null,joined:false,rts:0,sent:0});delete this.st.owner;delete this.st.own;this.keep();
+    try{localStorage.removeItem('masrofat_gd_base')}catch(e){}this.busy=false;
+    this.status=lost?L('توقفت مشاركة المصروفات (أوقفها صاحب الحساب أو حذف الملف). أرقامك باقية على الهاتف.','Sharing stopped (the owner stopped it or deleted the file). Your numbers stay on the phone.'):'';
+    if(lost)alert(this.status);render();if(!lost&&this.ok())this.sync()},
+  /* owner: give a partner's Gmail access to this file; Google emails them, and the message carries the app link */
+  async share(email){if(!this.st.fileId){await this.sync();if(!this.st.fileId){toast(L('احفظ على Drive أولًا، ثم حاول مجددًا','Save to Drive first, then try again'));return false}}
+    const msg=L(`أضافك ${myName()||this.st.email} إلى مصروفات البيت المشتركة. لا تفتح الملف من Drive، بل افتح هذا الرابط من هاتفك: ${joinLink(this.st.fileId)}`,`${myName()||this.st.email} added you to the shared Home Expenses. Do not open the file in Drive; open this link on your phone: ${joinLink(this.st.fileId)}`);
+    const r=await (await this.api(GD_API+'drive/v3/files/'+this.st.fileId+'/permissions?sendNotificationEmail=true&fields=id,emailAddress&emailMessage='+encodeURIComponent(msg),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',role:'writer',emailAddress:email})})).json();
+    this.st.partners=(this.st.partners||[]).filter(x=>x.id!==r.id).concat([{id:r.id,email:r.emailAddress||email}]);this.keep();return true},
+  async unshare(pid){await this.api(GD_API+'drive/v3/files/'+this.st.fileId+'/permissions/'+pid,{method:'DELETE'}).catch(e=>{if(e.code!==404)throw e});
+    this.st.partners=(this.st.partners||[]).filter(x=>x.id!==pid);this.keep()},
+  async listShares(id){try{const j=await (await this.api(GD_API+'drive/v3/files/'+id+'/permissions?fields=permissions(id,emailAddress,role,type)')).json();
+    this.st.partners=(j.permissions||[]).filter(x=>x.type==='user'&&x.role!=='owner').map(x=>({id:x.id,email:x.emailAddress||''}));this.st.pAt=Date.now();this.keep()}catch(e){if(e.auth)throw e}},
   flush(){if(this.pendingData){const nd=this.pendingData;this.pendingData=null;this.apply(nd)}},
   push(){if(!this.linked())return;if(!this.st.dirtySince){this.st.dirtySince=Date.now();this.keep()}clearTimeout(this.timer);this.timer=setTimeout(()=>{this.timer=null;if(this.ok())this.sync();else{this.status=L('توجد تعديلات لم تُحفظ على Drive بعد','Some changes are not in Drive yet');rerenderDrive()}},1500)},
   unlink(){try{if(this.token&&typeof google!=='undefined'&&google.accounts)google.accounts.oauth2.revoke(this.token,()=>{})}catch(e){}
@@ -725,7 +773,9 @@ function storeChoice(welcome){
 /* small bar on the home page when changes are waiting for a tap (Google's permission lasts about an hour).
    The owner asked for it once at the end of the day, not every hour: after 9 pm, or if changes have waited since an earlier day. */
 function driveBar(){
-  if(!DRIVE.linked()||DRIVE.ok()||!DRIVE.dirty())return '';
+  if(!DRIVE.linked()||DRIVE.ok())return '';
+  if(SHARED())return `<div class="lock"><span>👨‍👩‍👧 ${L('اضغط لترى آخر ما سجّله شريكك، ويصله ما سجّلته','Tap to see your partner\'s latest entries and send yours')}</span><button class="chip" data-act="driveNow">${L('تحديث','Refresh')}</button></div>`;
+  if(!DRIVE.dirty())return '';
   const now=new Date(),since=new Date(DRIVE.st.dirtySince||Date.now());
   if(now.getHours()<21&&since.toDateString()===now.toDateString())return '';
   return `<div class="lock"><span>${DRIVE_ICON.replace('style="flex:none"','style="vertical-align:-5px"')} ${L('توجد تعديلات لم تُحفظ على Google Drive بعد','Some changes are not saved to Google Drive yet')}</span><button class="chip" data-act="driveNow">${L('احفظ الآن','Save now')}</button><span class="note" style="flex-basis:100%">${L('بياناتك محفوظة على الهاتف، وهذا الزر يرسل نسخة منها إلى Drive.','Your numbers are safe on the phone. This sends a copy to Drive.')}</span></div>`;
@@ -735,13 +785,29 @@ function driveCard(){
     return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><b style="display:flex;gap:8px;align-items:center">${DRIVE_ICON}${L('بياناتك تُحفظ على Google Drive الخاص بك ✓','Your numbers are saved to your Google Drive ✓')}</b>
     <p class="note" style="margin:0"><span dir="ltr">${esc(DRIVE.st.email)}</span>${DRIVE.status?' · '+esc(DRIVE.status):''}${t?L(' · آخر حفظ ',' · last saved ')+t:''}</p>
     <p class="note" style="margin:0">${L(`اسم الملف «${GD_FILE}» على Drive الخاص بك. لا تحذفه. على أي هاتف آخر، اختر Google Drive وسجّل الدخول بالحساب نفسه لتظهر بياناتك.`,`The file is "${GD_FILE}" in your Drive. Do not delete it. On another phone, pick Google Drive with the same account and your numbers come back.`)}</p>
-    <div class="btnrow"><button class="btn" data-act="driveNow">${L('احفظ على Drive الآن','Save to Drive now')}</button><button class="btn ghost" data-act="driveOff">${L('فصل Google Drive','Unlink Google Drive')}</button></div></div>`}
+    <div class="btnrow"><button class="btn" data-act="driveNow">${L('احفظ على Drive الآن','Save to Drive now')}</button><button class="btn ghost" data-act="driveOff">${L('فصل Google Drive','Unlink Google Drive')}</button></div></div>${shareBox()}`}
   return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><b style="display:flex;gap:8px;align-items:center">${DRIVE_ICON}${L('احفظ بياناتك على Google Drive الخاص بك','Keep your numbers in your Google Drive')}</b>
     <p class="note" style="margin:0">${L('بحساب Gmail الخاص بك. ينشئ التطبيق ملفًا واحدًا على Drive، ولا يستطيع رؤية أي شيء آخر فيه. ولا يستطيع صاحب التطبيق رؤية بياناتك.','With your Gmail account. The app makes one file in your Drive and cannot see anything else there. The app owner cannot see your numbers.')} <a href="privacy.html" style="color:var(--accent-text)">${L('سياسة الخصوصية','Privacy policy')}</a></p>
     <button class="btn full" data-act="storeDrive">${L('ربط Google Drive','Link Google Drive')}</button>
+    <p class="note" style="margin:0">👨‍👩‍👧 ${L('بعد الربط تستطيع مشاركة مصروفات البيت مع زوجك أو زوجتك.','After linking you can share the household expenses with your husband or wife.')}</p>
     ${DRIVE.status?`<p class="note" style="margin:0">${esc(DRIVE.status)}</p>`:''}</div>`;
 }
 
+/* shared household: the owner adds a partner's Gmail; the partner opens the link they get */
+function shareBox(){
+  if(DRIVE.st.joined)return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><b>👨‍👩‍👧 ${L('مصروفات البيت مشتركة','Shared household expenses')}</b>
+    <p class="note" style="margin:0">${L('مع ','With ')}<span dir="ltr">${esc(DRIVE.st.owner||'')}</span>. ${L('ما تسجّله يظهر عند شريكك، وما يسجّله يظهر عندك. الأرقام محفوظة على Google Drive الخاص بصاحب الحساب.','What you enter shows on your partner\'s phone, and theirs on yours. The numbers are kept in the account owner\'s Google Drive.')}</p>
+    <button class="btn ghost" data-act="shareLeave">${L('ترك الحساب المشترك','Leave the shared account')}</button></div>`;
+  const ps=DRIVE.st.partners||[];
+  return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><b>👨‍👩‍👧 ${L('شارك مصروفات البيت مع شريكك','Share the household expenses with your partner')}</b>
+    <p class="note" style="margin:0">${L('زوجك أو زوجتك يسجّل من هاتفه، وتريان الأرقام نفسها والمتبقي نفسه. تبقى الأرقام على Google Drive الخاص بك، ولا يراها إلا من تضيفه. ولا يستطيع صاحب التطبيق رؤيتها.','Your husband or wife enters from their phone, and you both see the same numbers and what is left. The numbers stay in your Google Drive; only the person you add can see them. The app owner cannot.')}</p>
+    ${ps.map(x=>`<div class="item"><div class="txt"><b dir="ltr" style="text-align:start">${esc(x.email)}</b><span>${L('يرى ويسجّل','Sees and enters')}</span></div><button class="chip" data-act="shareDel" data-pid="${esc(x.id)}">${L('إيقاف المشاركة','Stop sharing')}</button></div>`).join('')}
+    <div class="field" style="margin:0"><label for="shEmail">${L('بريد Gmail الخاص بشريكك','Your partner\'s Gmail')}</label><input id="shEmail" type="email" dir="ltr" inputmode="email" autocomplete="off" placeholder="name@gmail.com"></div>
+    <button class="btn full" data-act="shareAdd">${L('شارك','Share')}</button>
+    ${ps.length?`<button class="btn ghost full" data-act="shareInvite">${L('أرسل له الرابط على واتساب','Send them the link on WhatsApp')}</button>`:''}
+    <p class="note" style="margin:0">${L('دعاك شريكك؟ افتح الرابط الذي وصلك في البريد أو على واتساب من هاتفك.','Did your partner invite you? Open the link you got by email or WhatsApp on your phone.')}${PICK.can()?` <button class="chip" data-act="shareJoinPick">${L('أو اختر الملف المشترك','Or pick the shared file')}</button>`:''}</p></div>`;
+}
+let JOIN=null;
 /* live dollar rate from CIB (the owner's salary bank) */
 const RATE_SRC=['https://www.cibeg.com/api/currency/rates','https://raw.githubusercontent.com/ahmed-elbaz84/ahmed-elbaz84.github.io/main/rate.json'];
 let RATE={buy:0,sell:0,at:null,busy:false,err:false};
@@ -976,7 +1042,7 @@ function parseCmd(raw){
   return segs.map(x=>parseOne(x,all.date)).filter(x=>x.amount&&x.kind==='daily');
 }
 function addExpense(c){const target=periodFor(c.date);if(!target||isRO(target))return null;
-  const rec={id:uid(),date:c.date,cat:c.cat,amount:c.amount,note:c.note||''};if(W(c.from))rec.from=c.from;target.daily.push(rec);return rec}
+  const rec={id:uid(),date:c.date,cat:c.cat,amount:c.amount,note:c.note||''};if(W(c.from))rec.from=c.from;if(SHARED()&&myName())rec.by=myName();target.daily.push(rec);return rec}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const VOICE={rec:null,on:false,last:null,
   greet(){const h=new Date().getHours(),n=S.profile.name;return (h<12?L('صباح الخير','Good morning'):L('مساء الخير','Good evening'))+(n?(LANG==='en'?', ':' يا ')+n:'')+L('، كيف أساعدك؟',', how can I help?')},
@@ -1266,7 +1332,7 @@ function planRow(x,withX){
    <span>${extra}</span></div>${withX?`<button class="x" data-delplan="${x.id}" aria-label="${L('حذف','Delete')}">×</button>`:''}</div>`;
 }
 function dailyItem(d){
-  return `<div class="item"><div class="ic">${esc(initial(catN(d.cat)))}</div><div class="txt tap" data-edit="daily:${d.id}"><b>${esc(d.note||catN(d.cat))}</b><span>${esc(catN(d.cat))}${W(d.from)?' · '+L('من ','from ')+esc(W(d.from).name):''} · ${dayName(d.date)} ${dshort(d.date)}${isRO()?'':` · <span class="hint">${L('تعديل','Edit')}</span>`}</span></div><div class="amt">${fmt(d.amount)}<small>${CUR()}</small></div>${isRO()?'':`<button class="x" data-del="daily:${d.id}" aria-label="${L('حذف','Delete')}">×</button>`}</div>`;
+  return `<div class="item"><div class="ic">${esc(initial(catN(d.cat)))}</div><div class="txt tap" data-edit="daily:${d.id}"><b>${esc(d.note||catN(d.cat))}</b><span>${esc(catN(d.cat))}${W(d.from)?' · '+L('من ','from ')+esc(W(d.from).name):''}${d.by&&SHARED()?' · 👤 '+esc(d.by):''} · ${dayName(d.date)} ${dshort(d.date)}${isRO()?'':` · <span class="hint">${L('تعديل','Edit')}</span>`}</span></div><div class="amt">${fmt(d.amount)}<small>${CUR()}</small></div>${isRO()?'':`<button class="x" data-del="daily:${d.id}" aria-label="${L('حذف','Delete')}">×</button>`}</div>`;
 }
 function daily(){
   const c=calc(), p=c.p; const cats=['*',...S.cats];
@@ -1665,6 +1731,12 @@ function openSheet(kind,o){
     html=newSheet();EDIT=null;
   } else if(kind==='look'){
     html=lookSheet();EDIT=null;
+  } else if(kind==='join'){
+    html=`<h3>👨‍👩‍👧 ${L('مصروفات البيت المشتركة','Shared household expenses')}</h3>
+    <p class="note" style="margin:0">${L('دعاك شريكك لتريا مصروفات البيت معًا. سجّل الدخول بحساب Google نفسه الذي وصلته الدعوة، وتظهر المصروفات المشتركة هنا، وما تسجّله يظهر عنده.','Your partner invited you to see the household expenses together. Sign in with the same Google account the invite went to; the shared expenses show here, and what you enter shows on their phone.')}</p>
+    <p class="note" style="margin:0">${L('ستظهر صفحة من Google تختار فيها حسابك وتضغط «Continue».','Google will ask you to pick your account and tap "Continue".')}</p>
+    <button class="btn full" data-act="joinNow">${L('انضم بحساب Google','Join with Google')}</button>
+    <button class="btn ghost full" data-act="joinLater">${L('ليس الآن','Not now')}</button>`;
   } else if(kind==='install'){
     html=`<h3>${L('ثبّت «مصروفات البيت»','Install Home Expenses')}</h3>
     <div style="display:flex;gap:12px;align-items:center"><img src="icon2-192.png" alt="" style="width:56px;height:56px;border-radius:14px"><p class="note" style="margin:0">${L('ستجد له أيقونة على شاشة الهاتف، ويفتح بملء الشاشة، ويعمل حتى دون إنترنت.','You get a home-screen icon; it opens full screen and works offline.')}</p></div>
@@ -1945,16 +2017,17 @@ addEventListener('keydown',e=>{if(PIN.locked&&(/^\d$/.test(e.key)||e.key==='Back
 function wipeLocal(){try{Object.keys(localStorage).filter(k=>k.startsWith('masrofat')).forEach(k=>localStorage.removeItem(k))}catch(e){}try{sessionStorage.clear()}catch(e){}}
 async function deleteAll(){
   if(!confirm(L('سيُحذف كل شيء نهائيًا: الشهور والمصروفات والأقساط والديون والمحافظ وبيانات حسابك'+(DRIVE.linked()?'، وملفك على Google Drive':'')+'. متابعة؟','Everything will be deleted for good: months, expenses, installments, debts, wallets and your profile'+(DRIVE.linked()?', and your file in Google Drive':'')+'. Go on?')))return;
+  if(DRIVE.linked()&&!DRIVE.st.joined&&(DRIVE.st.partners||[]).length&&!confirm(L('مصروفاتك مشتركة مع شريكك، وستُحذف عنده أيضًا. متابعة؟','Your expenses are shared with your partner; they will be deleted for them too. Go on?')))return;
   WIPING=true;clearTimeout(DRIVE.timer);DRIVE.timer=null;
-  const fid=DRIVE.linked()&&DRIVE.st.fileId;
+  const fid=DRIVE.linked()&&!DRIVE.st.joined&&DRIVE.st.fileId;
   if(fid){if(DRIVE.ok()){try{await DRIVE.api(GD_API+'drive/v3/files/'+fid,{method:'DELETE'})}catch(e){if(!(e&&e.code===404)){WIPING=false;toast(L('تعذّر حذف الملف من Google Drive. تأكد من الإنترنت وحاول مجددًا، ولم يُحذف شيء','Could not delete the file in Google Drive. Check the internet and try again; nothing was deleted'));return}}}
     else if(!confirm(L(`لا يمكن الوصول إلى Google Drive الآن، فسيُحذف ما على الهاتف فقط، ويبقى ملف «${GD_FILE}» على Drive تحذفه بنفسك من drive.google.com. متابعة؟`,`Google Drive cannot be reached now, so only this phone is cleared; the file "${GD_FILE}" stays in Drive for you to delete at drive.google.com. Go on?`))){WIPING=false;return}}
   try{if(DRIVE.token&&typeof google!=='undefined'&&google.accounts)google.accounts.oauth2.revoke(DRIVE.token,()=>{})}catch(e){}
   wipeLocal();alert(L('تم حذف كل بياناتك.','All your data was deleted.'));location.reload()}
 
 /* what's new, once per version */
-const NEW_V='39';
-function newSheet(){const it=[['⏰',L('مواعيد الدفع','Due dates'),L('اكتب يوم دفع الفاتورة أو القسط، ويذكّرك التطبيق قبلها بثلاثة أيام.','Add the day a bill or installment is due and the app reminds you 3 days before.')],
+const NEW_V='44';
+function newSheet(){const it=[['👨‍👩‍👧',L('مصروفات مشتركة','Shared expenses'),L('شارك مصروفات البيت مع زوجك أو زوجتك: كل واحد يسجّل من هاتفه وتريان الأرقام نفسها. من الإعدادات ← Google Drive.','Share the household expenses with your husband or wife: each enters from their own phone and you both see the same numbers. Settings → Google Drive.')],['⏰',L('مواعيد الدفع','Due dates'),L('اكتب يوم دفع الفاتورة أو القسط، ويذكّرك التطبيق قبلها بثلاثة أيام.','Add the day a bill or installment is due and the app reminds you 3 days before.')],
   ['📊',L('التقارير','Reports'),L('أين ذهب المال، والمقارنة بالشهر الماضي، وتصدير Excel.','Where the money went, last month compared, Excel export.')],
   ['🎯',L('ميزانية لكل نوع','Budget per type'),L('يحسب التطبيق ما تصرفه عادةً على كل نوع، وينبّهك إذا تجاوزته.','The app learns what you usually spend on each type and warns you when you pass it.')],
   ['🐷',L('أهداف الادخار','Savings goals'),L('هدف لكل محفظة، مثل المدارس أو رمضان، وكم تدّخر شهريًا.','A goal per wallet, like school or Ramadan, and how much to save monthly.')],
@@ -2140,6 +2213,7 @@ document.addEventListener('click',e=>{
     if(!target){toast(L('هذا التاريخ قبل بداية الحساب','That date is before the account started'));return}
     if(isRO(target)){toast(L('هذا التاريخ في ','That date is in ')+pname(target)+L(' وهو مغلق',' which is closed'));return}
     const rec={date,cat:($('#fCats .chip.on')||{}).dataset?.pick||'أخرى',amount,note:$('#fNote').value.trim()};const fw=(($('#fFrom .chip.on')||{}).dataset||{}).pick;if(W(fw))rec.from=fw;
+    const old=EDIT&&S.periods.flatMap(p=>p.daily).find(x=>x.id===EDIT);if(old&&old.by)rec.by=old.by;else if(!EDIT&&SHARED()&&myName())rec.by=myName();
     if(EDIT)S.periods.forEach(p=>{p.daily=p.daily.filter(x=>x.id!==EDIT)});
     target.daily.push({id:EDIT||uid(),...rec});
     save();closeSheet();render();toast((EDIT?L('تم التعديل','Updated'):L('تم تسجيل ','Saved ')+fmt(amount)+' '+CUR())+(target.id!==curId?L(' في ',' in ')+pname(target):'')+budgetNote(target,rec.cat,EDIT?0:amount));return}
@@ -2234,6 +2308,22 @@ document.addEventListener('click',e=>{
   if(a==='storeDrive'){DRIVE.connect();return}
   if(a==='storeLocal'){setStore('local');render();toast(L('ستبقى بياناتك على هذا الهاتف. يمكنك تغيير ذلك من الإعدادات','Your numbers stay on this phone. You can change this in Settings'));return}
   if(a==='storeAccount'){setStore('account');if(!SYNC.on)location.reload();else render();return}
+  if(a==='joinNow'){closeSheet();DRIVE.pj=JOIN;if(DRIVE.ok())DRIVE.sync();else DRIVE.connect();return}
+  if(a==='joinLater'){JOIN=null;try{localStorage.removeItem('masrofat_join')}catch(e){}closeSheet();return}
+  if(a==='shareJoinPick'){if(!DRIVE.ok()){DRIVE.connect();return}PICK.open(null);return}
+  if(a==='shareAdd'){const em=($('#shEmail').value||'').trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast(L('اكتب بريد Gmail صحيحًا','Enter a valid Gmail'));return}
+    if(em===(DRIVE.st.email||'').toLowerCase()){toast(L('هذا بريدك أنت. اكتب بريد شريكك','That is your own email. Enter your partner\'s'));return}
+    if(!DRIVE.ok()){DRIVE.connect();toast(L('بعد الموافقة، اضغط «شارك» مرة أخرى','After you allow it, tap "Share" again'));return}
+    t.disabled=true;t.textContent=L('لحظة…','One moment…');
+    DRIVE.share(em).then(ok=>{render();if(ok)toast(L('تمت المشاركة. أرسلنا له بريدًا، وأرسل له الرابط على واتساب أيضًا','Shared. We emailed them; send them the link on WhatsApp too'),5000)})
+      .catch(e=>{render();toast(e&&e.auth?L('اضغط «احفظ على Drive الآن» ثم حاول مجددًا','Tap "Save to Drive now", then try again'):e&&e.code===400?L('تأكد أن هذا البريد حساب Google (Gmail)','Make sure this email is a Google (Gmail) account'):L('تعذّرت المشاركة. تأكد من الإنترنت وحاول مجددًا','Could not share. Check the internet and try again'))});return}
+  if(a==='shareDel'){if(!t.dataset.sure){t.dataset.sure='1';t.textContent=L('متأكد؟ اضغط مرة أخرى','Sure? Tap again');return}
+    if(!DRIVE.ok()){DRIVE.connect();return}
+    DRIVE.unshare(t.dataset.pid).then(()=>{render();toast(L('توقفت المشاركة. لم يعد يرى مصروفاتك','Sharing stopped. They no longer see your expenses'))}).catch(()=>{render();toast(L('تعذّر الإيقاف. تأكد من الإنترنت وحاول مجددًا','Could not stop it. Check the internet and try again'))});return}
+  if(a==='shareInvite'){const tx=L('افتح هذا الرابط من هاتفك لنرى مصروفات البيت معًا في «مصروفات البيت»:','Open this link on your phone so we see the household expenses together in Home Expenses:')+' '+joinLink(DRIVE.st.fileId);
+    if(navigator.share)navigator.share({text:tx}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(tx);return}
+  if(a==='shareLeave'){if(!t.dataset.sure){t.dataset.sure='1';t.textContent=L('متأكد؟ اضغط مرة أخرى','Sure? Tap again');return}DRIVE.leave(false);toast(L('تركت الحساب المشترك','You left the shared account'));return}
   if(a==='driveNow'){if(DRIVE.ok())DRIVE.sync();else DRIVE.connect();return}
   if(a==='driveOff'){if(!t.dataset.sure){t.dataset.sure='1';t.textContent=L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Tap again');return}DRIVE.unlink();toast(L('تم فصل Google Drive. بياناتك ما زالت على الهاتف، والملف ما زال على Drive الخاص بك','Google Drive unlinked. Your numbers are still on the phone, and the file is still in your Drive'));return}
   if(a==='accSkip'){ACC_SKIP=true;try{localStorage.setItem('masrofat_acc_skip','1')}catch(e){}render();return}
@@ -2306,6 +2396,9 @@ PIN.show();
   let opened=false;try{opened=!!sessionStorage.getItem('masrofat_voiced');sessionStorage.setItem('masrofat_voiced','1')}catch(e){}
   if((v||(S.voiceAuto&&!opened))&&P()&&!isRO())PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openVoice(true)},v?500:900))})();
 const SC=(location.search.match(/[?&](add|tab)=(\w+)/)||[]);if(SC[1]){history.replaceState(null,'',location.pathname);if(SC[1]==='tab'&&SC[2]==='reports'&&S.periods.length)tab='reports'}
+(function(){const m=location.search.match(/[?&]join=([\w-]{10,})/);if(m){try{localStorage.setItem('masrofat_join',m[1])}catch(e){}history.replaceState(null,'',location.pathname)}
+  let j=null;try{j=localStorage.getItem('masrofat_join')}catch(e){}
+  if(j&&DRIVE.on){if(DRIVE.st.fileId===j){try{localStorage.removeItem('masrofat_join')}catch(e){}return}JOIN=j;DRIVE.loadLib();PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openSheet('join')},900))}})();
 if(/[?&]install=1/.test(location.search)&&!isStandalone()){history.replaceState(null,'',location.pathname);setTimeout(()=>{if(!sheetOpen())openSheet('install')},1500)}
 let NAV0=null, REOPEN=false;try{NAV0=JSON.parse(sessionStorage.getItem('masrofat_nav')||'null')}catch(e){}
 if(NAV0&&['home','daily','fixed','reports','money','wallets','settings'].includes(NAV0.tab)){tab=NAV0.tab;if(NAV0.curId&&S.periods.find(x=>x.id===NAV0.curId))curId=NAV0.curId}
