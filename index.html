@@ -412,7 +412,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-13 · 44';
+const VER='2026-12-13 · 45';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -510,7 +510,8 @@ let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 function blank(){return {skin:'mizan',rate:47.6,cats:[...DEF_CATS],fixedCats:[...DEF_FIXED],plans:[],debts:[],periods:[]}}
 /* v40: the green look (Mizan) is the default for new users; anyone who already has data and never chose a look keeps the classic one */
 if(S&&S.periods&&!S.skin) S.skin='classic';
-if(!S||!S.periods) S=blank();
+/* v45: someone opening the app for the first time gets English if their phone is not in Arabic (the app has Arabic and English) */
+if(!S||!S.periods){S=blank();try{const ls=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'ar'];S.lang=/^ar\b/i.test(ls[0]||'ar')?'ar':'en'}catch(e){}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* v35: an account from before the currency choice (25 Nov 2026), switched to "$" by mistake while paid in dollars and spending in pounds:
    spending goes back to pounds, and salaries entered as "$" since then become dollar salaries. Accounts that chose $ from the start are left alone. */
