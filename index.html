@@ -412,7 +412,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-10 · 42';
+const VER='2026-12-13 · 43';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -439,8 +439,27 @@ const DIR=()=>LANG==='en'?'ltr':'rtl';
 const MONTHS=()=>LANG==='en'?MONTHS_EN:MONTHS_AR;
 const catN=c=>LANG==='en'&&CAT_EN[c]?CAT_EN[c]:c;
 const typeN=t=>t==='جمعية'?L('جمعية','Savings circle'):L('قسط','Installment');
-const CURS=[['EGP','ج.م','جنيه مصري','Egyptian pound'],['SAR','ر.س','ريال سعودي','Saudi riyal'],['AED','د.إ','درهم إماراتي','UAE dirham'],['KWD','د.ك','دينار كويتي','Kuwaiti dinar'],['QAR','ر.ق','ريال قطري','Qatari riyal'],['BHD','د.ب','دينار بحريني','Bahraini dinar'],['OMR','ر.ع','ريال عماني','Omani rial'],['JOD','د.أ','دينار أردني','Jordanian dinar'],['IQD','د.ع','دينار عراقي','Iraqi dinar'],['LYD','د.ل','دينار ليبي','Libyan dinar'],['SDG','ج.س','جنيه سوداني','Sudanese pound'],['MAD','د.م','درهم مغربي','Moroccan dirham'],['TND','د.ت','دينار تونسي','Tunisian dinar'],['DZD','د.ج','دينار جزائري','Algerian dinar'],['USD','$','دولار أمريكي','US dollar'],['EUR','€','يورو','Euro'],['GBP','£','جنيه إسترليني','British pound'],['TRY','₺','ليرة تركية','Turkish lira']];
-const CURC=()=>(S&&S.cur)||'EGP';
+const CURS=[['EGP','ج.م','جنيه مصري','Egyptian pound'],['SAR','ر.س','ريال سعودي','Saudi riyal'],['AED','د.إ','درهم إماراتي','UAE dirham'],['KWD','د.ك','دينار كويتي','Kuwaiti dinar'],['QAR','ر.ق','ريال قطري','Qatari riyal'],['BHD','د.ب','دينار بحريني','Bahraini dinar'],['OMR','ر.ع','ريال عماني','Omani rial'],['JOD','د.أ','دينار أردني','Jordanian dinar'],['IQD','د.ع','دينار عراقي','Iraqi dinar'],['LYD','د.ل','دينار ليبي','Libyan dinar'],['SDG','ج.س','جنيه سوداني','Sudanese pound'],['MAD','د.م','درهم مغربي','Moroccan dirham'],['TND','د.ت','دينار تونسي','Tunisian dinar'],['DZD','د.ج','دينار جزائري','Algerian dinar'],['USD','$','دولار أمريكي','US dollar'],['EUR','€','يورو','Euro'],['GBP','£','جنيه إسترليني','British pound'],['TRY','₺','ليرة تركية','Turkish lira'],['LBP','ل.ل','ليرة لبنانية','Lebanese pound'],['SYP','ل.س','ليرة سورية','Syrian pound'],['YER','ر.ي','ريال يمني','Yemeni rial'],['ILS','₪','شيكل','Israeli shekel'],['MRU','أ.م','أوقية موريتانية','Mauritanian ouguiya'],['SOS','ش.ص','شلن صومالي','Somali shilling'],
+  ['CAD','C$','دولار كندي','Canadian dollar'],['AUD','A$','دولار أسترالي','Australian dollar'],['NZD','NZ$','دولار نيوزيلندي','New Zealand dollar'],['CHF','CHF','فرنك سويسري','Swiss franc'],['SEK','kr','كرونة سويدية','Swedish krona'],['NOK','kr','كرونة نرويجية','Norwegian krone'],['DKK','kr','كرونة دنماركية','Danish krone'],['PLN','zł','زلوتي بولندي','Polish zloty'],['RUB','₽','روبل روسي','Russian ruble'],
+  ['JPY','¥','ين ياباني','Japanese yen'],['CNY','¥','يوان صيني','Chinese yuan'],['KRW','₩','وون كوري','Korean won'],['INR','₹','روبية هندية','Indian rupee'],['PKR','Rs','روبية باكستانية','Pakistani rupee'],['BDT','৳','تاكا بنغلاديشي','Bangladeshi taka'],['LKR','Rs','روبية سريلانكية','Sri Lankan rupee'],['IDR','Rp','روبية إندونيسية','Indonesian rupiah'],['MYR','RM','رينغيت ماليزي','Malaysian ringgit'],['SGD','S$','دولار سنغافوري','Singapore dollar'],['THB','฿','بات تايلاندي','Thai baht'],['PHP','₱','بيزو فلبيني','Philippine peso'],['HKD','HK$','دولار هونج كونج','Hong Kong dollar'],
+  ['NGN','₦','نايرا نيجيرية','Nigerian naira'],['KES','KSh','شلن كيني','Kenyan shilling'],['ETB','Br','بر إثيوبي','Ethiopian birr'],['ZAR','R','راند جنوب أفريقي','South African rand'],['BRL','R$','ريال برازيلي','Brazilian real'],['MXN','MX$','بيزو مكسيكي','Mexican peso']];
+/* v43: a new user (no months yet) gets the currency of the country the phone is set to: its time zone first, then the region in its language.
+   Nothing is sent anywhere. It is only a suggestion until the first salary is saved; anyone who already has data keeps their currency (EGP if never chosen). */
+const TZCUR={EGP:'Africa/Cairo',SAR:'Asia/Riyadh',AED:'Asia/Dubai',KWD:'Asia/Kuwait',QAR:'Asia/Qatar',BHD:'Asia/Bahrain',OMR:'Asia/Muscat',JOD:'Asia/Amman',IQD:'Asia/Baghdad',LYD:'Africa/Tripoli',SDG:'Africa/Khartoum',MAD:'Africa/Casablanca Africa/El_Aaiun',TND:'Africa/Tunis',DZD:'Africa/Algiers',
+  LBP:'Asia/Beirut',SYP:'Asia/Damascus',YER:'Asia/Aden',ILS:'Asia/Jerusalem Asia/Tel_Aviv Asia/Gaza Asia/Hebron',MRU:'Africa/Nouakchott',SOS:'Africa/Mogadishu',TRY:'Europe/Istanbul Asia/Istanbul',GBP:'Europe/London Europe/Belfast',
+  USD:'America/New_York America/Chicago America/Denver America/Los_Angeles America/Phoenix America/Anchorage America/Detroit America/Boise America/Indiana America/Kentucky America/North_Dakota America/Menominee Pacific/Honolulu America/Puerto_Rico',
+  CAD:'America/Toronto America/Vancouver America/Edmonton America/Winnipeg America/Halifax America/St_Johns America/Regina America/Montreal America/Moncton',AUD:'Australia',NZD:'Pacific/Auckland',
+  EUR:'Europe/Paris Europe/Berlin Europe/Madrid Europe/Rome Europe/Amsterdam Europe/Brussels Europe/Vienna Europe/Dublin Europe/Lisbon Europe/Athens Europe/Helsinki Europe/Bratislava Europe/Ljubljana Europe/Tallinn Europe/Riga Europe/Vilnius Europe/Luxembourg Europe/Malta Europe/Monaco Europe/Zagreb Europe/Nicosia Asia/Nicosia Asia/Famagusta Europe/Andorra Europe/Busingen Atlantic/Canary Atlantic/Madeira Atlantic/Azores Africa/Ceuta Europe/Vatican Europe/San_Marino',
+  CHF:'Europe/Zurich',SEK:'Europe/Stockholm',NOK:'Europe/Oslo',DKK:'Europe/Copenhagen',PLN:'Europe/Warsaw',RUB:'Europe/Moscow',JPY:'Asia/Tokyo',CNY:'Asia/Shanghai Asia/Urumqi Asia/Chongqing Asia/Harbin',KRW:'Asia/Seoul',
+  INR:'Asia/Kolkata Asia/Calcutta',PKR:'Asia/Karachi',BDT:'Asia/Dhaka',LKR:'Asia/Colombo',IDR:'Asia/Jakarta Asia/Makassar Asia/Jayapura Asia/Pontianak',MYR:'Asia/Kuala_Lumpur Asia/Kuching',SGD:'Asia/Singapore',THB:'Asia/Bangkok',PHP:'Asia/Manila',HKD:'Asia/Hong_Kong',
+  NGN:'Africa/Lagos',KES:'Africa/Nairobi',ETB:'Africa/Addis_Ababa',ZAR:'Africa/Johannesburg',BRL:'America/Sao_Paulo America/Bahia America/Fortaleza America/Recife America/Manaus America/Belem',MXN:'America/Mexico_City America/Cancun America/Monterrey America/Tijuana America/Merida America/Chihuahua America/Hermosillo America/Mazatlan'};
+const CCCUR={EG:'EGP',SA:'SAR',AE:'AED',KW:'KWD',QA:'QAR',BH:'BHD',OM:'OMR',JO:'JOD',IQ:'IQD',LY:'LYD',SD:'SDG',MA:'MAD',TN:'TND',DZ:'DZD',LB:'LBP',SY:'SYP',YE:'YER',PS:'ILS',IL:'ILS',MR:'MRU',SO:'SOS',TR:'TRY',GB:'GBP',US:'USD',CA:'CAD',AU:'AUD',NZ:'NZD',CH:'CHF',SE:'SEK',NO:'NOK',DK:'DKK',PL:'PLN',RU:'RUB',JP:'JPY',CN:'CNY',KR:'KRW',IN:'INR',PK:'PKR',BD:'BDT',LK:'LKR',ID:'IDR',MY:'MYR',SG:'SGD',TH:'THB',PH:'PHP',HK:'HKD',NG:'NGN',KE:'KES',ET:'ETB',ZA:'ZAR',BR:'BRL',MX:'MXN'};
+'FR DE ES IT NL BE AT IE PT GR FI SK SI EE LV LT LU MT CY HR'.split(' ').forEach(c=>CCCUR[c]='EUR');
+const GUESS=(()=>{try{const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+  for(const c in TZCUR)if(TZCUR[c].split(' ').some(z=>tz===z||tz.startsWith(z+'/')))return c;
+  for(const l of navigator.languages||[navigator.language]){const m=/[-_]([A-Za-z]{2})\b/.exec(l||'');if(m&&CCCUR[m[1].toUpperCase()])return CCCUR[m[1].toUpperCase()]}}catch(e){}return 'EGP'})();
+const CURC=()=>(S&&S.cur)||(S&&S.periods&&!S.periods.length?GUESS:'EGP');
+const pinCur=()=>{if(!S.cur){S.cur=CURC();if(S.cur!=='EGP')S.rateAuto=false}};
 const CUR=()=>{const c=CURS.find(x=>x[0]===CURC())||CURS[0];return LANG==='en'?c[0]:c[1]};
 const curOpts=()=>CURS.map(c=>`<option value="${c[0]}" ${c[0]===CURC()?'selected':''}>${LANG==='en'?c[3]+' ('+c[0]+')':c[2]+' ('+c[1]+')'}</option>`).join('');
 const dollarOK=()=>CURC()!=='USD';
@@ -772,7 +791,7 @@ function installSteps(){
   if(k==='android')return L(`<ol class="steps"><li>اضغط ⋮ أعلى الشاشة.</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>`,`<ol class="steps"><li>Tap ⋮ at the top right.</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`);
   return L(`<ol class="steps"><li>على الحاسوب: اضغط أيقونة التثبيت في نهاية شريط العنوان، أو ⋯ ← <b>«التطبيقات»</b> ← <b>«تثبيت»</b>.</li><li>على الهاتف: صوّر رمز QR من «شارك التطبيق».</li></ol>`,`<ol class="steps"><li>On a computer: click the install icon at the end of the address bar, or ⋯ → <b>Apps</b> → <b>Install</b>.</li><li>On a phone: scan the QR code from "Share the app".</li></ol>`);
 }
-function keepMine(next){next.profile=S.profile;if(S.income)next.income=S.income;next.lang=S.lang;next.cur=S.cur;next.skin=S.skin;next.tint=S.tint;next.cards=S.cards;next.nav=S.nav;next.voiceAuto=S.voiceAuto;next.voiceSave=S.voiceSave;next.rateAuto=S.rateAuto;if(S.rateAuto&&RATE.buy)next.rate=RATE.buy;return next}
+function keepMine(next){next.profile=S.profile;if(S.income)next.income=S.income;next.lang=S.lang;next.cur=S.cur||CURC();next.skin=S.skin;next.tint=S.tint;next.cards=S.cards;next.nav=S.nav;next.voiceAuto=S.voiceAuto;next.voiceSave=S.voiceSave;next.rateAuto=S.rateAuto;if(S.rateAuto&&RATE.buy)next.rate=RATE.buy;return next}
 
 let curId=(S.periods[S.periods.length-1]||{}).id, tab='home', filter='*', QUICK=false;
 const UNLOCKED=new Set();
@@ -880,7 +899,7 @@ function onboarding(){
   return `<div class="onb card">
     <img class="logo" src="logo.png" alt="">
     <h2>${L('ابدأ حسابك من اليوم','Start your account today')}</h2>
-    <div class="field" style="text-align:start"><label for="curSel">${L('عملتك','Your currency')}</label><select id="curSel">${curOpts()}</select></div>
+    <div class="field" style="text-align:start"><label for="curSel">${L('عملتك','Your currency')}</label><select id="curSel">${curOpts()}</select>${!S.cur&&GUESS!=='EGP'?`<p class="note" style="margin:4px 0 0">${L('اخترناها حسب بلدك، ويمكنك تغييرها.','Picked from your country; you can change it.')}</p>`:''}</div>
     <div class="field" style="text-align:start"><label>${L('طبيعة الدخل','Type of income')}</label><div class="chips" id="incChips" style="flex-wrap:wrap">${incOpts()}</div></div>
     <p class="note" style="margin:0">${L('سجّل راتبك ويوم استلامه، ويصبح هذا اليوم بداية الشهر. عند استلام الراتب التالي يُغلق هذا الشهر تلقائيًا، ويمكنك الرجوع إليه في أي وقت.','Enter your salary and the day it arrived; that day starts the month. When the next salary arrives, this month closes by itself and you can come back to it any time.')}</p>
     <button class="btn full" data-open="newPeriod">${L('سجّل الراتب وابدأ','Enter salary and start')}</button>
@@ -2115,7 +2134,7 @@ document.addEventListener('click',e=>{
       if(saved>0)msg=L(`أُضيف ${fmt(saved)} ${CUR()} إلى ${sw.name} · `,`${fmt(saved)} ${CUR()} put in ${sw.name} · `);else msg='';
       msg+=L(`أُغلق ${pname(op)}: إجمالي المصروفات ${fmt(c.spent)} ${CUR()} · وبدأ ${keyLabel(key)}`,`Closed ${pname(op)}: spent ${fmt(c.spent)} ${CUR()} · started ${keyLabel(key)}`);
     }
-    S.periods.push(np); sortP(); curId=np.id; save(); closeSheet(); tab='home'; render(); scrollTo(0,0); toast(msg); return}
+    pinCur(); S.periods.push(np); sortP(); curId=np.id; save(); closeSheet(); tab='home'; render(); scrollTo(0,0); toast(msg); return}
   if(a==='saveDaily'){const amount=numv('#fAmt');if(!amount){toast(L('اكتب المبلغ أولًا','Enter the amount first'));return}
     const date=$('#fDate').value||TODAY; const target=periodFor(date);
     if(!target){toast(L('هذا التاريخ قبل بداية الحساب','That date is before the account started'));return}
