@@ -506,3 +506,17 @@
 ## الفصل عن Super Clean (20 نوفمبر 2026)
 - `manifest.webmanifest` بقى فيه `id: "/"` و`start_url`/`scope` = `/index.html`، عشان نطاق «مصروفات البيت» ما يغطيش `/superclean/` وكل تطبيق يتثبت لوحده. الـ `id` فضل `/` عشان النسخة المتثبتة تفضل نفس التطبيق.
 - `sw.js` بتاع مصروفات البيت بيسيب أي طلب تحت `/superclean/` لـ Super Clean.
+
+## v48 (branch features-v48, not on main yet: waiting for the owner's yes after the preview)
+- Final look "Bayt" (`data-skin="beit"`, Readex Pro, green #0F5C4D + gold #D9AA28). On first open of v48 everyone moves to it once (`masrofat_look48`); the older looks stay in Settings → Look. Only the look changes, never the data.
+  Home: what you can spend today (hero, month track with unpaid bill dates), next bill with "Mark paid", quick add (voice + 4 most used types with last amount), latest expenses by day. Bottom bar: Home, Wallets, +, Reports, More (Daily is in More). Pace/days/cats/months cards start hidden in this look (`x.b`), user can show them.
+- Salary in any currency (`S.rates`), weekly bills (`rep:'w'`) and yearly bills (`S.yearly`).
+- Expense from a bank/wallet SMS (Share to the app, or paste): reads the amount, ALWAYS asks which wallet/cash and whether it was spent now or planned. Never deducts by itself (owner's rule).
+- Zakat: `S.zakat`, reads wallets, cash, unconverted salary, debts; nisab = 85 g of 21k (Dar al-Ifta) × gold price typed by the user; hijri hawl date and yearly reminder.
+- Report: same month last year; month report PDF (hand-built, no library) shared via Web Share (WhatsApp).
+- Reminders with the app closed (Android): due dates only (no amounts) in Cache `masrofat-remind`, SW shows them via periodic sync (when Chrome allows) and on open.
+  A real push server would need a Worker (Cloudflare) and the owner's yes; not built.
+- One gentle ask to turn on Drive after a week or 20 expenses.
+- Home-screen widget: not possible from a web app (PWA). Plan: a TWA wrapper (Bubblewrap) + a small Android widget reading a JSON the app writes; also regenerate the TWA so the new share_target works there.
+- Gold price is typed by hand; an automatic price would need the rate bot in the other repo.
+- Tests: Playwright at 390px, ar/en, light/dark; v47→v48 upgrade check shows every v47 number and identical stored data (apart from `yearly`, `skin`, `cards`).
