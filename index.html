@@ -1921,6 +1921,17 @@ function goalHtml(w){const g=w&&w.goal;if(!g||!(+g.target>0))return '';const b=w
 const monthSpent=q=>{const c=calc(q);return q.end?c.spent:c.fixedPaid+c.daily};
 const kfmt=v=>HIDE?'•••':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e4?Math.round(v/1e3)+'k':v>=1e3?(v/1e3).toFixed(1)+'k':String(Math.round(v));
 /* last month's daily expenses over the same number of days, so a month in progress is compared fairly */
+/* v48: the same month one year earlier (by its key), for the report */
+const lastYearP=p=>{const k=(+p.key.slice(0,4)-1)+p.key.slice(4);return S.periods.find(q=>q.key===k)||null};
+const yDelta=(a,b,up)=>{if(!b)return '';const d=Math.round((a-b)/b*100);if(Math.abs(d)<5)return `<span class="delta muted">${L('مثل العام الماضي','same as last year')}</span>`;const bad=up?d<0:d>0;return `<span class="delta ${bad?'bad':'good'}">${d>0?'▲ '+L('أكثر بـ ','up ')+d+'%':'▼ '+L('أقل بـ ','down ')+(-d)+'%'}</span>`};
+function yoySection(c){const p=c.p,q=lastYearP(p);if(!q)return '';const part=!p.end,qd=part?q.daily.filter(d=>d.date<addDays(q.start,c.el)):q.daily,qc=calc(q);
+  const qDaily=qd.reduce((a,d)=>a+d.amount,0),now=catTotals(p.daily),was=catTotals(qd);
+  const cats=[...new Set([...Object.keys(now),...Object.keys(was)])].sort((a,b)=>Math.max(now[b]||0,was[b]||0)-Math.max(now[a]||0,was[a]||0)).slice(0,5);
+  const r=(n,a,b,up,cl)=>`<div class="r ${cl||''}"><span>${n}<small>${L('العام الماضي: ','Last year: ')}<span class="num">${fmt(b)}</span> ${CUR()} ${yDelta(a,b,up)}</small></span><b>${fmt(a)} <small class="u">${CUR()}</small></b></div>`;
+  return `<section><h2>${L('مقارنة بالشهر نفسه من العام الماضي','Compared with the same month last year')} <span class="sub">${pname(q)}${part?L(` · أول ${daysGen(c.el)}`,` · first ${daysGen(c.el)}`):''}</span></h2>
+  <div class="card bd">${r(L('دخل الشهر','Income'),c.budget,qc.budget,true)}${r(part?L('المصروفات اليومية حتى الآن','Daily spending so far'):L('المصروفات اليومية','Daily spending'),c.daily,qDaily)}${part?'':r(L('كل المصروفات','All spending'),monthSpent(p),monthSpent(q))}
+  ${cats.map(k=>r(esc(catN(k)),now[k]||0,was[k]||0,false,'sub')).join('')}</div>
+  ${part?`<p class="note" style="margin:6px 0 0">${L(`الشهر كله في العام الماضي: ${fmt(monthSpent(q))} ${CUR()}`,`The whole month last year: ${fmt(monthSpent(q))} ${CUR()}`)}</p>`:''}</section>`}
 function prevSame(c){const pv=prevP(c.p);if(!pv)return null;return c.p.end?pv.daily:pv.daily.filter(d=>d.date<addDays(pv.start,c.el))}
 const deltaTxt=(a,b)=>{if(!b)return '';const d=Math.round((a-b)/b*100);if(Math.abs(d)<5)return `<span class="delta muted">${L('مثل الشهر الماضي','same as last month')}</span>`;return `<span class="delta ${d>0?'bad':'good'}">${d>0?'▲ '+L('أكثر بـ ','up ')+d+'%':'▼ '+L('أقل بـ ','down ')+(-d)+'%'}</span>`};
 function reportCard(c){const pl=prevSame(c);if(!pl||c.p.end)return '';const now=c.daily,was=pl.reduce((a,d)=>a+d.amount,0);if(!now&&!was)return '';
@@ -1960,6 +1971,7 @@ function reports(){
     ${cur.length?`<div class="card bud">${cur.map(([k,v])=>`<div class="row"><div><b>${esc(catN(k))}</b><span><span class="num">${fmt(v)}</span> · ${Math.round(v/Math.max(1,c.daily)*100)}%</span></div><div class="track"><i style="width:${v/mx*100}%"></i></div>${pl?`<span>${was[k]?deltaTxt(v,was[k]):L('لم يُصرف عليه في الفترة نفسها من الشهر الماضي','Nothing on it in the same days last month')}</span>`:''}</div>`).join('')}
     <div class="row"><div><b>${L('المصروفات الأساسية المدفوعة','Bills paid')}</b><span class="num">${fmt(c.fixedPaid)}</span></div></div></div>`:`<div class="card"><div class="empty">${L('لم تسجّل مصروفات لهذا الشهر بعد','No expenses this month yet')}</div></div>`}
   </section>
+  ${yoySection(c)}
   <section><h2>${L('الميزانية لكل نوع','Budget per type')} <button class="chip" data-open="budgets">✎ ${L('تعديل','Edit')}</button></h2>
     ${budRows(p).length?(BUD_AUTO()?`<p class="note" style="margin:0 0 8px">${L('محسوبة من متوسط ما تصرفه عادةً على كل نوع.','Worked out from what you usually spend on each type.')}</p>`:'')+budHtml(budRows(p)):`<div class="card" style="display:flex;flex-direction:column;gap:8px"><p class="note" style="margin:0">${BUD_AUTO()?L('بعد أول شهر كامل، يحسب التطبيق ما تصرفه عادةً على كل نوع، وينبّهك إذا تجاوزته. ويمكنك أيضًا أن تكتب حدًا بنفسك.','After your first full month, the app works out what you usually spend on each type and warns you when you pass it. You can also type a limit yourself.'):L('حدّد أقصى مبلغ لكل نوع في الشهر، وسينبّهك التطبيق قبل أن تتجاوزه.','Set the most to spend a month on each type and the app warns you before you pass it.')}</p><button class="btn ghost full" data-open="budgets">${L('الإعدادات','Settings')}</button></div>`}
   </section>
