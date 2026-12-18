@@ -742,7 +742,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-18 · 48';
+const VER='2026-12-18 · 49';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -2026,7 +2026,7 @@ function settingsBeit(){
   G.push(sGroup(L('الشهر والدخل','Month and income'),[
     {i:'cal',c:'#0F8A73',t:L('بداية الشهر','Month start'),s:L('يوم استلام الراتب، والشهور السابقة','The day your salary arrives, and past months'),v:op?dshort(op.start):'',tab:'money',k:'راتب salary period'},
     {i:'coins',c:'#B5850B',t:INC()==='salary'?L('الدخل','Income'):L('الدخل','Income'),s:L('راتب شهري · بأي عملة','Monthly salary · any currency'),v:c?fmt(c.budget)+' '+CUR():'',tab:'money',k:'راتب عملة salary currency'},
-    {i:'repeat',c:'#7457C9',t:L('المصروفات المتكررة','Repeating costs'),s:L('أسبوعية وشهرية وسنوية، والأقساط والجمعيات','Weekly, monthly, yearly, installments and circles'),v:recN?String(recN):'',tab:'fixed',k:'أساسية فواتير أقساط جمعية bills installments'},
+    {i:'repeat',c:'#7457C9',t:L('المصروفات الأساسية','Bills'),s:L('الإيجار والفواتير، والأقساط والجمعيات','Rent and bills, installments and circles'),v:recN?String(recN):'',tab:'fixed',k:'أساسية فواتير أقساط جمعية bills installments'},
     {i:'list',c:'#2F6FA8',t:L('المصروفات اليومية','Daily expenses'),s:L('كل ما صرفته يومًا بيوم، والبحث','Everything, day by day, and search'),tab:'daily',k:'بحث search'},
     dollarOK()?{i:'dollar',c:'#2F6FA8',t:L('سعر الدولار','Dollar rate'),s:S.rateAuto?L('تلقائي من CIB','Automatic from CIB'):L('تكتبه بنفسك','You type it'),v:S.rate?String(S.rate):'',sec:'rate',k:'usd'}:null,
     {i:'target',c:'#7457C9',t:L('الميزانية','Budget'),s:BUD_AUTO()?L('تلقائية من متوسط مصروفاتك','Automatic from what you usually spend'):L('حددتها بنفسك لكل نوع','Set by you for each type'),open:'budgets',k:'budget'},
@@ -3038,12 +3038,12 @@ function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف م�
     <button class="btn full" data-act="smsSave">${L('أضفه','Add it')}</button>
   </div>`}
 /* what's new, once per version */
-const NEW_V='48';
-function newSheet(){const it=[['👨‍👩‍👧',L('مصروفات مشتركة','Shared expenses'),L('شارك مصروفات البيت مع زوجك أو زوجتك: كل واحد يسجّل من هاتفه وتريان الأرقام نفسها. من الإعدادات ← Google Drive.','Share the household expenses with your husband or wife: each enters from their own phone and you both see the same numbers. Settings → Google Drive.')],['⏰',L('مواعيد الدفع','Due dates'),L('اكتب يوم دفع الفاتورة أو القسط، ويذكّرك التطبيق قبلها بثلاثة أيام.','Add the day a bill or installment is due and the app reminds you 3 days before.')],
-  ['📊',L('التقارير','Reports'),L('أين ذهب المال، والمقارنة بالشهر الماضي، وتصدير Excel.','Where the money went, last month compared, Excel export.')],
-  ['🎯',L('ميزانية لكل نوع','Budget per type'),L('يحسب التطبيق ما تصرفه عادةً على كل نوع، وينبّهك إذا تجاوزته.','The app learns what you usually spend on each type and warns you when you pass it.')],
-  ['🐷',L('أهداف الادخار','Savings goals'),L('هدف لكل محفظة، مثل المدارس أو رمضان، وكم تدّخر شهريًا.','A goal per wallet, like school or Ramadan, and how much to save monthly.')],
-  ['🔒',L('الخصوصية','Privacy'),L('زر 👁 يخفي المبالغ، وقفل بالرمز أو البصمة من الإعدادات، وبحث في كل الشهور.','👁 hides amounts, a code or fingerprint lock in Settings, and search across months.')]];
+const NEW_V='49';
+function newSheet(){const it=[['🎨',L('شكل جديد','A new look'),L('ألوان أهدأ مستوحاة من أيقونة التطبيق، والألوان القوية للفلوس فقط.','Calmer colours taken from the app icon; strong colours only for money.')],
+  ['💳',L('المحافظ كروت','Wallets as cards'),L('كل محفظة كارت بلونها: البنك، محافظ الموبايل، والكاش. الدولار محسوب بالجنيه بسعر اليوم.','Each wallet is a card in its own colour: bank, mobile wallets and cash. Dollars are counted in pounds at today\'s rate.')],
+  ['🔁',L('تحويل من محفظة إلى أخرى','Move money between wallets'),L('زر واحد في صفحة المحافظ، ويظهر لك من أين وإلى أين.','One button on the Wallets page, showing from where to where.')],
+  ['💵',L('الراتب بالدولار','Salary in dollars'),L('الجزء الذي لم يُحوَّل تجده في المحافظ، واضغط عليه لتحويل مبلغ إلى جنيه.','The unconverted part is in Wallets; tap it to convert an amount to pounds.')],
+  ['🧾',L('المصروفات الأساسية','Bills'),L('في أول الرئيسية: كم دفعت منها وكم الباقي، وأقرب مصروف مستحق.','At the top of home: how many are paid, what is left, and the next one due.')]];
   return `<h3>${L('الجديد في «مصروفات البيت»','New in Home Expenses')}</h3><ul class="newlist">${it.map(([e,b,t])=>`<li><span class="e">${e}</span><span><b>${b}</b><small>${t}</small></span></li>`).join('')}</ul><button class="btn full" data-act="close">${L('تمام','Got it')}</button>`}
 
 /* how «المتبقي» is worked out, line by line, and what is NOT taken off it, so a gap with the cash in hand can be found */
