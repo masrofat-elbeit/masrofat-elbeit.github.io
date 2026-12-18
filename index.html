@@ -1789,8 +1789,28 @@ function home(){
   ${homeCards().filter(x=>x.on&&blocks[x.k]&&!(SKIN()!=='classic'&&(x.k==='wallets'||x.k==='unpaid'||x.k==='salary'))).map(x=>blocks[x.k]()).join('')}
   <section><div class="btnrow" style="justify-content:center"><button class="chip" data-act="goReports">📊 ${L('التقارير','Reports')}</button><button class="chip" data-open="look">✎ ${L('تخصيص الشكل والرئيسية','Customize look and home')}</button></div></section>`;
 }
-const walletRow=w=>{const m=wMoves(w)[0];return `<div class="item tap" data-wallet="${w.id}"><div class="ic usd">${esc(initial(w.name))}</div><div class="txt"><b>${esc(w.name)}</b><span>${m?L('آخر حركة ','Last move ')+dshort(m.date):L('اضغط للإيداع أو السحب','Tap to add or withdraw')}</span>${goalHtml(w)}</div><div class="amt">${w.cur?fxAmt(wBal(w),w.cur):fmt(wBal(w))}<small>${w.cur?'':CUR()}</small></div></div>`};
-function wallets(){return walletsBeit()}
+const walletRow=w=>{const m=wMoves(w)[0];return `<div class="item tap" data-wallet="${w.id}"><div class="ic usd">${esc(initial(w.name))}</div><div class="txt"><b>${esc(w.name)}</b><span>${m?L('آخر حركة ','Last move ')+dshort(m.date):L('اضغط للإيداع أو السحب','Tap to add or withdraw')}</span>${goalHtml(w)}</div><div class="amt">${w.cur?fxAmt(wBal(w),w.cur):fmt(wBal(w))}<small>${w.cur?(RATEOF(w.cur)>0?`≈ ${fmt(wEGP(w))} ${CUR()}`:''):CUR()}</small></div></div>`};
+function wallets(){return SKIN()==='mizan'?walletsMizan():walletsBeit()}
+/* Mizan keeps its own written look: four figures, then one list with every place the money is */
+function walletsMizan(){
+  const op=openP(),c=op?calc(op):null,cash=c?c.cash:0,tot=wTotal(),n=S.wallets.length,usd=c&&c.fx?c.usdLeft:0,usdE=usd*RATEOF(c&&c.fx),ro=isRO();
+  const row=(attr,ic,name,sub,amt,small)=>`<div class="item tap" ${attr}><div class="ic usd">${ic}</div><div class="txt"><b>${name}</b><span>${sub}</span></div><div class="amt">${amt}<small>${small}</small></div></div>`;
+  const rows=[op?row('data-go="money"',L('م','C'),L('المال الذي معك','Your cash'),L('من فلوس الشهر','This month\'s money'),fmt(cash),CUR()):'',
+    usd>0?row(ro?'data-act="goMoney"':'data-open="conv"','$',L('راتب لم يُحوَّل','Salary not converted'),ro?L('من راتب الشهر','From this month\'s salary'):L('اضغط لتحويل مبلغ إلى جنيه','Tap to convert an amount'),fxAmt(usd,c.fx),RATEOF(c.fx)>0?`≈ ${fmt(usdE)} ${CUR()}`:''):'',
+    ...wSorted().map(walletRow)].join('');
+  return `<section>
+    <h2>${L('المحافظ','Wallets')} <span class="sub">${L('أموالك في كل مكان','Your money, everywhere')}</span></h2>
+    <div class="stats">
+      <div class="stat"><span>${L('عدد المحافظ','Wallets')}</span><b class="num">${n}</b></div>
+      <div class="stat"><span>${L('المبلغ المدّخر','Saved')}</span><b>${egp(tot)}</b><em class="muted">${L('في المحافظ','In the wallets')}</em></div>
+      <div class="stat"><span>${L('المبلغ المتاح','Available')}</span><b>${egp(cash)}</b><em class="muted">${L('ما تصرف منه','Your spending cash')}</em></div>
+      <div class="stat"><span>${L('إجمالي المبلغ','Total')}</span><b>${egp(cash+tot+usdE)}</b><em class="muted">${usdE?L('المدّخر + المتاح + الدولار','Saved + available + dollars'):L('المدّخر + المتاح','Saved + available')}</em></div>
+    </div>
+    <div class="card list">${rows||`<div class="empty">${L('إذا كنت تدّخر مالًا في محفظة إلكترونية أو حساب، أضفها هنا لتعرف رصيد كل منها.','If you keep money in a wallet or an account, add it here to see what each holds.')}</div>`}</div>
+    ${n>1&&!ro?`<button class="btn ghost full" data-open="wconv">${L('⇄ تحويل من محفظة إلى أخرى','⇄ Transfer between wallets')}</button>`:''}
+    <button class="btn ghost full" data-open="walletEdit">${L('+ إضافة محفظة','+ Add a wallet')}</button>
+    ${n?`<p class="note" style="margin:0">${L('اضغط على أي محفظة للإيداع أو السحب أو عرض حركاتها.','Tap a wallet to add, withdraw or see its moves.')}</p>`:''}
+  </section>`}
 function histRow(p){
   const c=calc(p), diff=c.income-c.carry+c.usdLeft*RATEOF(c.fx)-c.spent;
   return `<div class="hist ${p.id===curId?'on':''}" data-period="${p.id}">
