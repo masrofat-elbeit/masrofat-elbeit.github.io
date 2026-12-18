@@ -318,6 +318,7 @@ header.top .who{flex:1 1 100%}
 .stg{width:48px;height:28px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}
 .stg::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:inset-inline-start .22s cubic-bezier(.3,1.4,.5,1);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .stg.on{background:var(--accent)}.stg.on::after{inset-inline-start:23px}
+.lnk{border:0;background:none;padding:0;color:var(--accent-text);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:0}
 .vtag{font-size:12px;color:var(--muted);text-align:center;margin:16px 0 4px}
 .sempty{text-align:center;color:var(--muted);padding:18px 8px;font-size:14px}
 .setsheet .field,.setsheet .card{margin-top:4px}
@@ -746,7 +747,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-18 · 51';
+const VER='2026-12-18 · 52';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -2579,7 +2580,7 @@ function openSheet(kind,o){
   if(kind==='wconv')updX();
   if(kind==='newPeriod')updNConv();
   if(kind==='fixed'&&$('#fRep'))try{repUI()}catch(e){}
-  if(kind==='zakat')updZ();
+  if(kind==='zakat'){updZ();if(!goldOK()||!GOLD.at||Date.now()-GOLD.at>3*36e5)fetchGold()}
   if(kind==='pin')BIO.can().then(ok=>{const r=$('#bioRow');if(r)r.hidden=!ok});
 }
 let LASTF=null;
@@ -2950,11 +2951,40 @@ function zRows(){const op=openP(),c=op?calc(op):null,rows=[];
   const lent=S.debts.filter(d=>d.dir==='ليا').reduce((a,d)=>a+debtInfo(d).left,0);if(lent)rows.push({k:'lent',n:L('مال لك عند الآخرين','Money others owe you'),v:lent});
   const owe=S.debts.filter(d=>d.dir==='عليا').reduce((a,d)=>a+debtInfo(d).left,0);if(owe)rows.push({k:'owe',n:L('ديون عليك (تُطرح)','Debts you owe (taken off)'),v:-owe});
   return rows}
-function zCalc(){const z=ZK(),off=z.off||[];const total=zRows().filter(r=>!off.includes(r.k)).reduce((a,r)=>a+r.v,0)+(+z.other||0);const nisab=(+z.gold||0)*NISAB_G;return {total,nisab,due:!!nisab&&total>=nisab,zakat:Math.max(0,total)*.025}}
+/* v52 gold price for the nisab, fetched by the app: live gold (gold-api.com, dollars per ounce) times today's dollar rate
+   (currency-api), or that day's gold price in your currency if the live one fails. Kept on this phone; a price you type yourself wins. */
+const GOLD_LIVE='https://api.gold-api.com/price/XAU',GOLD_DAY=['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.min.json','https://latest.currency-api.pages.dev/v1/currencies/xau.min.json'],OZ_G=31.1034768;
+let GOLD={p:0,cur:'',at:null,busy:false,err:false};
+try{const g=JSON.parse(localStorage.getItem('masrofat_gold')||'null');if(g&&g.p>0)Object.assign(GOLD,g)}catch(e){}
+async function gJson(u){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);try{const r=await fetch(u,{cache:'no-store',signal:ctl.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(tm)}}
+async function fetchGold(manual){
+  if(GOLD.busy)return;const cur=CURC().toLowerCase();GOLD.busy=true;GOLD.err=false;goldUI();
+  const [lv,dy]=await Promise.all([gJson(GOLD_LIVE),(async()=>{for(const u of GOLD_DAY){const j=await gJson(u);if(j&&j.xau&&+j.xau.usd>0)return j}return null})()]);
+  const x=dy&&dy.xau,live=lv&&+lv.price>0?+lv.price:0;let oz=0;
+  if(x&&+x[cur]>0)oz=live?live*(+x[cur]/+x.usd):+x[cur];
+  else if(live&&cur==='usd')oz=live;
+  else if(live&&cur==='egp'&&(RATE.buy||+S.rate))oz=live*(RATE.buy||+S.rate);
+  GOLD.busy=false;
+  if(!(oz>0)){GOLD.err=true;goldUI();if(manual)toast(L('تعذّر جلب سعر الذهب، تأكد من اتصال الإنترنت','Could not get the gold price; check your internet'));return}
+  Object.assign(GOLD,{p:Math.round(oz/OZ_G*.875),cur:CURC(),at:Date.now()});try{localStorage.setItem('masrofat_gold',JSON.stringify({p:GOLD.p,cur:GOLD.cur,at:GOLD.at}))}catch(e){}
+  goldUI(true);if(manual)toast(L('سعر جرام الذهب عيار 21: ','21-karat gold, per gram: ')+fmt(GOLD.p)+' '+CUR())}
+const goldOK=()=>GOLD.p>0&&GOLD.cur===CURC();
+/* the price the zakat sums use: yours if you typed one, else the fetched one, else the last one saved */
+function zGold(){const z=ZK();return z.goldManual&&+z.gold>0?+z.gold:goldOK()?GOLD.p:(+z.gold||0)}
+function goldInfo(){const el=$('#zGold'),v=el?numv('#zGold'):zGold(),mine=v>0&&!(goldOK()&&v===GOLD.p);
+  if(GOLD.busy)return L('جارٍ جلب سعر الذهب…','Getting the gold price…');
+  if(mine&&goldOK())return L('سعر كتبته بنفسك','A price you typed')+` · <button type="button" class="lnk" data-act="goldAuto">${L('استخدم السعر التلقائي ','Use the automatic price ')}<span class="num">${fmt(GOLD.p)}</span></button>`;
+  if(goldOK())return L('سعر تلقائي، جُلب ','Automatic price, fetched ')+rateTime(GOLD.at)+(GOLD.err?L(' · لا يوجد اتصال الآن',' · offline now'):'')+` · <button type="button" class="lnk" data-act="goldNow">${L('تحديث','Refresh')}</button><br>${L('من سعر الذهب العالمي وسعر الدولار اليوم، وقد يختلف قليلًا عن محل الذهب. ويمكنك كتابة سعرك.','From the world gold price and today\'s dollar rate; a shop may differ a little. You can type your own.')}`;
+  const zd=ZK().goldDate;
+  return (v>0?L('تعذّر جلب السعر الآن، والحساب بآخر سعر محفوظ','Could not get the price now; using the last saved price')+(zd?L(' من يوم ',' from ')+dshort(zd):'')+'.':L('تعذّر جلب السعر الآن، اكتبه بنفسك من محل الذهب.','Could not get the price now; type it from a gold shop.'))+` · <button type="button" class="lnk" data-act="goldNow">${L('حاول مرة أخرى','Try again')}</button>`}
+function goldUI(fresh){const i=$('#zGoldInfo'),el=$('#zGold');if(!i)return;
+  if(fresh&&el&&goldOK()&&document.activeElement!==el){const v=numv('#zGold'),z=ZK();if(!v||!(z.goldManual&&v===+z.gold)){el.value=GOLD.p;updZ()}}
+  i.innerHTML=goldInfo()}
+function zCalc(){const z=ZK(),off=z.off||[];const total=zRows().filter(r=>!off.includes(r.k)).reduce((a,r)=>a+r.v,0)+(+z.other||0);const nisab=zGold()*NISAB_G;return {total,nisab,due:!!nisab&&total>=nisab,zakat:Math.max(0,total)*.025}}
 function zakatSheet(){const z=ZK(),off=z.off||[],rows=zRows();
   return `<h3>🕌 ${L('حاسبة الزكاة','Zakat calculator')}</h3>
   <p class="note" style="margin:0">${L('تحسب زكاة المال من الأرصدة المسجّلة في التطبيق. النصاب 85 جرامًا من الذهب عيار 21 كما تحدده دار الإفتاء المصرية، والزكاة 2.5% إذا بلغ مالك النصاب ومرّ عليه عام هجري.','Works out zakat from the balances in the app. The threshold (nisab) is 85 grams of 21-karat gold, as set by Egypt\'s Dar al-Ifta; zakat is 2.5% once your money reaches it and a hijri year passes.')}</p>
-  <div class="field"><label for="zGold">${L(`سعر جرام الذهب عيار 21 اليوم (${CUR()})`,`Today's price of a gram of 21-karat gold (${CUR()})`)}</label><input id="zGold" class="num" inputmode="decimal" placeholder="0" value="${z.gold||''}"><small class="hint">${z.goldDate?L('آخر سعر كتبته يوم ','Last price you entered on ')+dshort(z.goldDate)+' · ':''}${L('اكتب سعر البيع اليوم من محل الذهب أو موقع أسعار الذهب.','Enter today\'s selling price from a gold shop or gold price site.')}</small></div>
+  <div class="field"><label for="zGold">${L(`سعر جرام الذهب عيار 21 اليوم (${CUR()})`,`Today's price of a gram of 21-karat gold (${CUR()})`)}</label><input id="zGold" class="num" inputmode="decimal" placeholder="0" value="${zGold()||''}"><small class="hint" id="zGoldInfo">${goldInfo()}</small></div>
   <div class="card list">${rows.length?rows.map(r=>`<label class="item"><input type="checkbox" class="chk zon" data-zk="${esc(r.k)}" ${off.includes(r.k)?'':'checked'}><div class="txt"><b>${esc(r.n)}</b></div><div class="amt"><span class="num" dir="ltr">${r.v<0?'−':''}${fmt(Math.abs(r.v))}</span><small>${CUR()}</small></div></label>`).join(''):`<div class="empty">${L('لا توجد أرصدة مسجّلة بعد','No balances recorded yet')}</div>`}</div>
   <div class="field"><label for="zOther">${L(`مدخرات أخرى غير مسجّلة في التطبيق (${CUR()}، اختياري)`,`Other savings not in the app (${CUR()}, optional)`)}</label><input id="zOther" class="num" inputmode="decimal" placeholder="0" value="${z.other||''}"><small class="hint">${L('مثل ذهب للادخار أو عملة في البيت.','Such as gold kept as savings or cash at home.')}</small></div>
   <div class="field"><label for="zHawl">${L('متى بلغ مالك النصاب أول مرة؟ (بداية الحول)','When did your money first reach the nisab? (start of the zakat year)')}</label><input id="zHawl" type="date" max="${TODAY}" value="${z.hawl||''}"><small class="hint">${L('يُسأل مرة واحدة، ومنه يُحسب موعد زكاتك كل عام هجري. إن لم تتذكر بالضبط، اختر أقرب تاريخ تعرفه.','Asked once; your zakat date is worked out from it every hijri year. If you are not sure, pick the closest date you know.')}</small></div>
@@ -3048,8 +3078,9 @@ function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف م�
     <button class="btn full" data-act="smsSave">${L('أضفه','Add it')}</button>
   </div>`}
 /* what's new, once per version */
-const NEW_V='51';
-function newSheet(){const it=[['🎙️',L('شاشة الصوت أبسط','A simpler voice screen'),L('الميكروفون واللغة والأمر و«نفّذ» فقط. الإعدادات خلف الترس الصغير فوق.','Just the microphone, the language, the command and "Do it". Settings sit behind the small gear at the top.')],
+const NEW_V='52';
+function newSheet(){const it=[['🕌',L('سعر الذهب تلقائي','Gold price on its own'),L('حاسبة الزكاة تجيب سعر جرام الذهب عيار 21 بنفسها، ويمكنك كتابة سعر محل الذهب بدلًا منه.','The zakat calculator gets the price of a gram of 21-karat gold by itself; you can type a shop\'s price instead.')],
+  ['🎙️',L('شاشة الصوت أبسط','A simpler voice screen'),L('الميكروفون واللغة والأمر و«نفّذ» فقط. الإعدادات خلف الترس الصغير فوق.','Just the microphone, the language, the command and "Do it". Settings sit behind the small gear at the top.')],
   ['💳',L('المحافظ في كل الأشكال','Wallets in every look'),L('كروت المحافظ نفسها في كل شكل تختاره.','The same wallet cards in whichever look you pick.')],
   ['⚙️',L('الإعدادات في كل الأشكال','Settings in every look'),L('صفحة إعدادات واحدة مرتّبة في مجموعات، فيها بحث وأزرار سريعة، في أي شكل تختاره. وكل إعداداتك كما هي.','One tidy Settings page in groups, with search and quick buttons, in whichever look you pick. All your settings stay as they were.')],
   ['🧾',L('المصروفات الأساسية','Bills'),L('في أول الرئيسية، وفي الإعدادات بالاسم نفسه.','At the top of home, and in Settings under the same name.')]];
@@ -3380,8 +3411,10 @@ document.addEventListener('click',e=>{
   if(a==='rmOff'){rmOff();return}
   if(a==='rmTest'){rmTest();return}
   if(a==='saveZakat'){const old=ZK(),gold=numv('#zGold'),hawl=$('#zHawl').value||'';if(hawl&&hawl>TODAY){toast(L('اختر تاريخًا مضى','Pick a past date'));return}
-    S.zakat={...old,gold,other:numv('#zOther'),hawl,off:[...document.querySelectorAll('.zon')].filter(x=>!x.checked).map(x=>x.dataset.zk)};if(gold&&gold!==old.gold)S.zakat.goldDate=TODAY;if(hawl!==old.hawl)delete S.zakat.paidTo;
+    S.zakat={...old,gold,goldManual:gold>0&&!(goldOK()&&gold===GOLD.p),other:numv('#zOther'),hawl,off:[...document.querySelectorAll('.zon')].filter(x=>!x.checked).map(x=>x.dataset.zk)};if(gold&&gold!==old.gold)S.zakat.goldDate=TODAY;if(hawl!==old.hawl)delete S.zakat.paidTo;
     save();closeSheet();render();const nx=zNext(),c=zCalc();toast(nx?L(`تم الحفظ · موعد زكاتك ${hDate(nx)}`,`Saved · your zakat date is ${hDate(nx)}`)+(c.due?L(` · المستحق الآن ${fmt(c.zakat)} ${CUR()}`,` · ${fmt(c.zakat)} ${CUR()} due now`):''):L('تم الحفظ','Saved'));return}
+  if(a==='goldNow'){fetchGold(true);return}
+  if(a==='goldAuto'){const el=$('#zGold');if(el&&goldOK()){el.value=GOLD.p;updZ();goldUI()}return}
   if(a==='zakatPaid'){const nx=zNext();if(!nx)return;S.zakat={...ZK(),paidTo:nx};save();closeSheet();render();toast(L(`سُجّل أنك دفعت زكاة هذا العام · الموعد القادم ${hDate(zNext())}. سجّل المبلغ كمصروف من المكان الذي دفعت منه إن أردت.`,`Marked as paid · next date ${hDate(zNext())}. Record the amount as an expense from where you paid it, if you like.`));return}
   if(a==='smsSave'){const k=($('#smF')||{dataset:{}}).dataset.k,amount=numv('#smAmt'),date=$('#smDate').value||TODAY,note=$('#smNote').value.trim();
     if(!k){toast(L('اختر أين تضيفه','Choose where it goes'));return}if(!amount){toast(L('اكتب المبلغ','Enter the amount'));return}
@@ -3547,7 +3580,7 @@ document.addEventListener('input',e=>{const id=e.target.id;if(id==='setQ'){setFi
   if(id==='wmAmt')updWm();
   if(id==='xAmt'||id==='xRate')updX();
   if(id==='fAmt')updWk();
-  if(id==='zGold'||id==='zOther'||id==='zHawl')updZ();
+  if(id==='zGold'||id==='zOther'||id==='zHawl'){updZ();if(id==='zGold')goldUI()}
   if(id==='nSave')updNSave();
   if(id==='nConv'||id==='nAmt'||id==='nRate')updNConv();
   if(id==='pfName'&&!PHOTO){$('#pfAv').innerHTML=esc(initial(e.target.value))||'—'}
