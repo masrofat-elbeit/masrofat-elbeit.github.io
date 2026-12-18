@@ -715,6 +715,8 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 .bhd:focus-visible{outline:2px solid var(--accent);border-radius:8px}
 .vgear{margin-inline-start:auto;margin-inline-end:6px}.vgear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.sheethead .x.vgear.on{background:var(--accent);color:var(--accent-ink,#fff)}
 .vset{display:grid;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px}.vset[hidden]{display:none}.vset>b{font-size:14px;font-weight:600}
+.wpr{padding:5px 0;border-top:1px solid var(--line)}.wpr:first-of-type{margin-top:6px}.wpr>span{display:flex;align-items:center;gap:8px}.wpr b span{font-size:inherit;color:inherit}.wpr b{white-space:nowrap;display:inline-flex;flex-direction:row;align-items:baseline;gap:3px}.wpr b small{font-size:11.5px;font-weight:500;color:var(--muted)}
+.wdot{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
 </style>
 </head>
 <body>
@@ -1637,7 +1639,7 @@ function topFor(c,closed){
   const rateNote=usdSal?(fx==='USD'&&CURC()==='EGP'&&S.rateAuto&&RATE.buy?L('سعر CIB ','CIB rate ')+RATE.buy:L('سعر الحساب ','Rate ')+RATEOF(fx)):'';
   const salPill=shown('salary')?`<div class="pill tap" data-act="goMoney"><span>${L('الراتب ✎','Salary ✎')}${rateNote?` · <span class="num">${rateNote}</span>`:''}</span>
       ${usdSal?`<div class="sal3"><div><small>${L('الراتب','Salary')}</small><b>${fxAmt(p.salary.amount,fx)}</b></div><div><small>${L('تم تحويله','Converted')}</small><b>${fxAmt(c.transUSD,fx)}</b><small class="num">${fmt(c.transEGP)} ${CUR()}</small></div><div><small>${L('لم يُحوَّل بعد','Not converted')}</small><b>${fxAmt(c.usdLeft,fx)}</b><small class="num">≈ ${fmt(c.usdLeft*RATEOF(fx))} ${CUR()}</small></div></div>`:`<b>${salary}</b>`}</div>`:'';
-  const extras=`${salPill}${S.wallets.length&&shown('wallets')?`<div class="pill tap" data-go="wallets"><span>${L('المحافظ','Wallets')} · <span class="num">${fmt(wTotal())}</span></span>${S.wallets.slice(0,3).map(w=>`<div class="pr"><span>${esc(w.name)}</span><b>${w.cur?fxAmt(wBal(w),w.cur):fmt(wBal(w))}</b></div>`).join('')}</div>`:''}
+  const extras=`${salPill}${S.wallets.length&&shown('wallets')?`<div class="pill tap" data-go="wallets"><span>${L('المحافظ','Wallets')} · <span class="num">${fmt(wTotal())}</span> ${CUR()}</span>${wSorted().map(w=>`<div class="pr wpr"><span><i class="wdot" style="background:${wBg(w)}"></i>${esc(w.name)}</span><b>${HIDE?'••••':w.cur?fxAmt(wBal(w),w.cur)+(RATEOF(w.cur)>0?`<small> ≈ <span class="num">${fmt(wEGP(w))}</span></small>`:''):`<span class="num">${fmt(wBal(w))}</span><small> ${CUR()}</small>`}</b></div>`).join('')}</div>`:''}
       ${bills.map(f=>`<div class="pill pr tap" data-go="fixed"><span>${esc(f.name)} · ${L('لم يُدفع','not paid')}</span><b>${fmt(f.amount)}</b></div>`).join('')}`;
   if(k==='beit')return beitTop(c,closed)+(usdSal&&shown('salary')&&TOPSAL?`<div class="mz" style="margin-top:10px">${salPill}</div>`:'');
   const two=(a,b)=>`<div class="mz2">${a}${b}</div>`;
@@ -1788,22 +1790,7 @@ function home(){
   <section><div class="btnrow" style="justify-content:center"><button class="chip" data-act="goReports">📊 ${L('التقارير','Reports')}</button><button class="chip" data-open="look">✎ ${L('تخصيص الشكل والرئيسية','Customize look and home')}</button></div></section>`;
 }
 const walletRow=w=>{const m=wMoves(w)[0];return `<div class="item tap" data-wallet="${w.id}"><div class="ic usd">${esc(initial(w.name))}</div><div class="txt"><b>${esc(w.name)}</b><span>${m?L('آخر حركة ','Last move ')+dshort(m.date):L('اضغط للإيداع أو السحب','Tap to add or withdraw')}</span>${goalHtml(w)}</div><div class="amt">${w.cur?fxAmt(wBal(w),w.cur):fmt(wBal(w))}<small>${w.cur?'':CUR()}</small></div></div>`};
-function wallets(){
-  if(SKIN()==='beit')return walletsBeit();
-  const op=openP(), cash=op?calc(op).cash:0, tot=wTotal(), n=S.wallets.length;
-  return `<section>
-    <h2>${L('المحافظ','Wallets')} <span class="sub">${L('مدخرات للطوارئ','Savings kept for emergencies')}</span></h2>
-    <div class="stats">
-      <div class="stat"><span>${L('عدد المحافظ','Wallets')}</span><b class="num">${n}</b></div>
-      <div class="stat"><span>${L('المبلغ المدّخر','Saved')}</span><b>${egp(tot)}</b><em class="muted">${L('في المحافظ','In the wallets')}</em></div>
-      <div class="stat"><span>${L('المبلغ المتاح','Available')}</span><b>${egp(cash)}</b><em class="muted">${L('ما تصرف منه','Your spending cash')}</em></div>
-      <div class="stat"><span>${L('إجمالي المبلغ','Total')}</span><b>${egp(cash+tot)}</b><em class="muted">${L('المدّخر + المتاح','Saved + available')}</em></div>
-    </div>
-    <div class="card list">${n?S.wallets.map(walletRow).join(''):`<div class="empty">${L('إذا كنت تدّخر مالًا في محفظة إلكترونية أو حساب، أضفها هنا لتعرف رصيد كل منها. هذا المال منفصل عمّا تصرف منه.','If you keep savings in a wallet (Vodafone Cash, Etisalat Cash…), add it here to see what each holds. This money is kept apart from what you spend.')}</div>`}</div>
-    <button class="btn ghost full" data-open="walletEdit">${L('+ إضافة محفظة','+ Add a wallet')}</button>
-    ${n?`<p class="note" style="margin:0">${L('اضغط على أي محفظة للإيداع أو السحب أو عرض حركاتها.','Tap a wallet to add, withdraw or see its moves.')}</p>`:''}
-  </section>`;
-}
+function wallets(){return walletsBeit()}
 function histRow(p){
   const c=calc(p), diff=c.income-c.carry+c.usdLeft*RATEOF(c.fx)-c.spent;
   return `<div class="hist ${p.id===curId?'on':''}" data-period="${p.id}">
