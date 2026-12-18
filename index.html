@@ -546,7 +546,7 @@ function fixCur(){if(S.cur==='USD'&&S.periods.some(p=>p.start<'2026-11-25'||p.sa
 function fill(){['cats','fixedCats','plans','periods','debts','wallets','yearly'].forEach(k=>{if(!S[k])S[k]=[]});if(!S.extraSrc)S.extraSrc=['مكافأة','عمل إضافي','هدية','بيع غرض'];if(!S.profile)S.profile={name:'',home:'',email:'',phone:'',photo:''};if(!S.lang)S.lang='ar';if(S.rateAuto===undefined)S.rateAuto=true;fixCur()}
 fill(); LANG=S.lang; try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 let WIPING=false;
-function save(fromCloud){if(WIPING)return;if(!fromCloud)S._ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast(L('مساحة التخزين ممتلئة، جرّب صورة أصغر','Storage is full, try a smaller photo'))}if(!fromCloud){SYNC.push();DRIVE.push()}}
+function save(fromCloud){if(WIPING)return;if(!fromCloud)S._ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast(L('مساحة التخزين ممتلئة، جرّب صورة أصغر','Storage is full, try a smaller photo'))}if(!fromCloud){SYNC.push();DRIVE.push()}clearTimeout(window._rmT);window._rmT=setTimeout(()=>{try{rmPush()}catch(e){}},1200)}
 
 /* ---------- sync between phone and laptop (Firebase, the owner's own project) ---------- */
 const FB_CONFIG=null; // no email/password accounts here: each user keeps their numbers in their own Google Drive
@@ -1775,12 +1775,15 @@ function openSheet(kind,o){
     html=voiceListSheet();EDIT=null;
   } else if(kind==='voice'){
     html=voiceSheet();EDIT=null;
+  } else if(kind==='reminders'){
+    html=remindersSheet();EDIT=null;
   } else if(kind==='zakat'){
     html=zakatSheet();EDIT=null;
   } else if(kind==='sms'){
     if(!o||!o.keep)SMS=o&&o.text?parseSms(o.text):null;html=smsSheet();EDIT=null;
   } else if(kind==='more'){
     html=`<h3>${L('المزيد','More')}</h3>${[['reports',L('التقارير','Reports'),L('أين ذهب المال، والميزانية، والمقارنة بالشهور الماضية، وتصدير Excel','Where the money went, budgets, past months and Excel export')],['fixed',L('المصروفات الأساسية','Bills'),L('الإيجار والفواتير والأقساط والديون','Rent, bills, installments and debts')],['money',L('الدخل','Income'),L('الراتب، وبدء شهر جديد، والدخل الإضافي','Salary, new month and extra income')],['settings',L('الإعدادات','Settings'),L('الحساب، والشكل، والعملة، والنسخ الاحتياطي','Account, look, currency and backup')]].map(([k,n,d])=>`<button class="opt" data-act="moreGo" data-t="${k}"><span><b>${n}</b><small>${d}</small></span></button>`).join('')}
+    <button class="opt" data-open="reminders"><span><b>⏰ ${L('التذكير بالمواعيد','Payment reminders')}</b><small>${L('إشعار قبل الأقساط والجمعية والفواتير والزكاة، حتى والتطبيق مقفول','A notification before installments, circles, bills and zakat, even with the app closed')}</small></span></button>
     <button class="opt" data-open="zakat"><span><b>🕌 ${L('حاسبة الزكاة','Zakat calculator')}</b><small>${L('من أرصدة محافظك ومالك في التطبيق، مع موعدها كل عام هجري','From your wallets and money in the app, with its date every hijri year')}</small></span></button>
     <button class="opt" data-open="sms"><span><b>📩 ${L('مصروف من رسالة البنك أو المحفظة','An expense from a bank or wallet message')}</b><small>${L('CIB وفودافون كاش وInstaPay: يقرأ المبلغ ويسألك أين تضيفه','CIB, Vodafone Cash, InstaPay: reads the amount and asks where it goes')}</small></span></button>
     <button class="opt" data-open="look"><span><b>${L('الشكل والرئيسية','Look and home')}</b><small>${L('غيّر الشكل واللون وترتيب الكروت','Change shape, colour and card order')}</small></span></button>`;EDIT=null;
@@ -2218,6 +2221,39 @@ function updZ(){const box=$('#zRes');if(!box)return;const off=[...document.query
    +(nx?r(L('موعد الزكاة القادم','Next zakat date'),`${hDate(nx)}<small> · ${dshort(nx)} ${nx.slice(0,4)}</small>`):'')}
 /* a line on the home screen in the 7 days before the zakat date, and after it until it is marked paid */
 function zDueItem(){const z=ZK(),nx=zNext();if(!nx)return null;const left=ddiff(TODAY,nx);if(left>7)return null;const c=zCalc();return {date:nx,left,amount:c.due?c.zakat:0}}
+/* v48 reminders while the app is closed: the dates (names and dates only, no amounts) are kept on the phone in the
+   app's own storage; the service worker wakes once or twice a day (Android, installed app) and shows a notification
+   the day before and on the day. Nothing is sent anywhere. */
+const RM_ON=()=>localStorage.getItem('masrofat_remind')==='1';
+const RM_URL=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'__remind';
+const dayIn=(ym,day)=>{const dim=new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5,7),0)).getUTCDate();return ym+'-'+String(Math.min(day,dim)).padStart(2,'0')};
+function rmList(days=62){const out=[],p=openP(),lim=addDays(TODAY,days),add=(id,name,date)=>{if(date&&date>=TODAY&&date<=lim)out.push({id,name,date})};
+  if(p){p.fixed.forEach(f=>{if(!f.paid&&f.due)add('f:'+f.id,f.name,dueDate(p,f.due))});
+    S.plans.forEach(x=>{if(!x.due)return;const i=plan(x,p.key),d=dueDate(p,x.due);if(i.active&&!i.paidNow)add('p:'+x.id+':'+p.key,x.name,d);
+      const nk=shift(p.key,1);if(plan(x,nk).active&&d)add('p:'+x.id+':'+nk,x.name,dayIn(shift(d.slice(0,7),1),x.due))})}
+  (S.yearly||[]).forEach(y=>{for(const yr of [+TODAY.slice(0,4),+TODAY.slice(0,4)+1]){const ym=yr+'-'+String(y.mon).padStart(2,'0');if(p&&ym===p.key&&p.fixed.some(f=>f.yid===y.id&&f.paid))continue;add('y:'+y.id+':'+yr,y.name,dayIn(ym,y.due||1))}});
+  const z=zNext();if(z)add('z:'+z,L('زكاة المال','Zakat'),z);
+  return out.sort((a,b)=>a.date.localeCompare(b.date))}
+async function rmPush(){if(!RM_ON()||!('caches' in window))return;try{const c=await caches.open('masrofat-remind'),old=await c.match(RM_URL());let sent=[];if(old){try{sent=(await old.json()).sent||[]}catch(e){}}
+  await c.put(RM_URL(),new Response(JSON.stringify({lang:LANG,items:rmList(),sent,at:Date.now()}),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
+const swReady=()=>Promise.race([navigator.serviceWorker?navigator.serviceWorker.ready:Promise.reject(),new Promise((_,no)=>setTimeout(()=>no(new Error('no sw')),3000))]);
+async function rmEnable(){if(!('Notification' in window)){toast(L('هذا المتصفح لا يدعم الإشعارات','This browser does not support notifications'));return}
+  let perm=Notification.permission;if(perm!=='granted')perm=await Notification.requestPermission();
+  if(perm!=='granted'){toast(L('لم يُسمح بالإشعارات. اسمح بها للتطبيق من إعدادات الهاتف ثم جرّب مرة أخرى.','Notifications are not allowed. Allow them for the app in the phone settings, then try again.'));return}
+  localStorage.setItem('masrofat_remind','1');await rmPush();let bg=false;
+  try{const reg=await swReady();if('periodicSync' in reg){let ok=true;try{ok=(await navigator.permissions.query({name:'periodic-background-sync'})).state==='granted'}catch(e){}if(ok){await reg.periodicSync.register('masrofat-due',{minInterval:12*3600e3});bg=true}}}catch(e){}
+  localStorage.setItem('masrofat_remind_bg',bg?'1':'0');openSheet('reminders');toast(L('تم تفعيل التذكير','Reminders are on'))}
+async function rmOff(){localStorage.removeItem('masrofat_remind');localStorage.removeItem('masrofat_remind_bg');try{await caches.delete('masrofat-remind')}catch(e){}try{const reg=await swReady();if(reg.periodicSync)await reg.periodicSync.unregister('masrofat-due')}catch(e){}openSheet('reminders');toast(L('تم إيقاف التذكير','Reminders are off'))}
+async function rmTest(){try{const reg=await swReady();await reg.showNotification(L('تجربة: تذكير «مصروفات البيت»','Test: a Home Expenses reminder'),{body:L('هكذا يصلك التذكير قبل الموعد بيوم وفي يومه.','This is how a reminder reaches you the day before and on the day.'),icon:'icon2-192.png',lang:LANG,dir:DIR(),tag:'test'})}catch(e){try{new Notification(L('تجربة: تذكير «مصروفات البيت»','Test: a Home Expenses reminder'))}catch(x){toast(L('تعذّر عرض الإشعار هنا','Could not show a notification here'))}}}
+function remindersSheet(){const on=RM_ON()&&'Notification' in window&&Notification.permission==='granted',bg=localStorage.getItem('masrofat_remind_bg')==='1',l=rmList(45);
+  return `<h3>⏰ ${L('التذكير بالمواعيد','Payment reminders')}</h3>
+  <p class="note" style="margin:0">${L('يصلك إشعار قبل موعد القسط أو الجمعية أو الفاتورة أو الزكاة بيوم، وفي يومه، حتى والتطبيق مقفول. يُكتب في الإشعار الاسم فقط، وتبقى المواعيد على هاتفك.','A notification the day before an installment, circle, bill or zakat date, and on the day, even with the app closed. It shows only the name; the dates stay on your phone.')}</p>
+  ${on?`<div class="conv"><span>${L('التذكير يعمل','Reminders are on')}</span><b>✓</b></div>
+    <p class="note" style="margin:0">${bg?L('يفحص الهاتف المواعيد مرة أو مرتين في اليوم في وقت يختاره، فقد يصل الإشعار متأخرًا بضع ساعات.','The phone checks once or twice a day at a time it picks, so a notification can come a few hours late.'):L('هذا الهاتف أو المتصفح لا يسمح للتطبيق بالعمل وهو مقفول، لذلك تظهر المواعيد عند فتح التطبيق. ثبّت التطبيق على الشاشة الرئيسية من Chrome على Android ليعمل التذكير وهو مقفول.','This phone or browser does not let the app run while closed, so due dates show when you open it. Install the app from Chrome on Android for reminders while closed.')}</p>
+    <div class="btnrow"><button class="btn ghost" data-act="rmTest">${L('جرّب إشعارًا','Send a test')}</button><button class="btn ghost" data-act="rmOff">${L('إيقاف التذكير','Turn off')}</button></div>`
+  :`<button class="btn full" data-act="rmOn">${L('فعّل التذكير','Turn on reminders')}</button>${'Notification' in window&&Notification.permission==='denied'?`<p class="note" style="margin:0">${L('الإشعارات ممنوعة لهذا التطبيق. اسمح بها من إعدادات الهاتف أولًا.','Notifications are blocked for this app. Allow them in the phone settings first.')}</p>`:''}`}
+  <h2 style="margin-top:6px">${L('المواعيد القادمة','Coming up')}</h2>
+  <div class="card list">${l.length?l.map(x=>`<div class="item"><div class="ic">⏰</div><div class="txt"><b>${esc(x.name)}</b><span>${dayName(x.date)} ${dshort(x.date)} · ${dueTxt(ddiff(TODAY,x.date))}</span></div></div>`).join(''):`<div class="empty">${L('لا مواعيد خلال الأسابيع القادمة. اكتب «يوم الدفع» في القسط أو الفاتورة ليُذكّرك.','Nothing in the coming weeks. Add a payment day to an installment or bill to be reminded.')}</div>`}</div>`}
 let SMS=null;
 function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف من رسالة البنك أو المحفظة','An expense from a bank or wallet message')}</h3>
     <p class="note" style="margin:0">${L('انسخ رسالة البنك أو فودافون كاش أو InstaPay والصقها هنا، أو شاركها من تطبيق الرسائل إلى «مصروفات البيت». تُقرأ الرسالة على هاتفك فقط ولا تُحفظ.','Copy the message from your bank, Vodafone Cash or InstaPay and paste it here, or share it from your messages app to Home Expenses. It is read on your phone only and not kept.')}</p>
@@ -2537,6 +2573,9 @@ document.addEventListener('click',e=>{
     S.yearly=S.yearly.filter(x=>x.id!==id);S.periods.forEach(q=>{if(!q.end)q.fixed=q.fixed.filter(f=>!(f.yid===id&&!f.paid))});save();closeSheet();render();toast(L('تم الحذف','Deleted'));return}
   if(a==='smsPaste'){navigator.clipboard.readText().then(x=>{$('#smsIn').value=x||''}).catch(()=>toast(L('الصق الرسالة بالضغط المطوّل في المربع','Long-press the box to paste the message')));return}
   if(a==='smsRead'){const x=($('#smsIn')||{}).value||'';if(!x.trim()){toast(L('الصق نص الرسالة أولًا','Paste the message first'));return}SMS=parseSms(x);openSheet('sms',{keep:1});return}
+  if(a==='rmOn'){rmEnable();return}
+  if(a==='rmOff'){rmOff();return}
+  if(a==='rmTest'){rmTest();return}
   if(a==='saveZakat'){const old=ZK(),gold=numv('#zGold'),hawl=$('#zHawl').value||'';if(hawl&&hawl>TODAY){toast(L('اختر تاريخًا مضى','Pick a past date'));return}
     S.zakat={...old,gold,other:numv('#zOther'),hawl,off:[...document.querySelectorAll('.zon')].filter(x=>!x.checked).map(x=>x.dataset.zk)};if(gold&&gold!==old.gold)S.zakat.goldDate=TODAY;if(hawl!==old.hawl)delete S.zakat.paidTo;
     save();closeSheet();render();const nx=zNext(),c=zCalc();toast(nx?L(`تم الحفظ · موعد زكاتك ${hDate(nx)}`,`Saved · your zakat date is ${hDate(nx)}`)+(c.due?L(` · المستحق الآن ${fmt(c.zakat)} ${CUR()}`,` · ${fmt(c.zakat)} ${CUR()} due now`):''):L('تم الحفظ','Saved'));return}
@@ -2717,6 +2756,7 @@ PIN.show();
 (function(){const v=/[?&]voice=1/.test(location.search);if(v)history.replaceState(null,'',location.pathname);
   let opened=false;try{opened=!!sessionStorage.getItem('masrofat_voiced');sessionStorage.setItem('masrofat_voiced','1')}catch(e){}
   if((v||(S.voiceAuto&&!opened))&&P()&&!isRO())PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openVoice(true)},v?500:900))})();
+setTimeout(()=>{try{rmPush()}catch(e){}},2500); // keep the reminder dates on the phone up to date
 (function(){const q=new URLSearchParams(location.search),x=[q.get('st'),q.get('sx'),q.get('su')].filter(Boolean).join(' ');if(!q.has('sx')&&!q.has('st'))return;history.replaceState(null,'',location.pathname);
   if(P())PIN.whenOpen(()=>setTimeout(()=>openSheet('sms',{text:x}),400));else toast(L('ابدأ أول شهر أولًا، ثم شارك الرسالة مرة أخرى','Start your first month, then share the message again'))})();
 const SC=(location.search.match(/[?&](add|tab)=(\w+)/)||[]);if(SC[1]){history.replaceState(null,'',location.pathname);if(SC[1]==='tab'&&SC[2]==='reports'&&S.periods.length)tab='reports'}
