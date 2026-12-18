@@ -1764,7 +1764,6 @@ function home(){
     ${!closed&&c.left<=3?`<div class="lock" style="background:var(--accent-soft)"><span>${L('اقترب موعد الدخل الجديد','Next income is close')}</span><button class="chip" data-open="newPeriod">${L('ابدأ شهرًا جديدًا','Start a new month')}</button></div>`:''}
     ${beitAlert(p)}${driveNudge()}
   </section>
-  ${beitWMini()}
   ${beitQuick(p)}
   ${(homeCards().find(x=>x.k==='recent')||{}).on!==false?beitRecent(p,true):''}
   ${beitTiles(c,p)}
