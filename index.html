@@ -448,6 +448,8 @@ div.srow{cursor:default}div.srow:active{background:none}
 .wfor{margin:12px 4px -2px;font-size:13px;color:var(--muted)}.wfor b{color:var(--ink)}
 .sheet:focus{outline:none}
 .rkn{margin:-4px 6px 10px;font-size:12.5px;color:var(--muted);line-height:1.7}.rkn b{color:var(--ink);font-weight:600}
+.seg.four{grid-template-columns:repeat(4,minmax(0,1fr));margin:2px 0 12px}.seg.four button{white-space:nowrap;font-size:13px;padding:6px 2px}.seg.four .num{opacity:.6;font-weight:500}
+.ytip{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);border-radius:16px;padding:12px 14px;margin:0 0 12px;font-size:13.5px;line-height:1.6}.ytip .si{color:var(--accent-text);flex:none}.ytip .si svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* home hero: what you can spend today */
 .bh{background:var(--hero);color:var(--hero-ink);border-radius:24px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 14px 28px -18px color-mix(in srgb,var(--hero) 90%,transparent)}
 .bh.warn{background:#8A5300}
@@ -1128,7 +1130,7 @@ function installSteps(){
 }
 function keepMine(next){next.profile=S.profile;if(S.income)next.income=S.income;next.lang=S.lang;next.cur=S.cur||CURC();next.skin=S.skin;next.tint=S.tint;next.cards=S.cards;next.nav=S.nav;next.voiceAuto=S.voiceAuto;next.voiceSave=S.voiceSave;next.voiceLang=S.voiceLang;next.rateAuto=S.rateAuto;if(S.rateAuto&&RATE.buy)next.rate=RATE.buy;return next}
 
-let curId=(S.periods[S.periods.length-1]||{}).id, tab='home', filter='*', QUICK=false;
+let curId=(S.periods[S.periods.length-1]||{}).id, tab='home', filter='*', QUICK=false, FSEG='all';
 const UNLOCKED=new Set();
 const $=s=>document.querySelector(s);
 let HIDE=false;try{HIDE=localStorage.getItem('masrofat_hide')==='1'}catch(e){} // device only: hide every amount with one tap
@@ -1722,38 +1724,48 @@ function planItem(x,k,ro){
 }
 function fixed(){
   const c=calc(), p=c.p, prev=prevP(p), ro=isRO();
-  const upPlans=c.act.filter(x=>!plan(x,p.key).paidNow), dnPlans=c.act.filter(x=>plan(x,p.key).paidNow);
-  const upFixed=p.fixed.filter(f=>!f.paid), dnFixed=p.fixed.filter(f=>f.paid).sort((a,b)=>(b.paidOn||'').localeCompare(a.paidOn||''));
+  /* final look: split the recurring page into weekly, monthly and yearly */
+  const bt=SKIN()==='beit',fk=f=>f.rep==='w'?'w':f.yid?'y':'m',fs=bt?FSEG:'all',inS=k=>fs==='all'||fs===k;
+  const nW=p.fixed.filter(f=>fk(f)==='w').length,nM=p.fixed.filter(f=>fk(f)==='m').length+c.act.length,nY=(S.yearly||[]).length;
+  const upPlans=inS('m')?c.act.filter(x=>!plan(x,p.key).paidNow):[], dnPlans=inS('m')?c.act.filter(x=>plan(x,p.key).paidNow):[];
+  const upFixed=p.fixed.filter(f=>!f.paid&&inS(fk(f))), dnFixed=p.fixed.filter(f=>f.paid&&inS(fk(f))).sort((a,b)=>(b.paidOn||'').localeCompare(a.paidOn||''));
+  const yTot=(S.yearly||[]).reduce((a,y)=>a+(+y.amount||0),0);
+  const fseg=bt?`<div class="seg four" role="tablist">${[['all',L('الكل','All'),nW+nM+nY],['w',L('أسبوعية','Weekly'),nW],['m',L('شهرية','Monthly'),nM],['y',L('سنوية','Yearly'),nY]].map(([k,n,cnt])=>`<button role="tab" aria-selected="${fs===k}" class="${fs===k?'on':''}" data-act="fseg" data-v="${k}">${n}${k==='all'?'':` <span class="num">${cnt}</span>`}</button>`).join('')}</div>`:'';
+  const ytip=bt&&fs==='y'&&yTot?`<div class="ytip"><span class="si">${svgI('target')}</span><span>${L(`مجموع مصروفاتك السنوية ${fmt(yTot)} ${CUR()}، فادّخر <b class="num">${fmt(yTot/12)} ${CUR()}</b> كل شهر ليكون المبلغ جاهزًا عند موعد كل مصروف.`,`Your yearly bills add up to ${fmt(yTot)} ${CUR()}. Set aside <b class="num">${fmt(yTot/12)} ${CUR()}</b> a month so the money is ready when each one is due.`)}</span></div>`:'';
   const upSum=upFixed.reduce((a,f)=>a+f.amount,0)+upPlans.reduce((a,x)=>a+x.monthly,0);
   const dnSum=dnFixed.reduce((a,f)=>a+f.amount,0)+dnPlans.reduce((a,x)=>a+x.monthly,0);
-  const any=p.fixed.length||c.act.length;
+  const any=upFixed.length||dnFixed.length||upPlans.length||dnPlans.length;
   return `<section>
-    ${lockBanner(c)}
-    <h2>${L('المصروفات الأساسية','Monthly bills')} <span class="sub">${L('تتكرر كل شهر','Repeat every month')}</span></h2>
+    ${lockBanner(c)}${fseg}${ytip}
+    ${fs==='y'&&!upFixed.length&&!dnFixed.length?'<div hidden>':''}
+    <h2>${fs==='w'?L('المصروفات الأسبوعية هذا الشهر','Weekly bills this month'):fs==='y'?L('مصروفات سنوية مستحقة هذا الشهر','Yearly bills due this month'):fs==='all'&&bt?L('كل المصروفات المتكررة','All recurring bills'):L('المصروفات الأساسية','Monthly bills')}${fs==='w'?` <span class="sub">${L('تتكرر كل أسبوع','Repeat every week')}</span>`:fs==='m'||!bt?` <span class="sub">${L('تتكرر كل شهر','Repeat every month')}</span>`:''}</h2>
     <div class="stats">
-      <div class="stat"><span>${L('الإجمالي','Total')}</span><b>${egp(c.fixedAll)}</b></div>
+      <div class="stat"><span>${L('الإجمالي','Total')}</span><b>${egp(fs==='all'?c.fixedAll:upSum+dnSum)}</b></div>
       <div class="stat"><span>${L('لم يُدفع بعد','Not paid yet')}</span><b class="${upSum?'bad':'good'}">${egp(upSum)}</b></div>
     </div>
-    ${ro||!p.fixed.length?'':`<div class="btnrow">${QUICK?`<button class="btn" data-act="quickSave">${L('حفظ المبالغ','Save amounts')}</button><button class="btn ghost" data-act="quickOff">${L('إلغاء','Cancel')}</button>`:`<button class="btn ghost" data-act="quickOn">${L('✎ تعديل سريع للمبالغ','✎ Quick-edit amounts')}</button>`}</div>
+    ${ro||!p.fixed.length||fs==='w'||fs==='y'?'':`<div class="btnrow">${QUICK?`<button class="btn" data-act="quickSave">${L('حفظ المبالغ','Save amounts')}</button><button class="btn ghost" data-act="quickOff">${L('إلغاء','Cancel')}</button>`:`<button class="btn ghost" data-act="quickOn">${L('✎ تعديل سريع للمبالغ','✎ Quick-edit amounts')}</button>`}</div>
     ${QUICK?`<label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="qaNext" class="chk" checked> ${L('طبّق المبالغ الجديدة على الشهور القادمة أيضًا','Also apply new amounts to coming months')}</label>`:''}`}
     <div class="card list">
       ${any?`<div class="grouphead"><span>${L('لم يُدفع بعد','Not paid yet')}</span><span class="num">${fmt(upSum)}</span></div>
       ${upPlans.map(x=>planItem(x,p.key,ro)).join('')}${upFixed.map(f=>fixedRow(f,ro)).join('')}${upPlans.length||upFixed.length?'':`<div class="empty">${L('تم دفع الكل 👌','All paid 👌')}</div>`}
       ${dnSum||dnFixed.length||dnPlans.length?`<div class="grouphead done"><span>✓ ${L('مدفوع','Paid')}</span><span class="num">${fmt(dnSum)}</span></div>${dnFixed.map(f=>fixedRow(f,ro)).join('')}${dnPlans.map(x=>planItem(x,p.key,ro)).join('')}`:''}`
-      :`<div class="empty">${L('لا توجد مصروفات أساسية لهذا الشهر','No bills for this month')}</div>`}
+      :`<div class="empty">${fs==='w'?L('لا توجد مصروفات أسبوعية بعد. أضف ما تدفعه كل أسبوع، مثل الخضار أو النادي.','No weekly bills yet. Add what you pay every week, like groceries or the gym.'):L('لا توجد مصروفات أساسية لهذا الشهر','No bills for this month')}</div>`}
     </div>
-    ${ro?'':`<div class="btnrow">
-      <button class="btn" data-open="fixed">${L('+ إضافة مصروف أساسي','+ Add bill')}</button>
-      ${prev&&prev.fixed.length?`<button class="btn ghost" data-act="copyFixed">${L('نسخ من ','Copy from ')}${MONTHS()[+prev.key.slice(5)-1]}</button>`:''}
+    ${ro||fs==='y'?'':`<div class="btnrow">
+      <button class="btn" data-open="fixed">${fs==='w'?L('+ مصروف أسبوعي','+ Weekly bill'):L('+ إضافة مصروف أساسي','+ Add bill')}</button>
+      ${prev&&prev.fixed.length&&inS('m')?`<button class="btn ghost" data-act="copyFixed">${L('نسخ من ','Copy from ')}${MONTHS()[+prev.key.slice(5)-1]}</button>`:''}
     </div>`}
     <p class="note" style="margin:0">${L('علّم على البند عند دفعه: ستؤكد المبلغ (عدّله إن تغيّر) وينتقل تلقائيًا إلى «مدفوع». اضغط على الاسم لتعديله.','Tick a bill when you pay it: confirm the amount (change it if it differs) and it moves to "Paid" by itself. Tap the name to edit it.')}</p>
-    ${S.yearly.length?`<h2 style="margin-top:8px">${L('مصروفات سنوية','Yearly bills')} <span class="sub">${L('تظهر في شهرها كل سنة','Show in their month every year')}</span></h2>
+    ${fs==='y'&&!upFixed.length&&!dnFixed.length?'</div>':''}
+    ${S.yearly.length&&inS('y')?`<h2 style="margin-top:8px">${L('مصروفات سنوية','Yearly bills')} <span class="sub">${L('تظهر في شهرها كل سنة','Show in their month every year')}</span></h2>
     <div class="card list">${yearlyRows()}</div>`:''}
-    <h2 style="margin-top:8px">${L('جدول الأقساط والجمعيات','Installments & savings circles')} <span class="sub">${L('مثل كشف الحساب البنكي','Like a bank statement')}</span></h2>
+    ${inS('m')?`<h2 style="margin-top:8px">${L('جدول الأقساط والجمعيات','Installments & savings circles')} <span class="sub">${L('مثل كشف الحساب البنكي','Like a bank statement')}</span></h2>
     <div class="card list">${S.plans.length?S.plans.map(x=>planRow(x,true)).join(''):`<div class="empty">${L('لا توجد أقساط أو جمعيات','No installments or circles')}</div>`}</div>
-    <div class="btnrow"><button class="btn usd" data-open="plan">${L('+ قسط أو جمعية','+ Installment or circle')}</button></div>
+    <div class="btnrow"><button class="btn usd" data-open="plan">${L('+ قسط أو جمعية','+ Installment or circle')}</button></div>`:''}
+    ${fs==='y'&&!(S.yearly||[]).length?`<div class="card list"><div class="empty">${L('لا توجد مصروفات سنوية بعد. أضف ما تدفعه مرة في السنة، مثل مصاريف المدارس أو تأمين السيارة.','No yearly bills yet. Add what you pay once a year, like school fees or car insurance.')}</div></div>`:''}
+    ${fs==='y'&&!ro?`<div class="btnrow"><button class="btn" data-open="fixed">${L('+ مصروف سنوي','+ Yearly bill')}</button></div>`:''}
   </section>
-  ${debtsSection(true)}`;
+  ${fs==='all'?debtsSection(true):''}`;
 }
 function money(){
   const c=calc(), p=c.p, ro=isRO(), dis=ro?'disabled':'';
@@ -2190,9 +2202,9 @@ function openSheet(kind,o){
     <div class="btnrow"><button class="btn" data-act="saveDaily" style="flex:2">${L('حفظ','Save')}</button>${del}</div>`;
   } else if(kind==='fixed'){
     const cats=o&&!S.fixedCats.includes(o.cat)?[o.cat,...S.fixedCats]:S.fixedCats;
-    const rep=o?(o.rep==='w'?'w':o.yid||o._y?'y':'m'):'m', ym=o&&o._y?o.mon:(o&&o.yid?((S.yearly.find(y=>y.id===o.yid)||{}).mon||+p.key.slice(5)):+p.key.slice(5));
+    const rep=o?(o.rep==='w'?'w':o.yid||o._y?'y':'m'):(SKIN()==='beit'&&tab==='fixed'&&(FSEG==='w'||FSEG==='y')?FSEG:'m'), ym=o&&o._y?o.mon:(o&&o.yid?((S.yearly.find(y=>y.id===o.yid)||{}).mon||+p.key.slice(5)):+p.key.slice(5));
     EDITY=o&&o._y?o.yid:null;
-    html=`<h3>${o?L('تعديل مصروف أساسي','Edit bill'):L('مصروف أساسي جديد','New bill')}</h3>
+    html=`<h3>${o?L('تعديل مصروف أساسي','Edit bill'):rep==='w'?L('مصروف أسبوعي جديد','New weekly bill'):rep==='y'?L('مصروف سنوي جديد','New yearly bill'):L('مصروف أساسي جديد','New bill')}</h3>
     <div class="field"><label>${L('يتكرر','Repeats')}</label><div class="chips" id="fRep"><button type="button" class="chip ${rep==='m'?'on':''}" data-pick="m">${L('كل شهر','Monthly')}</button><button type="button" class="chip ${rep==='w'?'on':''}" data-pick="w">${L('كل أسبوع','Weekly')}</button><button type="button" class="chip ${rep==='y'?'on':''}" data-pick="y">${L('مرة في السنة','Yearly')}</button></div></div>
     <div class="field" id="fWdF" ${rep==='w'?'':'hidden'}><label for="fWd">${L('في أي يوم؟','Which day?')}</label><select id="fWd">${DAYS_AR.map((d,i)=>`<option value="${i}" ${(o&&o.rep==='w'?+o.wd:dowOf(p.start))===i?'selected':''}>${LANG==='en'?DAYS_EN[i]:d}</option>`).join('')}</select></div>
     <div class="field" id="fMonF" ${rep==='y'?'':'hidden'}><label for="fMon">${L('في أي شهر من السنة؟','Which month of the year?')}</label><select id="fMon">${MONTHS().map((m,i)=>`<option value="${i+1}" ${ym===i+1?'selected':''}>${m}</option>`).join('')}</select><span class="hint">${L('يظهر في هذا الشهر كل سنة بنفسه','It shows in that month every year by itself')}</span></div>
@@ -2396,6 +2408,7 @@ function openSheet(kind,o){
   NAVSHEET=['cat','wMove','pin','whatsnew','set'].includes(kind)?null:{kind,id:o&&o.id||null};saveNav();
   if(kind==='wMove')updWm();
   if(kind==='newPeriod')updNConv();
+  if(kind==='fixed'&&$('#fRep'))try{repUI()}catch(e){}
   if(kind==='zakat')updZ();
   if(kind==='pin')BIO.can().then(ok=>{const r=$('#bioRow');if(r)r.hidden=!ok});
 }
@@ -3049,6 +3062,7 @@ document.addEventListener('click',e=>{
   if(a==='vlangSet'){S.voiceLang=t.dataset.v;save();render();openSheet('set',{sec:'voice'});return}
   if(a==='setDone'){closeSheet();render();return}
   if(a==='rseg'){RSEG=t.dataset.v;render();return}
+  if(a==='fseg'){FSEG=t.dataset.v;QUICK=false;render();return}
   if(a==='rcmp'){RCMP=t.dataset.v;render();return}
   if(a==='payDue'){const f=P().fixed.find(x=>x.id===t.dataset.id);if(f)openSheet('payFixed',f);return}
   if(a==='payPlan'){const x=S.plans.find(y=>y.id===t.dataset.id);if(!x)return;const k=P().key;x.paid=x.paid||{};x.paid[k]=1;save();render();toast(L(`تم تسجيل دفع «${x.name}» لهذا الشهر`,`"${x.name}" marked paid for this month`));return}
