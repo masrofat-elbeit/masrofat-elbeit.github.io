@@ -1790,7 +1790,7 @@ function home(){
   <section><div class="btnrow" style="justify-content:center"><button class="chip" data-act="goReports">📊 ${L('التقارير','Reports')}</button><button class="chip" data-open="look">✎ ${L('تخصيص الشكل والرئيسية','Customize look and home')}</button></div></section>`;
 }
 const walletRow=w=>{const m=wMoves(w)[0];return `<div class="item tap" data-wallet="${w.id}"><div class="ic usd">${esc(initial(w.name))}</div><div class="txt"><b>${esc(w.name)}</b><span>${m?L('آخر حركة ','Last move ')+dshort(m.date):L('اضغط للإيداع أو السحب','Tap to add or withdraw')}</span>${goalHtml(w)}</div><div class="amt">${w.cur?fxAmt(wBal(w),w.cur):fmt(wBal(w))}<small>${w.cur?(RATEOF(w.cur)>0?`≈ ${fmt(wEGP(w))} ${CUR()}`:''):CUR()}</small></div></div>`};
-function wallets(){return SKIN()==='mizan'?walletsMizan():walletsBeit()}
+function wallets(){return walletsBeit()}
 /* Mizan keeps its own written look: four figures, then one list with every place the money is */
 function walletsMizan(){
   const op=openP(),c=op?calc(op):null,cash=c?c.cash:0,tot=wTotal(),n=S.wallets.length,usd=c&&c.fx?c.usdLeft:0,usdE=usd*RATEOF(c&&c.fx),ro=isRO();
