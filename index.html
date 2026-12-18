@@ -421,7 +421,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-14 · 47';
+const VER='2026-12-18 · 48';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -2289,7 +2289,7 @@ function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف م�
     <button class="btn full" data-act="smsSave">${L('أضفه','Add it')}</button>
   </div>`}
 /* what's new, once per version */
-const NEW_V='44';
+const NEW_V='48';
 function newSheet(){const it=[['👨‍👩‍👧',L('مصروفات مشتركة','Shared expenses'),L('شارك مصروفات البيت مع زوجك أو زوجتك: كل واحد يسجّل من هاتفه وتريان الأرقام نفسها. من الإعدادات ← Google Drive.','Share the household expenses with your husband or wife: each enters from their own phone and you both see the same numbers. Settings → Google Drive.')],['⏰',L('مواعيد الدفع','Due dates'),L('اكتب يوم دفع الفاتورة أو القسط، ويذكّرك التطبيق قبلها بثلاثة أيام.','Add the day a bill or installment is due and the app reminds you 3 days before.')],
   ['📊',L('التقارير','Reports'),L('أين ذهب المال، والمقارنة بالشهر الماضي، وتصدير Excel.','Where the money went, last month compared, Excel export.')],
   ['🎯',L('ميزانية لكل نوع','Budget per type'),L('يحسب التطبيق ما تصرفه عادةً على كل نوع، وينبّهك إذا تجاوزته.','The app learns what you usually spend on each type and warns you when you pass it.')],
