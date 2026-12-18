@@ -1983,6 +1983,7 @@ function reports(){
   <section><h2>${L('تصدير ومشاركة','Export and share')}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:8px">
       <div class="btnrow"><button class="btn" data-act="csvMonth">⬇ ${L('هذا الشهر Excel','This month to Excel')}</button><button class="btn ghost" data-act="csvAll">⬇ ${L('كل الشهور','All months')}</button></div>
+      <button class="btn full" data-act="sharePdf">📄 ${L('أرسل تقرير الشهر PDF (واتساب…)','Send the month report as PDF (WhatsApp…)')}</button>
       <button class="btn ghost full" data-act="shareSum">↗ ${L('أرسل ملخص الشهر (واتساب…)','Send the month summary (WhatsApp…)')}</button>
       <p class="note" style="margin:0">${L('ملف Excel يُفتح في Excel أو Google Sheets، وفيه كل مصروف بتاريخه ونوعه.','The Excel file opens in Excel or Google Sheets, with every expense, its date and type.')}</p>
     </div></section>`}
@@ -1993,6 +1994,65 @@ function summaryText(){const c=calc(),p=c.p,spent=monthSpent(p),a=Object.entries
     (p.end?L('وفّرت: ','Saved: '):L('المتبقي: ','Left: '))+fmt(c.budget-spent)+' '+CUR(),
     a.length?L('أكثر الأنواع: ','Top types: ')+a.map(([k,v])=>catN(k)+' '+fmt(v)).join(L('، ',', ')):'',
     '— '+L('مصروفات البيت','Home Expenses')+' · '+APP_URL].filter(Boolean).join('\n')}
+/* v48: the month report as a PDF to send on WhatsApp. Drawn on a canvas page by page (so Arabic shapes right),
+   each page saved as a JPEG and put in a small PDF built here. Real numbers always, like the Excel file. */
+function pdfOfJpegs(pages){const enc=new TextEncoder(),parts=[],xref=[];let off=0;const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);off+=b.length};
+  const PW=595.28,PH=841.89,n=pages.length;push('%PDF-1.4\n');
+  const obj=(id,head,bin,tail)=>{xref[id]=off;push(id+' 0 obj\n'+head);if(bin){push(bin);push(tail)}push('\nendobj\n')};
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Count ${n} /Kids [${pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')}] >>`);
+  pages.forEach((pg,i)=>{const a=3+3*i,cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+    obj(a,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${a+2} 0 R >> >> /Contents ${a+1} 0 R >>`);
+    obj(a+1,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+    obj(a+2,`<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.data.length} >>\nstream\n`,pg.data,'\nendstream')});
+  const xo=off,N=3+3*n;let t=`xref\n0 ${N}\n0000000000 65535 f \n`;for(let i=1;i<N;i++)t+=String(xref[i]).padStart(10,'0')+' 00000 n \n';
+  push(t+`trailer\n<< /Size ${N} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF\n`);return new Blob(parts,{type:'application/pdf'})}
+async function reportPdf(p=P()){
+  try{await document.fonts.ready}catch(e){}
+  const c=calc(p),closed=!!p.end,spent=monthSpent(p),inc=c.budget,left=inc-spent,rate=inc>0?Math.round(left/inc*100):0;
+  const cs=getComputedStyle(document.documentElement),acc=(cs.getPropertyValue('--accent')||'#0F5C4D').trim(),font=(cs.getPropertyValue('--f-body')||'sans-serif').trim();
+  const nf=n=>Math.round(n).toLocaleString('en-US'),cu=CUR(),rtl=DIR()==='rtl',W=1240,H=1754,M=80,ink='#1F1D19',mut='#6A6A66',line='#E3E1DA';
+  const pages=[];let x,y;
+  const S0=(e,o)=>e+(rtl?-o:o); // move along the reading direction from the start edge
+  const st=rtl?W-M:M,en=rtl?M:W-M;
+  function page(){const cv=document.createElement('canvas');cv.width=W;cv.height=H;x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.direction=rtl?'rtl':'ltr';x.textBaseline='alphabetic';pages.push(cv);y=M;
+    if(pages.length>1){T(L('مصروفات البيت · ','Home Expenses · ')+pname(p),st,y+20,22,400,mut);y+=60}}
+  function T(s,px,py,size,wt,col,al){x.font=`${wt||400} ${size}px ${font}`;x.fillStyle=col||ink;x.textAlign=al||'start';x.fillText(String(s),px,py)}
+  const need=h=>{if(y+h>H-M-40)page()};
+  const head=s=>{need(230);y+=30;T(s,st,y+34,34,700,ink);y+=52;x.fillStyle=acc;x.fillRect(rtl?W-M-90:M,y,90,5);y+=24};
+  const row=(a,b,sub,col)=>{need(sub?84:62);T(a,st,y+36,28,500,ink);T(b,en,y+36,28,700,col||ink,'end');if(sub){T(sub,st,y+70,22,400,mut);y+=34}y+=58;x.fillStyle=line;x.fillRect(M,y-8,W-2*M,2)};
+  page();
+  x.fillStyle=acc;x.fillRect(0,0,W,220);
+  T(L('مصروفات البيت','Home Expenses'),st,100,52,800,'#fff');T(L('تقرير ','Report · ')+pname(p)+(S.profile&&S.profile.home?' · '+S.profile.home:''),st,160,32,500,'#fff');
+  T(dshort(p.start)+' '+L('إلى','to')+' '+dshort(c.end)+(closed?'':L(' · حتى ',' · until ')+dshort(TODAY)),en,160,26,400,'#fff','end');
+  y=270;const box=(i,lab,val,col)=>{const bw=(W-2*M-30)/2,bh=130,bx=rtl?W-M-bw-(i%2)*(bw+30):M+(i%2)*(bw+30),by=y+Math.floor(i/2)*(bh+24);
+    x.fillStyle='#F6F5F1';x.fillRect(bx,by,bw,bh);const sx=rtl?bx+bw-28:bx+28;T(lab,sx,by+46,24,400,mut);T(val,sx,by+102,40,700,col||ink)};
+  box(0,L('دخل الشهر','Income'),nf(inc)+' '+cu);box(1,closed?L('المصروفات','Spent'):L('صرفت حتى الآن','Spent so far'),nf(spent)+' '+cu);
+  box(2,closed?L('وفّرت','Saved'):L('المتبقي','Left'),nf(left)+' '+cu,left<0?'#B3261E':'#1E7A46');box(3,L('نسبة التوفير','Saving rate'),rate+'%',rate<0?'#B3261E':ink);y+=2*154+10;
+  const cats=Object.entries(catTotals(p.daily)).sort((a,b)=>b[1]-a[1]);
+  head(L('أين ذهب المال؟ (المصروفات اليومية)','Where the money went (daily spending)'));
+  if(cats.length){const mx=cats[0][1];cats.forEach(([k,v])=>{need(90);T(catN(k)+(rtl?'\u200F':'\u200E')+'  ·  '+Math.round(v/Math.max(1,c.daily)*100)+'%',st,y+34,28,500);T(nf(v)+' '+cu,en,y+34,28,700,ink,'end');
+      const bw=(W-2*M)*v/mx;x.fillStyle='#EEECE6';x.fillRect(M,y+50,W-2*M,12);x.fillStyle=acc;x.fillRect(rtl?W-M-bw:M,y+50,bw,12);y+=86});
+    row(L('مجموع المصروفات اليومية','Total daily spending'),nf(c.daily)+' '+cu)}
+  else row(L('لا توجد مصروفات يومية مسجّلة','No daily expenses recorded'),'');
+  const act=S.plans.filter(q=>plan(q,p.key).active);
+  if(p.fixed.length||act.length){head(L('المصروفات الأساسية والأقساط','Bills and installments'));
+    p.fixed.forEach(f=>row(f.name,nf(f.amount)+' '+cu,(f.paid?L('مدفوع','Paid')+(f.paidOn?' '+dshort(f.paidOn):''):L('لم يُدفع بعد','Not paid yet'))+(f.due?L(' · يُستحق يوم ',' · due on day ')+f.due:''),f.paid?ink:'#9A6700'));
+    act.forEach(q=>{const i=plan(q,p.key);row(q.name,nf(q.monthly)+' '+cu,typeN(q.type)+' '+i.n+' '+L('من','of')+' '+q.count+' · '+(i.paidNow?L('مدفوع','Paid'):L('لم يُدفع بعد','Not paid yet')),i.paidNow?ink:'#9A6700')});
+    row(L(`المدفوع من ${nf(c.fixedAll)} ${cu}`,`Paid of ${nf(c.fixedAll)} ${cu}`),nf(c.fixedPaid)+' '+cu)}
+  if(S.wallets.length){head(L('المحافظ والمدخرات','Wallets and savings'));S.wallets.forEach(w=>row(w.name,nf(wBal(w))+' '+cu));row(L('الإجمالي','Total'),nf(wTotal())+' '+cu)}
+  const q=lastYearP(p);if(q){const part=!closed,qd=part?q.daily.filter(d=>d.date<addDays(q.start,c.el)):q.daily,qc=calc(q);
+    head(L('مقارنة بالشهر نفسه من العام الماضي','Compared with the same month last year')+' · '+pname(q));
+    row(L('دخل الشهر','Income'),nf(c.budget)+' '+cu,L('العام الماضي: ','Last year: ')+nf(qc.budget)+' '+cu);
+    row(part?L('المصروفات اليومية حتى الآن','Daily spending so far'):L('المصروفات اليومية','Daily spending'),nf(c.daily)+' '+cu,L('العام الماضي: ','Last year: ')+nf(qd.reduce((a,d)=>a+d.amount,0))+' '+cu)}
+  pages.forEach((cv,i)=>{x=cv.getContext('2d');x.direction=rtl?'rtl':'ltr';T(L('أُعدّ من تطبيق «مصروفات البيت» يوم ','Made with Home Expenses on ')+dshort(TODAY)+' '+TODAY.slice(0,4),st,H-50,20,400,mut);T((i+1)+' / '+pages.length,en,H-50,20,400,mut,'end')});
+  const jp=await Promise.all(pages.map(cv=>new Promise(r=>cv.toBlob(b=>r(b),'image/jpeg',.86)).then(b=>b.arrayBuffer()).then(a=>({data:new Uint8Array(a),w:W,h:H}))));
+  return pdfOfJpegs(jp)}
+async function sharePdf(){const p=P();if(!p)return;toast(L('يجهّز ملف PDF…','Preparing the PDF…'));
+  try{const blob=await reportPdf(p),name=`masrofat-${p.key}.pdf`,f=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:L('تقرير ','Report · ')+pname(p)})}catch(e){}return}
+    const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(L('تم تنزيل ملف PDF، وتستطيع إرساله على واتساب من الملفات','PDF downloaded; send it on WhatsApp from your files'))}
+  catch(e){toast(L('تعذّر تجهيز ملف PDF','Could not make the PDF'))}}
 /* Excel: a CSV with a BOM so Arabic shows right; real numbers always, even while amounts are hidden */
 function csvOf(list){const q=v=>{v=String(v??'');return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const rows=[[L('الشهر','Month'),L('التاريخ','Date'),L('القسم','Section'),L('النوع','Type'),L('الوصف','Description'),L('المبلغ','Amount'),L('العملة','Currency'),L('ملاحظة','Status')]];
@@ -2354,6 +2414,7 @@ document.addEventListener('click',e=>{
     S.budgets=nb;if($('#budAuto')&&!$('#budAuto').checked)S.budgetAuto=false;else delete S.budgetAuto;save();closeSheet();render();toast(L('تم حفظ الميزانيات','Budgets saved'));return}
   if(a==='csvMonth'){const p=P();if(p)download(`masrofat-${p.key}.csv`,csvOf([p]));return}
   if(a==='csvAll'){if(!S.periods.length){toast(L('لا توجد بيانات بعد','Nothing yet'));return}download(`masrofat-all-${TODAY}.csv`,csvOf(S.periods));return}
+  if(a==='sharePdf'){sharePdf();return}
   if(a==='shareSum'){const tx=summaryText();if(navigator.share)navigator.share({title:L('ملخص الشهر','Month summary'),text:tx}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(tx).then(()=>toast(L('تم نسخ الملخص','Summary copied'))):Promise.reject()).catch(()=>prompt(L('انسخ الملخص:','Copy the summary:'),tx));return}
   if(a==='pinSet'){PIN.set();return}
   if(a==='pinOff'){PIN.off();return}
