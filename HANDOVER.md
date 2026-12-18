@@ -527,3 +527,12 @@
 - Home-screen widget: not possible from a web app (PWA). Plan: a TWA wrapper (Bubblewrap) + a small Android widget reading a JSON the app writes; also regenerate the TWA so the new share_target works there.
 - Gold price is typed by hand; an automatic price would need the rate bot in the other repo.
 - Tests: Playwright at 390px, ar/en, light/dark; v47→v48 upgrade check shows every v47 number and identical stored data (apart from `yearly`, `skin`, `cards`).
+
+## v49 «المحفظة الجلد» (live Dec 18 2026, main addc720, sw CACHE masrofat-v67)
+- Rollback: branch `backup-v48` = v48 as it was live (b87890a). `backup-v47` also kept. Roll back only on the owner's word: `git push -f origin backup-v48:main`.
+- Design system "leather wallet": warm paper background, charcoal accent, colour only for money. Vars at the end of the main <style>. Wallet cards: `wCardHtml`, colours in `WC` (CIB navy, Vodafone red, Etisalat green, cash black, unconverted dollars gold). Category colours earthy via `EARTH/earth()`.
+- Dollars: optional `w.cur='USD'` on a wallet, `rate` on a move, `x` link id on paired moves (calc ignores moves with x), `fxr` on an expense. All optional, old data loads unchanged.
+- Wallets page: cards two per row grouped (هذا الشهر / البنك / محافظ الموبايل / كاش ومدخرات), one "تحويل من محفظة إلى أخرى" button (sheet `wconv`, from ← to). The gold "راتب لم يُحوَّل" card opens the convert sheet `conv`.
+- Home: no wallet cards and no dollar card any more. Header row `.bhd` «المصروفات الأساسية · دفعت X من Y · باقي Z» opens the bills tab, with the nearest due bill under it. Latest expenses cut to 3.
+- Settings: the bills entry is now called «المصروفات الأساسية».
+- Owner rule kept: never deduct straight from a bank or Vodafone SMS; always ask which wallet. No receipt photo.
