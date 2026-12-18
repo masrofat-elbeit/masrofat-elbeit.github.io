@@ -799,6 +799,12 @@ function storeChoice(welcome){
 }
 /* small bar on the home page when changes are waiting for a tap (Google's permission lasts about an hour).
    The owner asked for it once at the end of the day, not every hour: after 9 pm, or if changes have waited since an earlier day. */
+/* v48: people who kept their numbers on the phone only get one gentle ask, after their first week or 20 expenses,
+   to also keep a copy in their own Google Drive (so a lost phone does not lose the numbers). "Later" waits 30 days. */
+function driveNudge(){if(!DRIVE.on||STORE!=='local'||SYNC.user)return '';
+  let until=0;try{until=+localStorage.getItem('masrofat_drive_nudge')||0}catch(e){}if(Date.now()<until)return '';
+  const n=S.periods.reduce((a,p)=>a+p.daily.length,0),first=S.periods.length?S.periods[0].start:TODAY;if(n<20&&ddiff(first,TODAY)<7)return '';
+  return `<div class="lock"><span>${DRIVE_ICON.replace('style="flex:none"','style="vertical-align:-5px"')} ${L('أرقامك على هذا الهاتف فقط. احفظ نسخة منها على Google Drive الخاص بك حتى لا تضيع لو ضاع الهاتف أو تغيّر.','Your numbers are only on this phone. Keep a copy in your own Google Drive so they are safe if the phone is lost or changed.')}</span><button class="chip" data-act="storeDrive">${L('فعّل الحفظ','Turn it on')}</button><button class="chip" data-act="nudgeLater">${L('لاحقًا','Later')}</button><span class="note" style="flex-basis:100%">${L('🔒 التطبيق يرى ملفه فقط على Drive، ولا يرى صاحب التطبيق بياناتك.','🔒 The app sees only its own file in your Drive; the app owner never sees your numbers.')}</span></div>`}
 function driveBar(){
   if(!DRIVE.linked()||DRIVE.ok())return '';
   if(SHARED())return `<div class="lock"><span>👨‍👩‍👧 ${L('اضغط لترى آخر ما سجّله شريكك، ويصله ما سجّلته','Tap to see your partner\'s latest entries and send yours')}</span><button class="chip" data-act="driveNow">${L('تحديث','Refresh')}</button></div>`;
@@ -1339,7 +1345,7 @@ function home(){
     </div>
 `;
   return `<section>
-    ${DRIVE.on&&!STORE&&!SYNC.user?storeChoice(false):''}${driveBar()}
+    ${DRIVE.on&&!STORE&&!SYNC.user?storeChoice(false):''}${driveBar()}${driveNudge()}
     ${lockBanner(c)}
     ${SKIN()==='classic'?classicHero():topFor(c,closed)}
     ${!closed&&c.left<=3?`<div class="lock" style="background:var(--accent-soft)"><span>${L('اقترب موعد الدخل الجديد','Next income is close')}</span><button class="chip" data-open="newPeriod">${L('ابدأ شهرًا جديدًا','Start a new month')}</button></div>`:''}
@@ -2661,6 +2667,7 @@ document.addEventListener('click',e=>{
     SYNC.status=L('لحظة…','One moment…');fn.then(()=>{if(!S.profile.email){S.profile.email=em;save()}toast(L('تم تسجيل الدخول، وبياناتك محفوظة ومؤمّنة بكلمة المرور','Signed in; your numbers are saved and locked with your password'))}).catch(e=>{PENDING_PW=null;SYNC.status=authErr(e.code);render()});return}
   if(a==='syncForgot'){const em=$('#syEmail').value.trim();if(!em){toast(L('اكتب بريدك أولًا','Enter your email first'));return}
     firebase.auth().sendPasswordResetEmail(em).then(()=>toast(L('أرسلنا إلى بريدك رسالة لتغيير كلمة المرور','We emailed you a link to change the password'))).catch(e=>{SYNC.status=authErr(e.code);render()});return}
+  if(a==='nudgeLater'){try{localStorage.setItem('masrofat_drive_nudge',String(Date.now()+30*864e5))}catch(e){}render();return}
   if(a==='storeDrive'){DRIVE.connect();return}
   if(a==='storeLocal'){setStore('local');render();toast(L('ستبقى بياناتك على هذا الهاتف. يمكنك تغيير ذلك من الإعدادات','Your numbers stay on this phone. You can change this in Settings'));return}
   if(a==='storeAccount'){setStore('account');if(!SYNC.on)location.reload();else render();return}
