@@ -192,6 +192,7 @@ nav.tabs button.on{color:var(--accent-text);font-weight:700}
 .opt{display:flex;gap:12px;align-items:center;text-align:start;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;color:inherit;font:inherit;cursor:pointer}
 .opt:hover,.opt:focus-visible{border-color:var(--accent)}
 .opt b{display:block;font-size:15px}.opt small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45}
+.opts{display:flex;flex-direction:column;gap:8px}.opt.on{border-color:var(--accent);background:var(--accent-soft)}
 .badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-inline-start:6px;vertical-align:middle;font-family:var(--f-body)}
 .badge.open{background:var(--accent-soft);color:var(--accent-text)}
 .badge.closed{background:var(--usd-soft);color:var(--usd)}
@@ -1619,7 +1620,7 @@ function openSheet(kind,o){
   let html='';
   if(kind==='daily'){
     const sel=o?o.cat:(PRECAT&&S.cats.includes(PRECAT)?PRECAT:S.cats[0]);PRECAT=null;
-    html=`<h3>${o?L('تعديل مصروف','Edit expense'):L('مصروف جديد','New expense')}</h3>
+    html=`<h3>${o?L('تعديل مصروف','Edit expense'):L('مصروف جديد','New expense')}</h3>${o?'':`<button type="button" class="chip" data-open="sms" style="align-self:flex-start">📩 ${L('من رسالة بنك أو محفظة','From a bank or wallet message')}</button>`}
     <div class="field"><label for="fAmt">${L(`المبلغ (${CUR()})`,`Amount (${CUR()})`)}</label><input id="fAmt" class="num" inputmode="decimal" placeholder="0" value="${o?o.amount:''}"></div>
     <div class="field"><label>${L('النوع','Type')}</label><div class="chips" id="fCats" style="flex-wrap:wrap">${S.cats.map(c=>`<button class="chip ${c===sel?'on':''}" data-pick="${esc(c)}">${esc(catN(c))}</button>`).join('')}</div>
     ${catTools('cats')}</div>
@@ -1774,8 +1775,11 @@ function openSheet(kind,o){
     html=voiceListSheet();EDIT=null;
   } else if(kind==='voice'){
     html=voiceSheet();EDIT=null;
+  } else if(kind==='sms'){
+    if(!o||!o.keep)SMS=o&&o.text?parseSms(o.text):null;html=smsSheet();EDIT=null;
   } else if(kind==='more'){
     html=`<h3>${L('المزيد','More')}</h3>${[['reports',L('التقارير','Reports'),L('أين ذهب المال، والميزانية، والمقارنة بالشهور الماضية، وتصدير Excel','Where the money went, budgets, past months and Excel export')],['fixed',L('المصروفات الأساسية','Bills'),L('الإيجار والفواتير والأقساط والديون','Rent, bills, installments and debts')],['money',L('الدخل','Income'),L('الراتب، وبدء شهر جديد، والدخل الإضافي','Salary, new month and extra income')],['settings',L('الإعدادات','Settings'),L('الحساب، والشكل، والعملة، والنسخ الاحتياطي','Account, look, currency and backup')]].map(([k,n,d])=>`<button class="opt" data-act="moreGo" data-t="${k}"><span><b>${n}</b><small>${d}</small></span></button>`).join('')}
+    <button class="opt" data-open="sms"><span><b>📩 ${L('مصروف من رسالة البنك أو المحفظة','An expense from a bank or wallet message')}</b><small>${L('CIB وفودافون كاش وInstaPay: يقرأ المبلغ ويسألك أين تضيفه','CIB, Vodafone Cash, InstaPay: reads the amount and asks where it goes')}</small></span></button>
     <button class="opt" data-open="look"><span><b>${L('الشكل والرئيسية','Look and home')}</b><small>${L('غيّر الشكل واللون وترتيب الكروت','Change shape, colour and card order')}</small></span></button>`;EDIT=null;
   } else if(kind==='budgets'){
     html=budgetsSheet();EDIT=null;
@@ -2081,6 +2085,54 @@ async function deleteAll(){
   try{if(DRIVE.token&&typeof google!=='undefined'&&google.accounts)google.accounts.oauth2.revoke(DRIVE.token,()=>{})}catch(e){}
   wipeLocal();alert(L('تم حذف كل بياناتك.','All your data was deleted.'));location.reload()}
 
+/* v48: an expense from a bank or wallet message (CIB, Vodafone Cash, InstaPay…), shared to the app from the messages app or pasted.
+   The message is read on the phone only and never kept. Nothing is added or taken off any wallet until the user says where it goes
+   (owner's rule: some of it is money still to be spent, so always ask). */
+const SMSD=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/٬/g,',');
+function parseSms(raw){const t=SMSD(raw).replace(/\s+/g,' ').trim(),lo=t.toLowerCase();
+  const CU='(?:egp|le|l\\.e\\.?|جنيه(?:ا|ات)?|جم|ج\\.م\\.?|ج م|usd|\\$|sar|aed|ريال|درهم|دولار)',N='(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)';
+  const res=[new RegExp(CU+'\\s*'+N,'gi'),new RegExp(N+'\\s*'+CU,'gi'),new RegExp('(?:مبلغ|بمبلغ|amount(?: of)?|قيمة|بقيمة)\\s*:?\\s*'+N,'gi')];
+  const hits=[];res.forEach(re=>{let m;while((m=re.exec(t))){const v=parseFloat(m[1].replace(/,/g,''));const before=t.slice(Math.max(0,m.index-32),m.index).toLowerCase();
+    if(v>0&&!/(رصيد|الرصيد|balance|avail|المتاح|متاح|bal\b|limit|الحد)/.test(before))hits.push({i:m.index,v})}});
+  hits.sort((a,b)=>a.i-b.i);const amount=hits.length?hits[0].v:0;
+  const inn=/(استلام|استلمت|تم استلام|وصلك|وارد|إيداع|ايداع|اضافة|إضافة|أضيف|اضيف|تم إضافة|received|credited|deposit|incoming|refund|استرداد|مرتجع)/i.test(t)&&!/(خصم|سحب|شراء|purchase|debited|withdraw|تم دفع|دفعت)/i.test(t);
+  const src=/(vodafone|فودافون|ڤودافون)/i.test(t)?'vodafone':/(instapay|انستاباي|إنستاباي|انستا باي|ipn)/i.test(t)?'instapay':/(\bcib\b|التجاري الدولي)/i.test(t)?'cib':/(fawry|فوري)/i.test(t)?'fawry':/(orange|اورانج|أورانج)/i.test(t)?'orange':/(etisalat|اتصالات|we pay|wepay)/i.test(t)?'etisalat':/(بنك|bank|card|بطاق|كارت)/i.test(t)?'bank':'';
+  let who='';const cands=[...t.matchAll(/(\bat|\bto|\bfrom|لدى|لدي|عند|إلى|الى|الي|لـ|من)\s+([^\d,.،؛;:()\n]{2,40}?)(?=\s+(?:on|at|بتاريخ|يوم|في|برقم|رقم|رصيد|balance|ref|مرجع)(?![\w\u0600-\u06FF])|[,.،؛;:(]|$)/gi)]
+    .map(m=>({k:m[1],w:m[2].replace(/(^|\s)(your|account|card|wallet|حسابك|محفظتك|بطاقتك|بطاقة|رقم|ماكينة)(\s.*|$)/i,'$1').trim()})).filter(x=>x.w.length>1&&!/^(رقم|حساب|card|account|بنجاح)$/i.test(x.w));
+  const best=cands.find(x=>/^(at|لدى|لدي|عند)$/i.test(x.k))||cands[0];if(best)who=best.w;
+  let date=TODAY;const dm=t.match(/\b(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?\b/);
+  if(dm){const d=+dm[1],m=+dm[2];let y=dm[3]?+dm[3]:+TODAY.slice(0,4);if(y<100)y+=2000;if(d>=1&&d<=31&&m>=1&&m<=12){const s=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(s<=TODAY&&s>=addDays(TODAY,-62))date=s}}
+  return {text:t.slice(0,600),amount,dir:inn?'in':'out',src,who:who.slice(0,40),date}}
+const SRCN={vodafone:['فودافون كاش','Vodafone Cash'],instapay:['InstaPay','InstaPay'],cib:['CIB','CIB'],fawry:['فوري','Fawry'],orange:['أورانج كاش','Orange Cash'],etisalat:['اتصالات كاش','e& cash'],bank:['البنك','Bank']};
+const srcWallet=src=>{if(!src)return null;const keys={vodafone:/(فودافون|vodafone|كاش|cash)/i,instapay:/(insta|انستا|إنستا|بنك|bank)/i,cib:/(cib|التجاري|بنك|bank)/i,orange:/(اورانج|أورانج|orange)/i,etisalat:/(اتصالات|etisalat)/i,fawry:/(فوري|fawry)/i,bank:/(بنك|bank)/i}[src];return keys?S.wallets.find(w=>keys.test(w.name)):null};
+let SMS=null;
+function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف من رسالة البنك أو المحفظة','An expense from a bank or wallet message')}</h3>
+    <p class="note" style="margin:0">${L('انسخ رسالة البنك أو فودافون كاش أو InstaPay والصقها هنا، أو شاركها من تطبيق الرسائل إلى «مصروفات البيت». تُقرأ الرسالة على هاتفك فقط ولا تُحفظ.','Copy the message from your bank, Vodafone Cash or InstaPay and paste it here, or share it from your messages app to Home Expenses. It is read on your phone only and not kept.')}</p>
+    <div class="field"><label for="smsIn">${L('نص الرسالة','Message text')}</label><textarea id="smsIn" rows="4" style="width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;font:inherit">${esc(s?s.text:'')}</textarea></div>
+    ${s&&s.text&&!s.amount?`<p class="note bad" style="margin:0">${L('لم أجد مبلغًا في هذه الرسالة. تأكد أنها رسالة خصم أو تحويل.','No amount found in this message. Check it is a payment or transfer message.')}</p>`:''}
+    <div class="btnrow">${navigator.clipboard&&navigator.clipboard.readText?`<button class="btn ghost" data-act="smsPaste">${L('📋 لصق','📋 Paste')}</button>`:''}<button class="btn" data-act="smsRead" style="flex:2">${L('اقرأ الرسالة','Read the message')}</button></div>`;
+  const p=P(),sw=srcWallet(s.src),unpaid=p?p.fixed.filter(f=>!f.paid):[],srcN=s.src?L(SRCN[s.src][0],SRCN[s.src][1]):'';
+  const opt=(k,t,d)=>`<button type="button" class="opt" data-smsw="${k}"><span><b>${t}</b><small>${d}</small></span></button>`;
+  const wch=(id,cash)=>`<div class="chips" id="${id}" style="flex-wrap:wrap">${cash?`<button type="button" class="chip" data-pick="cash">${L('المال الذي معي','My cash')}</button>`:''}${S.wallets.map(w=>`<button type="button" class="chip" data-pick="${w.id}">${esc(w.name)}${sw&&sw.id===w.id?' ✓':''}</button>`).join('')}</div>`;
+  return `<h3>${s.dir==='in'?L('مبلغ وصلك','Money you received'):L('مبلغ من رسالة','Amount from a message')}${srcN?' · '+esc(srcN):''}</h3>
+  <div class="grid2"><div class="field"><label for="smAmt">${L(`المبلغ (${CUR()})`,`Amount (${CUR()})`)}</label><input id="smAmt" class="num" inputmode="decimal" value="${s.amount}"></div>
+  <div class="field"><label for="smDate">${L('التاريخ','Date')}</label><input id="smDate" type="date" value="${s.date}"></div></div>
+  <div class="field"><label for="smNote">${L('ملاحظة','Note')}</label><input id="smNote" value="${esc(s.who)}" placeholder="${L('اختياري','Optional')}"></div>
+  <details class="note"><summary>${L('نص الرسالة','Message text')}</summary><p style="margin:6px 0 0;white-space:pre-wrap">${esc(s.text)}</p></details>
+  <h4 style="margin:8px 0 0">${L('أين أضيف هذا المبلغ؟','Where should this amount go?')}</h4>
+  <p class="note" style="margin:0">${L('لن يُخصم شيء من أي محفظة حتى تختار.','Nothing is taken off any wallet until you choose.')}</p>
+  <div class="opts" id="smWhere">${s.dir==='in'?opt('extra',L('دخل إضافي','Extra money'),L('مكافأة أو تحويل وصلك','A bonus or a transfer you got'))+(S.wallets.length?opt('wout',L('سحبته من محفظة','Taken out of a wallet'),L('نقلته من المحفظة إلى المال الذي معك','Moved from a wallet to your cash')):'')
+   :opt('daily',L('مصروف صرفته الآن','Spent it now'),L('يُسجَّل في المصروفات اليومية','Goes into daily spending'))+opt('later',L('سأصرفه لاحقًا','I will spend it later'),L('يُسجَّل مصروفًا أساسيًا لم يُدفع بعد','Saved as a bill not paid yet'))+(unpaid.length?opt('bill',L('دفعت مصروفًا أساسيًا','I paid a bill'),L('علّم فاتورة أو إيجار «تم الدفع»','Mark a bill or the rent paid')):'')+(S.wallets.length?opt('win',L('حوّلته إلى محفظة','Moved it into a wallet'),L('من المال الذي معك إلى المحفظة، ليس مصروفًا','From your cash to a wallet, not spending')):'')}${opt('skip',L('لا تضفه','Don\'t add it'),L('تجاهل هذه الرسالة','Ignore this message'))}</div>
+  <div id="smF" hidden>
+    <div class="field" data-smf="daily"><label>${L('النوع','Type')}</label><div class="chips" id="smCats" style="flex-wrap:wrap">${S.cats.map((c,i)=>`<button type="button" class="chip ${i?'':'on'}" data-pick="${esc(c)}">${esc(catN(c))}</button>`).join('')}</div></div>
+    ${S.wallets.length?`<div class="field" data-smf="daily"><label>${L('دفعت من؟','Paid from?')}${sw?` <small class="muted">${L(`(✓ الرسالة من ${esc(srcN)})`,`(✓ the message is from ${esc(srcN)})`)}</small>`:''}</label>${wch('smFrom',true)}</div>`:''}
+    <div class="field" data-smf="later"><label for="smCat2">${L('النوع','Type')}</label><select id="smCat2">${S.fixedCats.map(c=>`<option value="${esc(c)}">${esc(catN(c))}</option>`).join('')}</select></div>
+    <div class="field" data-smf="bill"><label>${L('أي مصروف دفعت؟','Which bill did you pay?')}</label><div class="chips" id="smBill" style="flex-wrap:wrap">${unpaid.map(f=>`<button type="button" class="chip" data-pick="${f.id}">${esc(f.name)} · ${fmt(f.amount)}</button>`).join('')}</div></div>
+    ${S.wallets.length?`<div class="field" data-smf="win"><label>${L('إلى أي محفظة؟','Into which wallet?')}</label>${wch('smWin',false)}</div>
+    <div class="field" data-smf="wout"><label>${L('من أي محفظة؟','From which wallet?')}</label>${wch('smWout',false)}</div>
+    <div class="field" data-smf="extra"><label>${L('أين وضعته؟','Where did it go?')}</label>${wch('smTo',true)}</div>`:''}
+    <button class="btn full" data-act="smsSave">${L('أضفه','Add it')}</button>
+  </div>`}
 /* what's new, once per version */
 const NEW_V='44';
 function newSheet(){const it=[['👨‍👩‍👧',L('مصروفات مشتركة','Shared expenses'),L('شارك مصروفات البيت مع زوجك أو زوجتك: كل واحد يسجّل من هاتفه وتريان الأرقام نفسها. من الإعدادات ← Google Drive.','Share the household expenses with your husband or wife: each enters from their own phone and you both see the same numbers. Settings → Google Drive.')],['⏰',L('مواعيد الدفع','Due dates'),L('اكتب يوم دفع الفاتورة أو القسط، ويذكّرك التطبيق قبلها بثلاثة أيام.','Add the day a bill or installment is due and the app reminds you 3 days before.')],
@@ -2229,7 +2281,10 @@ document.addEventListener('click',e=>{
   if(t.dataset.tab){go(t.dataset.tab);return}
   if(t.dataset.go){go(t.dataset.go);return}
   if(t.dataset.filter){filter=t.dataset.filter;render();return}
-  if(t.dataset.open){if(isRO()&&!['plan','newPeriod','walletEdit','more','look','share','search','budgets','pin','whatsnew','breakdown'].includes(t.dataset.open)){toast(RO_MSG());return}openSheet(t.dataset.open);return}
+  if(t.dataset.open){if(isRO()&&!['sms','zakat','reminders','plan','newPeriod','walletEdit','more','look','share','search','budgets','pin','whatsnew','breakdown'].includes(t.dataset.open)){toast(RO_MSG());return}openSheet(t.dataset.open);return}
+  if(t.dataset.smsw){const k=t.dataset.smsw;t.parentNode.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===t));
+    if(k==='skip'){SMS=null;closeSheet();toast(L('لم يُضَف شيء','Nothing was added'));return}
+    $('#smF').hidden=false;document.querySelectorAll('[data-smf]').forEach(x=>x.hidden=x.dataset.smf!==k);$('#smF').dataset.k=k;return}
   if(t.dataset.pick){t.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===t));if(t.parentNode.id==='pType')$('#pTurnF').hidden=t.dataset.pick!=='جمعية';if(t.parentNode.id==='nCur'||t.parentNode.id==='salCurChips'){curUI(t.parentNode.id)}if(t.parentNode.id==='fRep')repUI();if(t.parentNode.id==='dDir')$('#dOutF').hidden=t.dataset.pick!=='ليا';if(t.parentNode.id==='wmFrom'){$('#wmSrcF').hidden=t.dataset.pick!=='ext';updWm()}return}
   if(t.dataset.delplan){S.plans=S.plans.filter(x=>x.id!==t.dataset.delplan);save();render();toast(L('تم الحذف','Deleted'));return}
   if(t.dataset.del){const [list,id]=t.dataset.del.split(':');const p=P();{const yf=list==='fixed'&&p.fixed.find(x=>x.id===id);if(yf&&yf.yid)p.yskip=[...(p.yskip||[]),yf.yid]}p[list]=(p[list]||[]).filter(x=>x.id!==id);save();render();toast(L('تم الحذف','Deleted'));return}
@@ -2366,6 +2421,24 @@ document.addEventListener('click',e=>{
     save();closeSheet();render();toast(L('تم الحذف','Deleted'));return}
   if(a==='delYearly'){const id=t.dataset.id,y=S.yearly.find(x=>x.id===id);if(!y)return;if(!confirm(L(`حذف «${y.name}» من المصروفات السنوية؟`,`Delete "${y.name}" from yearly bills?`)))return;
     S.yearly=S.yearly.filter(x=>x.id!==id);S.periods.forEach(q=>{if(!q.end)q.fixed=q.fixed.filter(f=>!(f.yid===id&&!f.paid))});save();closeSheet();render();toast(L('تم الحذف','Deleted'));return}
+  if(a==='smsPaste'){navigator.clipboard.readText().then(x=>{$('#smsIn').value=x||''}).catch(()=>toast(L('الصق الرسالة بالضغط المطوّل في المربع','Long-press the box to paste the message')));return}
+  if(a==='smsRead'){const x=($('#smsIn')||{}).value||'';if(!x.trim()){toast(L('الصق نص الرسالة أولًا','Paste the message first'));return}SMS=parseSms(x);openSheet('sms',{keep:1});return}
+  if(a==='smsSave'){const k=($('#smF')||{dataset:{}}).dataset.k,amount=numv('#smAmt'),date=$('#smDate').value||TODAY,note=$('#smNote').value.trim();
+    if(!k){toast(L('اختر أين تضيفه','Choose where it goes'));return}if(!amount){toast(L('اكتب المبلغ','Enter the amount'));return}
+    const pk=id=>(($('#'+id+' .chip.on')||{}).dataset||{}).pick, p=P(), target=periodFor(date);
+    if(!target||isRO(target)){toast(L('لا يوجد شهر مفتوح لهذا التاريخ','No open month for this date'));return}
+    let msg='';
+    if(k==='daily'){const from=S.wallets.length?pk('smFrom'):'cash';if(!from){toast(L('اختر: دفعت من المال الذي معك أم من محفظة؟','Choose: paid from your cash or a wallet?'));return}
+      const rec={id:uid(),date,cat:pk('smCats')||S.cats[0],amount,note};if(W(from))rec.from=from;if(SHARED()&&myName())rec.by=myName();target.daily.push(rec);
+      msg=L(`تم تسجيل ${fmt(amount)} ${CUR()} في المصروفات اليومية`,`${fmt(amount)} ${CUR()} added to daily spending`)+(W(from)?L(' · من ',' · from ')+W(from).name:'')+budgetNote(target,rec.cat,amount)}
+    else if(k==='later'){p.fixed.push({id:uid(),name:note||L('مصروف لاحق','Later expense'),cat:$('#smCat2').value,amount,paid:false});msg=L(`أُضيف إلى «لم يُدفع بعد» في المصروفات الأساسية`,'Added to "Not paid yet" in bills')}
+    else if(k==='bill'){const f=p.fixed.find(x=>x.id===pk('smBill'));if(!f){toast(L('اختر المصروف الذي دفعته','Choose the bill you paid'));return}f.amount=amount;f.paid=true;f.paidOn=inPeriod(p,date);msg=L(`تم دفع ${f.name} · ${fmt(amount)} ${CUR()}`,`${f.name} paid · ${fmt(amount)} ${CUR()}`)}
+    else if(k==='win'||k==='wout'){const w=W(pk(k==='win'?'smWin':'smWout'));if(!w){toast(L('اختر المحفظة','Choose the wallet'));return}
+      if(k==='wout'&&amount>wBal(w)+0.001){toast(L(`رصيد ${w.name} ${fmt(wBal(w))} ${CUR()} فقط`,`${w.name} only has ${fmt(wBal(w))} ${CUR()}`));return}
+      w.moves.push({id:uid(),kind:k==='win'?'in':'out',pid:target.id,date,amount,note});msg=k==='win'?L(`تم إيداع ${fmt(amount)} ${CUR()} في ${w.name}`,`${fmt(amount)} ${CUR()} put in ${w.name}`):L(`تم سحب ${fmt(amount)} ${CUR()} من ${w.name}`,`${fmt(amount)} ${CUR()} taken from ${w.name}`)}
+    else if(k==='extra'){const to=S.wallets.length?pk('smTo'):'cash';if(!to){toast(L('اختر: مع المال الذي معك أم في محفظة؟','Choose: with your cash or in a wallet?'));return}
+      const rec={id:uid(),date,amount,src:S.extraSrc[0]||L('دخل','Income'),note};if(W(to))rec.to=to;(target.extra=target.extra||[]).push(rec);msg=L(`تمت إضافة ${fmt(amount)} ${CUR()}`,`${fmt(amount)} ${CUR()} added`)+(W(to)?L(' في ',' to ')+W(to).name:'')}
+    SMS=null;save();closeSheet();render();toast(msg);return}
   if(a==='nSaveSet'){const i=$('#nSave');i.value=Math.round(+i.dataset.max*+t.dataset.v)||'';updNSave();return}
   if(a==='saveExtra'){const amount=numv('#exAmt');if(!amount){toast(L('اكتب المبلغ أولًا','Enter the amount first'));return}
     const nw=$('#exSrcNew').value.trim(),src=nw||(($('#exSrc .chip.on')||{}).dataset||{}).pick||S.extraSrc[0];if(nw&&!S.extraSrc.includes(nw))S.extraSrc.push(nw);
@@ -2524,6 +2597,8 @@ PIN.show();
 (function(){const v=/[?&]voice=1/.test(location.search);if(v)history.replaceState(null,'',location.pathname);
   let opened=false;try{opened=!!sessionStorage.getItem('masrofat_voiced');sessionStorage.setItem('masrofat_voiced','1')}catch(e){}
   if((v||(S.voiceAuto&&!opened))&&P()&&!isRO())PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openVoice(true)},v?500:900))})();
+(function(){const q=new URLSearchParams(location.search),x=[q.get('st'),q.get('sx'),q.get('su')].filter(Boolean).join(' ');if(!q.has('sx')&&!q.has('st'))return;history.replaceState(null,'',location.pathname);
+  if(P())PIN.whenOpen(()=>setTimeout(()=>openSheet('sms',{text:x}),400));else toast(L('ابدأ أول شهر أولًا، ثم شارك الرسالة مرة أخرى','Start your first month, then share the message again'))})();
 const SC=(location.search.match(/[?&](add|tab)=(\w+)/)||[]);if(SC[1]){history.replaceState(null,'',location.pathname);if(SC[1]==='tab'&&SC[2]==='reports'&&S.periods.length)tab='reports'}
 (function(){const m=location.search.match(/[?&]join=([\w-]{10,})/);if(m){try{localStorage.setItem('masrofat_join',m[1])}catch(e){}history.replaceState(null,'',location.pathname)}
   let j=null;try{j=localStorage.getItem('masrofat_join')}catch(e){}

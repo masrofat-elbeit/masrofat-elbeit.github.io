@@ -79,5 +79,14 @@
     "finance",
     "productivity",
     "lifestyle"
-  ]
+  ],
+  "share_target": {
+    "action": "/index.html",
+    "method": "GET",
+    "params": {
+      "title": "st",
+      "text": "sx",
+      "url": "su"
+    }
+  }
 }
