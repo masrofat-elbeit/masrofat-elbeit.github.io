@@ -536,3 +536,10 @@
 - Home: no wallet cards and no dollar card any more. Header row `.bhd` «المصروفات الأساسية · دفعت X من Y · باقي Z» opens the bills tab, with the nearest due bill under it. Latest expenses cut to 3.
 - Settings: the bills entry is now called «المصروفات الأساسية».
 - Owner rule kept: never deduct straight from a bank or Vodafone SMS; always ask which wallet. No receipt photo.
+
+## v50 (live Dec 18 2026, sw CACHE masrofat-v71)
+- Rollback: `backup-v49` = v49 as it was live (6273767). Roll back only on the owner's word: `git push -f origin backup-v49:main`.
+- Voice sheet: only mic, language, command, «نفّذ». The two checkboxes and examples sit in hidden `#vSet`, opened by the gear `.vgear` (data-act voiceSet) beside the close button.
+- Wallets page: `wallets()` returns `walletsBeit()` cards in every look except Mizan, which uses `walletsMizan()` (old four figures + one list: المال الذي معك, unconverted dollars ≈ EGP opening `conv`, every wallet via `wSorted`, transfer button; total includes unconverted dollars).
+- Mizan/other looks home wallets pill lists every wallet with a colour dot (`wBg`) and USD ≈ EGP.
+- Tests: /home/claude/t (tvoice.mjs added). tzb.mjs takes env SKIN=<look>.

@@ -746,7 +746,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-18 · 49';
+const VER='2026-12-18 · 50';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -3048,12 +3048,11 @@ function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف م�
     <button class="btn full" data-act="smsSave">${L('أضفه','Add it')}</button>
   </div>`}
 /* what's new, once per version */
-const NEW_V='49';
-function newSheet(){const it=[['🎨',L('شكل جديد','A new look'),L('ألوان أهدأ مستوحاة من أيقونة التطبيق، والألوان القوية للفلوس فقط.','Calmer colours taken from the app icon; strong colours only for money.')],
-  ['💳',L('المحافظ كروت','Wallets as cards'),L('كل محفظة كارت بلونها: البنك، محافظ الموبايل، والكاش. الدولار محسوب بالجنيه بسعر اليوم.','Each wallet is a card in its own colour: bank, mobile wallets and cash. Dollars are counted in pounds at today\'s rate.')],
-  ['🔁',L('تحويل من محفظة إلى أخرى','Move money between wallets'),L('زر واحد في صفحة المحافظ، ويظهر لك من أين وإلى أين.','One button on the Wallets page, showing from where to where.')],
-  ['💵',L('الراتب بالدولار','Salary in dollars'),L('الجزء الذي لم يُحوَّل تجده في المحافظ، واضغط عليه لتحويل مبلغ إلى جنيه.','The unconverted part is in Wallets; tap it to convert an amount to pounds.')],
-  ['🧾',L('المصروفات الأساسية','Bills'),L('في أول الرئيسية: كم دفعت منها وكم الباقي، وأقرب مصروف مستحق.','At the top of home: how many are paid, what is left, and the next one due.')]];
+const NEW_V='50';
+function newSheet(){const it=[['🎙️',L('شاشة الصوت أبسط','A simpler voice screen'),L('الميكروفون واللغة والأمر و«نفّذ» فقط. الإعدادات خلف الترس الصغير فوق.','Just the microphone, the language, the command and "Do it". Settings sit behind the small gear at the top.')],
+  ['💳',L('المحافظ في كل الأشكال','Wallets in every look'),L('كروت المحافظ نفسها في كل شكل تختاره.','The same wallet cards in whichever look you pick.')],
+  ['⚖️',L('ميزان','Mizan'),L('صفحة المحافظ بشكلها، وفيها المال الذي معك والدولار وكل محفظة ومبلغها. والإجمالي يشمل الدولار.','The Wallets page keeps its look and lists your cash, the dollars and every wallet. The total includes the dollars.')],
+  ['🧾',L('المصروفات الأساسية','Bills'),L('في أول الرئيسية، وفي الإعدادات بالاسم نفسه.','At the top of home, and in Settings under the same name.')]];
   return `<h3>${L('الجديد في «مصروفات البيت»','New in Home Expenses')}</h3><ul class="newlist">${it.map(([e,b,t])=>`<li><span class="e">${e}</span><span><b>${b}</b><small>${t}</small></span></li>`).join('')}</ul><button class="btn full" data-act="close">${L('تمام','Got it')}</button>`}
 
 /* how «المتبقي» is worked out, line by line, and what is NOT taken off it, so a gap with the cash in hand can be found */
