@@ -547,3 +547,8 @@
 ## v50.1 (live Dec 18 2026, sw CACHE masrofat-v72)
 - Owner asked: Mizan wallets page uses the wallet cards like every other look. `wallets()` returns `walletsBeit()` for all looks; `walletsMizan()` stays in the file, unused.
 - Rollback: `backup-v50` = v50 as it was live (7380926). Only on the owner's word: `git push -f origin backup-v50:main`.
+
+## v51 (Dec 18, published on Ahmed's «انشر» 20:04 Cairo... UTC 20:04)
+- One Settings page for every look: `settings(){return settingsBeit()}`; the old page is kept as `settingsOld()` (unused).
+- VER/NEW_V 51, what's new has a Settings item. sw CACHE masrofat-v73.
+- Backup of the previous live version: branch backup-v50.1 (f29e73b).
