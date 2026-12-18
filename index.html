@@ -161,6 +161,7 @@ h2 .sub{font-family:var(--f-body);font-weight:400;font-size:12px;color:var(--mut
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-size:12.5px;color:var(--muted);font-weight:500}
 .field input,.field select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 12px;font-size:16px}
+.field .cursel{margin-top:8px}
 .field input.num{text-align:start}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .conv{background:var(--usd-soft);color:var(--ink);border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -470,6 +471,23 @@ const pinCur=()=>{if(!S.cur){S.cur=CURC();if(S.cur!=='EGP')S.rateAuto=false}};
 const CUR=()=>{const c=CURS.find(x=>x[0]===CURC())||CURS[0];return LANG==='en'?c[0]:c[1]};
 const curOpts=()=>CURS.map(c=>`<option value="${c[0]}" ${c[0]===CURC()?'selected':''}>${LANG==='en'?c[3]+' ('+c[0]+')':c[2]+' ('+c[1]+')'}</option>`).join('');
 const dollarOK=()=>CURC()!=='USD';
+/* v48: the salary can come in any currency (riyal, dirham, euro, dollar…) while the home spends in its own.
+   salary.cur 'EGP' still means "the home currency", whatever S.cur is; any other code is the currency the salary is paid in.
+   A conversion keeps its old field name `usd` for the amount in that currency, so old backups and Drive copies read the same.
+   The rate for the dollar stays in S.rate (CIB); the rate for any other currency is typed by the user and kept in S.rates. */
+const FX=p=>{const c=p&&p.salary&&p.salary.cur;return c&&c!=='EGP'&&c!==CURC()?c:null};
+const fxSym=c=>!c||c==='USD'?'$':LANG==='en'?c:((CURS.find(x=>x[0]===c)||[])[1]||c);
+const fxName=c=>{if(!c||c==='USD')return L('الدولار','dollar');const x=CURS.find(y=>y[0]===c);return x?(LANG==='en'?x[3]:x[2]):c};
+const fxAmt=(n,c)=>!c||c==='USD'?'$'+fmt(n):fmt(n)+' '+fxSym(c);
+const fxH=(n,c)=>`<span class="num">${fxAmt(n,c)}</span>`;
+const RATEOF=c=>!c||c==='USD'?S.rate:+((S.rates||{})[c])||0;
+const setRate=(c,r)=>{if(!(r>0))return;if(!c||c==='USD')S.rate=r;else S.rates=Object.assign({},S.rates,{[c]:r})};
+/* the salary currency in a form: the home currency, the dollar, or any other currency from the list */
+function curPick(id,cur,dis=''){const loc=CURC(),fx=cur&&cur!=='EGP'&&cur!==loc?cur:null,other=fx&&fx!=='USD';
+  const opts=CURS.filter(c=>c[0]!==loc&&c[0]!=='USD'&&!(c[0]==='EGP'&&loc!=='EGP')).map(c=>`<option value="${c[0]}" ${c[0]===fx?'selected':''}>${LANG==='en'?c[3]+' ('+c[0]+')':c[2]+' ('+c[1]+')'}</option>`).join('');
+  return `<div class="chips" id="${id}"><button type="button" class="chip ${fx?'':'on'}" data-pick="EGP" ${dis}>${L(`بـ${CUR()}`,`In ${CUR()}`)}</button>${loc!=='USD'?`<button type="button" class="chip ${fx==='USD'?'on':''}" data-pick="USD" ${dis}>${L('بالدولار $','In dollars $')}</button>`:''}<button type="button" class="chip ${other?'on':''}" data-pick="FX" ${dis}>${L('بعملة أخرى','Another currency')}</button></div>
+  <select id="${id}Sel" class="cursel" ${other?'':'hidden'} ${dis} aria-label="${L('عملة الراتب','Salary currency')}">${opts}</select>`}
+const pickedCur=id=>{const k=(($('#'+id+' .chip.on')||{}).dataset||{}).pick||'EGP';return k==='FX'?(($('#'+id+'Sel')||{}).value||'USD'):k};
 
 /* ---------- dates ---------- */
 const toD=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
@@ -524,7 +542,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
    spending goes back to pounds, and salaries entered as "$" since then become dollar salaries. Accounts that chose $ from the start are left alone. */
 function fixCur(){if(S.cur==='USD'&&S.periods.some(p=>p.start<'2026-11-25'||p.salary.cur==='USD'||p.transfers.length)){
   S.cur='EGP';S.rateAuto=true;S.periods.forEach(p=>{if(p.start>='2026-11-25'&&p.salary.cur==='EGP')p.salary.cur='USD'});return true}}
-function fill(){['cats','fixedCats','plans','periods','debts','wallets'].forEach(k=>{if(!S[k])S[k]=[]});if(!S.extraSrc)S.extraSrc=['مكافأة','عمل إضافي','هدية','بيع غرض'];if(!S.profile)S.profile={name:'',home:'',email:'',phone:'',photo:''};if(!S.lang)S.lang='ar';if(S.rateAuto===undefined)S.rateAuto=true;fixCur()}
+function fill(){['cats','fixedCats','plans','periods','debts','wallets','yearly'].forEach(k=>{if(!S[k])S[k]=[]});if(!S.extraSrc)S.extraSrc=['مكافأة','عمل إضافي','هدية','بيع غرض'];if(!S.profile)S.profile={name:'',home:'',email:'',phone:'',photo:''};if(!S.lang)S.lang='ar';if(S.rateAuto===undefined)S.rateAuto=true;fixCur()}
 fill(); LANG=S.lang; try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 let WIPING=false;
 function save(fromCloud){if(WIPING)return;if(!fromCloud)S._ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast(L('مساحة التخزين ممتلئة، جرّب صورة أصغر','Storage is full, try a smaller photo'))}if(!fromCloud){SYNC.push();DRIVE.push()}}
@@ -898,6 +916,18 @@ function plan(p,k){
   return {n,active,paidNow:!!(p.paid||{})[k],paidCount,left,leftAmt:left*p.monthly,end,payout,payAmt:p.monthly*p.count,pct:paidCount/p.count*100};
 }
 
+/* v48: bills that repeat every week (lessons, a weekly delivery) or once a year (school fees, insurance, a yearly subscription).
+   A weekly bill keeps its amount per week (per) and its weekday (wd); its amount in a month = per × that weekday's count in the month.
+   A yearly bill lives in S.yearly {id,name,cat,amount,mon,due?} and is added by itself to the month whose name is that month (yid links them);
+   one deleted from a month is remembered in p.yskip so it is not added again. */
+const dowOf=d=>{const [y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x).getDay()};
+function weeksIn(p,wd){let n=0;const e=endOf(p);for(let d=p.start;d<=e;d=addDays(d,1))if(dowOf(d)===wd)n++;return n}
+function syncWeekly(p){let ch=false;p.fixed.forEach(f=>{if(f.rep==='w'&&!f.paid&&f.per>0){const v=Math.round(f.per*weeksIn(p,+f.wd||0)*100)/100;if(v!==f.amount){f.amount=v;ch=true}}});return ch}
+function yearlyIn(p){if(!p||!S.yearly||!S.yearly.length)return false;const m=+p.key.slice(5);let ch=false;
+  S.yearly.forEach(y=>{if(+y.mon!==m||p.fixed.some(f=>f.yid===y.id)||(p.yskip||[]).includes(y.id))return;const x={id:uid(),name:y.name,cat:y.cat,amount:y.amount,paid:false,yid:y.id};if(y.due)x.due=y.due;p.fixed.push(x);ch=true});return ch}
+const carryBill=f=>{const x={id:uid(),name:f.name,cat:f.cat,amount:f.amount,paid:false};if(f.due)x.due=f.due;if(f.rep==='w'){x.rep='w';x.per=f.per;x.wd=f.wd}return x};
+const repTxt=f=>f.rep==='w'?L(`كل ${DAYS_AR[+f.wd||0]} · ${fmt(f.per)} × ${Math.round(f.amount/(f.per||1))}`,`Every ${DAYS_EN[+f.wd||0]} · ${fmt(f.per)} × ${Math.round(f.amount/(f.per||1))}`):f.yid?L('سنوي','Yearly'):'';
+function yearlyRows(){return (S.yearly||[]).slice().sort((a,b)=>a.mon-b.mon).map(y=>`<div class="item"><div class="ic">${L('س','Y')}</div><div class="txt tap" data-edityear="${y.id}"><b>${esc(y.name)}</b><span>${esc(catN(y.cat))} · ${L('كل سنة في ','Every year in ')}${MONTHS()[y.mon-1]}${y.due?' · '+L('يوم ','day ')+y.due:''} · <span class="hint">${L('✎ تعديل','✎ Edit')}</span></span></div><div class="amt">${fmt(y.amount)}<small>${CUR()}</small></div></div>`).join('')}
 /* savings wallets (Vodafone Cash…): balance = start + moves + extra money put in + expenses paid from it */
 const W=id=>id&&S.wallets.find(w=>w.id===id);
 function wMoves(w){const out=[];
@@ -910,7 +940,7 @@ const wBal=w=>(+w.start||0)+wMoves(w).reduce((a,m)=>a+m.amount,0);
 const wTotal=()=>S.wallets.reduce((a,w)=>a+wBal(w),0);
 function calc(p=P()){
   const k=p.key;
-  const salaryEGP=p.salary.cur==='USD'?p.salary.amount*S.rate:p.salary.amount;
+  const fx=FX(p), salaryEGP=fx?p.salary.amount*RATEOF(fx):p.salary.amount;
   const transUSD=p.transfers.reduce((a,t)=>a+t.usd,0);
   const transEGP=p.transfers.reduce((a,t)=>a+t.usd*t.rate,0);
   const carry=+p.carry||0; // left over from the month before, added on purpose when the new salary was entered
@@ -919,7 +949,7 @@ function calc(p=P()){
   const dailyW=p.daily.filter(d=>W(d.from)).reduce((a,d)=>a+d.amount,0);
   const wallet=-extraW+dailyW-toW+fromW; // money that went to / came from the wallets instead of the pocket
   const lent=S.debts.filter(d=>d.dir==='ليا'&&d.out&&d.out.pid===p.id&&!W(d.out.from)).reduce((a,d)=>a+d.total,0); // loans given from the pocket: not spending, but the money left
-  const income=(p.salary.cur==='USD'?transEGP:p.salary.amount+transEGP)+carry+extra;
+  const income=(fx?transEGP:p.salary.amount+transEGP)+carry+extra;
   const act=S.plans.filter(x=>plan(x,k).active);
   const plansAll=act.reduce((a,x)=>a+x.monthly,0), plansPaid=act.filter(x=>(x.paid||{})[k]).reduce((a,x)=>a+x.monthly,0);
   const fixedAll=p.fixed.reduce((a,f)=>a+f.amount,0)+plansAll;
@@ -928,12 +958,12 @@ function calc(p=P()){
   const end=endOf(p), D=ddiff(p.start,end)+1;
   const el=p.end?D:Math.max(0,Math.min(D,ddiff(p.start,TODAY)+1));
   const left=Math.max(0,D-el);
-  const usdLeft=p.salary.cur==='USD'?Math.max(0,p.salary.amount-transUSD):0;
+  const usdLeft=fx?Math.max(0,p.salary.amount-transUSD):0;
   const cash=income-fixedPaid-daily+wallet-lent, free=income-fixedAll-daily+wallet-lent;
   const avg=el?daily/el:0, projected=fixedAll+avg*D, budget=salaryEGP+carry+extra-extraW;
-  const allow=left?(free+usdLeft*S.rate)/left:0;
+  const allow=left?(free+usdLeft*RATEOF(fx))/left:0;
   const spent=(p.end?fixedPaid:fixedAll)+daily;
-  return {p,act,carry,extra,extraW,lent,toW,fromW,dailyW,salaryEGP,transUSD,transEGP,income,fixedAll,fixedPaid,daily,end,D,el,left,usdLeft,cash,free,avg,projected,budget,allow,spent};
+  return {p,fx,act,carry,extra,extraW,lent,toW,fromW,dailyW,salaryEGP,transUSD,transEGP,income,fixedAll,fixedPaid,daily,end,D,el,left,usdLeft,cash,free,avg,projected,budget,allow,spent};
 }
 
 /* debts */
@@ -1029,7 +1059,7 @@ function parseOne(raw,defDate){
   const r={raw,amount:vAmount(t),date:defDate||TODAY,kind:'daily'};
   if(/(اول امبارح|اول امس)/.test(t))r.date=addDays(TODAY,-2);else if(/(امبارح|امس)/.test(t))r.date=addDays(TODAY,-1);else if(/(النهارده|اليوم)/.test(t))r.date=TODAY;
   if(/day before yesterday/.test(t))r.date=addDays(TODAY,-2);else if(/\byesterday\b/.test(t))r.date=addDays(TODAY,-1);
-  if((/(مرتب|راتب|معاش|قبضت|القبض|دخل جديد|شهر جديد)/.test(t)||/\b(salary|pension|paycheck|got paid|new month)\b/.test(t))&&!/(صرفت|دفعت|\bspent\b)/.test(t)){r.kind='salary';r.cur=/(دولار|\$|usd|dollar)/.test(t)&&dollarOK()?'USD':'EGP';return r}
+  if((/(مرتب|راتب|معاش|قبضت|القبض|دخل جديد|شهر جديد)/.test(t)||/\b(salary|pension|paycheck|got paid|new month)\b/.test(t))&&!/(صرفت|دفعت|\bspent\b)/.test(t)){r.kind='salary';const vc=/(دولار|\$|usd|dollar)/.test(t)?'USD':/(ريال|riyal|sar)/.test(t)?'SAR':/(درهم|dirham|aed)/.test(t)?'AED':/(دينار|dinar|kwd)/.test(t)?'KWD':/(يورو|euro|eur)/.test(t)?'EUR':/(استرليني|sterling|pound sterling|gbp)/.test(t)?'GBP':'';r.cur=vc&&vc!==CURC()?vc:'EGP';return r}
   const w=S.wallets.find(x=>{const n=VNORM(x.name);return n.length>1&&t.includes(n)});if(w)r.from=w.id;
   let cat=S.cats.find(c=>{const n=VNORM(c);return n.length>2&&t.includes(n)});
   let hit='';
@@ -1087,7 +1117,7 @@ const VOICE={rec:null,on:false,last:null,
     if(!c.amount){this.status(L('لم أفهم المبلغ. جرّب مثلًا: «صرفت 250 على خضار».','I did not catch the amount. Try: "Spent 250 on vegetables".'));this.say(L('لم أفهم المبلغ','I did not catch the amount'));return}
     this.stop();
     if(c.kind==='salary'){{openSheet('newPeriod');const a=$('#nAmt');if(a)a.value=c.amount;const d=$('#nDate');if(d){d.value=c.date;d.dispatchEvent(new Event('change',{bubbles:true}))}
-      const ch=document.querySelector(`#nCur .chip[data-pick="${c.cur}"]`);if(ch)ch.click();toast(L('راجع الراتب ثم اضغط «ابدأ الشهر الجديد»','Check the salary, then tap "Start the new month"'))}return}
+      const ch=document.querySelector(`#nCur .chip[data-pick="${c.cur==='EGP'||c.cur==='USD'?c.cur:'FX'}"]`);if(c.cur!=='EGP'&&c.cur!=='USD'&&$('#nCurSel'))$('#nCurSel').value=c.cur;if(ch)ch.click();toast(L('راجع الراتب ثم اضغط «ابدأ الشهر الجديد»','Check the salary, then tap "Start the new month"'))}return}
     const before=new Set(S.periods.flatMap(p=>p.daily.map(d=>d.id)));
     {PRECAT=c.cat;openSheet('daily');
       $('#fAmt').value=c.amount;$('#fNote').value=c.note;$('#fDate').value=c.date;
@@ -1168,7 +1198,7 @@ function topFor(c,closed){
   const spent=c.fixedPaid+c.daily; // only what was really paid: a new month starts at 0%
   const pct=Math.min(100,Math.round(spent/Math.max(1,c.budget)*100));
   const range=`${dshort(p.start)} ${L('إلى','to')} ${dshort(c.end)}`;
-  const salary=p.salary.cur==='USD'?'$'+fmt(p.salary.amount):fmt(p.salary.amount)+' '+CUR();
+  const salary=FX(p)?fxAmt(p.salary.amount,FX(p)):fmt(p.salary.amount)+' '+CUR();
   const today=p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0);
   const leftLbl=closed?L('المتبقي في نهاية الشهر','Left at month end'):L('المتبقي','Left');
   const daysLbl=closed?L('أيام الشهر','Days in month'):L('باقي على الدخل','Until next income');
@@ -1177,10 +1207,10 @@ function topFor(c,closed){
   /* the same light cards under every shape: wallets, then bills still to pay */
   const shown=x=>(homeCards().find(y=>y.k===x)||{}).on!==false;
   const bills=closed||!shown('unpaid')?[]:p.fixed.filter(f=>!f.paid).slice(0,2);
-  const usdSal=p.salary.cur==='USD';
-  const rateNote=usdSal?(CURC()==='EGP'&&S.rateAuto&&RATE.buy?L('سعر CIB ','CIB rate ')+RATE.buy:L('سعر الحساب ','Rate ')+S.rate):'';
+  const fx=FX(p), usdSal=!!fx;
+  const rateNote=usdSal?(fx==='USD'&&CURC()==='EGP'&&S.rateAuto&&RATE.buy?L('سعر CIB ','CIB rate ')+RATE.buy:L('سعر الحساب ','Rate ')+RATEOF(fx)):'';
   const salPill=shown('salary')?`<div class="pill tap" data-act="goMoney"><span>${L('الراتب ✎','Salary ✎')}${rateNote?` · <span class="num">${rateNote}</span>`:''}</span>
-      ${usdSal?`<div class="sal3"><div><small>${L('الراتب','Salary')}</small><b>$${fmt(p.salary.amount)}</b></div><div><small>${L('تم تحويله','Converted')}</small><b>$${fmt(c.transUSD)}</b><small class="num">${fmt(c.transEGP)} ${CUR()}</small></div><div><small>${L('لم يُحوَّل بعد','Not converted')}</small><b>$${fmt(c.usdLeft)}</b><small class="num">≈ ${fmt(c.usdLeft*S.rate)} ${CUR()}</small></div></div>`:`<b>${salary}</b>`}</div>`:'';
+      ${usdSal?`<div class="sal3"><div><small>${L('الراتب','Salary')}</small><b>${fxAmt(p.salary.amount,fx)}</b></div><div><small>${L('تم تحويله','Converted')}</small><b>${fxAmt(c.transUSD,fx)}</b><small class="num">${fmt(c.transEGP)} ${CUR()}</small></div><div><small>${L('لم يُحوَّل بعد','Not converted')}</small><b>${fxAmt(c.usdLeft,fx)}</b><small class="num">≈ ${fmt(c.usdLeft*RATEOF(fx))} ${CUR()}</small></div></div>`:`<b>${salary}</b>`}</div>`:'';
   const extras=`${salPill}${S.wallets.length&&shown('wallets')?`<div class="pill tap" data-go="wallets"><span>${L('المحافظ','Wallets')} · <span class="num">${fmt(wTotal())}</span></span>${S.wallets.slice(0,3).map(w=>`<div class="pr"><span>${esc(w.name)}</span><b>${fmt(wBal(w))}</b></div>`).join('')}</div>`:''}
       ${bills.map(f=>`<div class="pill pr tap" data-go="fixed"><span>${esc(f.name)} · ${L('لم يُدفع','not paid')}</span><b>${fmt(f.amount)}</b></div>`).join('')}`;
   const two=(a,b)=>`<div class="mz2">${a}${b}</div>`;
@@ -1256,7 +1286,7 @@ function home(){
       ${closed?`<div class="stat"><span>${L('إجمالي المصروفات','Total spent')}</span><b>${egp(c.spent)}</b><em class="muted">${L('أساسية','Bills')} ${fmt(c.fixedPaid)} + ${L('يومية','daily')} ${fmt(c.daily)}</em></div>`
       :`<div class="stat"><span>${L('يمكنك صرف في اليوم','You can spend per day')}</span><b class="${c.allow<=0||c.allow<c.avg?'bad':'good'}">${egp(Math.max(0,c.allow))}</b><em class="${c.allow<=0?'bad':'muted'}">${c.allow<=0?L('المال لا يكفي بقية الشهر','Money will not last the month'):L(`لبقية الشهر (${c.left} يومًا)`,`For the rest (${c.left} days)`)}</em></div>`}
       <div class="stat"><span>${closed?L('المصروفات مقارنة بالراتب','Spent vs salary'):L('المتوقع في نهاية الشهر','Expected by month end')}</span><b class="${v>c.budget?'bad':''}">${egp(v)}</b><em class="${v>c.budget?'bad':'good'}">${v>c.budget?L('أكثر من الراتب بـ ','Over salary by ')+fmt(v-c.budget):L('أقل من الراتب بـ ','Under salary by ')+fmt(c.budget-v)}</em></div>
-      <div class="stat"><span>${L('المتبقي بعد الأساسية','Left after bills')}</span><b>${egp(c.free)}</b><em class="${c.free<0?'bad':'muted'}">${c.free<0?L('المصروفات أكثر من المتاح معك','Bills and spending exceed what you have'):c.usdLeft?`+ ${usd(c.usdLeft)} ${L('ما زال بالدولار','still in dollars')}`:L('بعد كل المصروفات الأساسية','After all bills')}</em></div>
+      <div class="stat"><span>${L('المتبقي بعد الأساسية','Left after bills')}</span><b>${egp(c.free)}</b><em class="${c.free<0?'bad':'muted'}">${c.free<0?L('المصروفات أكثر من المتاح معك','Bills and spending exceed what you have'):c.usdLeft?`+ ${fxH(c.usdLeft,c.fx)} ${c.fx==='USD'?L('ما زال بالدولار','still in dollars'):L('لم يُحوَّل بعد','not converted yet')}`:L('بعد كل المصروفات الأساسية','After all bills')}</em></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;justify-content:space-between;font-size:13px"><span>${L('المصروف من الراتب','Used of salary')}</span><b class="num">${Math.round(used/Math.max(1,c.budget)*100)}%</b></div>
@@ -1299,9 +1329,9 @@ function home(){
       <div class="big tap" data-open="breakdown"><span class="num">${fmt(c.cash)}</span> <small>${CUR()}</small> <small style="font-size:14px;opacity:.7">ⓘ</small></div>
       <div class="lbl" style="margin-top:4px">${L('من','From')} ${dshort(p.start)} ${L('إلى','to')} ${dshort(c.end)}${closed?'':L(' (متوقع)',' (expected)')}</div>${c.carry?`<div class="lbl" style="margin-top:2px">${L('منها','Includes')} <span class="num">${fmt(c.carry)}</span> ${CUR()} ${L('متبقٍّ من الشهر الماضي','left from last month')}</div>`:''}${c.extra-c.extraW>0?`<div class="lbl" style="margin-top:2px">${L('منها','Includes')} <span class="num">${fmt(c.extra-c.extraW)}</span> ${CUR()} ${L('دخل إضافي غير الراتب','extra money besides salary')}</div>`:''}</div>
       <div class="row">
-        <div class="tap" data-act="goMoney"><span>${L('الراتب ✎','Salary ✎')}</span><b>${p.salary.cur==='USD'?'$'+fmt(p.salary.amount):fmt(p.salary.amount)+' '+CUR()}</b></div>
-        ${p.salary.cur==='USD'?`<div><span>${L('تم تحويله','Converted')}</span><b>$${fmt(c.transUSD)}</b></div>
-        <div><span>${L('لم يُحوَّل بعد','Not converted')}</span><b>$${fmt(c.usdLeft)}</b></div>`
+        <div class="tap" data-act="goMoney"><span>${L('الراتب ✎','Salary ✎')}</span><b>${c.fx?fxAmt(p.salary.amount,c.fx):fmt(p.salary.amount)+' '+CUR()}</b></div>
+        ${c.fx?`<div><span>${L('تم تحويله','Converted')}</span><b>${fxAmt(c.transUSD,c.fx)}</b></div>
+        <div><span>${L('لم يُحوَّل بعد','Not converted')}</span><b>${fxAmt(c.usdLeft,c.fx)}</b></div>`
         :`<div class="tap" data-go="fixed"><span>${L('الأساسية','Bills')}</span><b>${fmt(c.fixedAll)} ${CUR()}</b></div>
         <div class="tap" data-go="daily"><span>${L('اليومية','Daily')}</span><b>${fmt(c.daily)} ${CUR()}</b></div>`}
       </div>
@@ -1333,7 +1363,7 @@ function wallets(){
   </section>`;
 }
 function histRow(p){
-  const c=calc(p), diff=c.income-c.carry+c.usdLeft*S.rate-c.spent;
+  const c=calc(p), diff=c.income-c.carry+c.usdLeft*RATEOF(c.fx)-c.spent;
   return `<div class="hist ${p.id===curId?'on':''}" data-period="${p.id}">
     <b>${pname(p)} <span class="badge ${p.end?'closed':'open'}">${p.end?L('مغلق','Closed'):L('الحالي','Current')}</span></b>
     <div class="r">${fmt(c.spent)} ${CUR()}</div>
@@ -1371,7 +1401,7 @@ function daily(){
 }
 function fixedRow(f,ro){
   const amt=QUICK&&!ro?`<input class="num" inputmode="decimal" data-qa="${f.id}" value="${f.amount}" aria-label="${esc(f.name)}">`:`${fmt(f.amount)}<small>${CUR()}</small>`;
-  return `<div class="item ${f.paid?'paid':''}"><input type="checkbox" class="chk" data-paid="${f.id}" ${f.paid?'checked':''} ${ro?'disabled':''} aria-label="${L('مدفوع','Paid')}"><div class="txt tap" data-edit="fixed:${f.id}"><b>${esc(f.name)} ${!f.paid&&!ro?dueBadge(f):''}</b><span>${esc(catN(f.cat))}${f.due?' · '+L('يُستحق يوم ','due on day ')+f.due:''} · ${f.paid?L('مدفوع','Paid')+(f.paidOn?' '+dshort(f.paidOn):''):L('علّم عند الدفع','Tick when paid')}${ro?'':` · <span class="hint">${L('✎ تعديل','✎ Edit')}</span>`}</span></div><div class="amt">${amt}</div>${ro||QUICK?'':`<button class="x" data-del="fixed:${f.id}" aria-label="${L('حذف','Delete')}">×</button>`}</div>`;
+  return `<div class="item ${f.paid?'paid':''}"><input type="checkbox" class="chk" data-paid="${f.id}" ${f.paid?'checked':''} ${ro?'disabled':''} aria-label="${L('مدفوع','Paid')}"><div class="txt tap" data-edit="fixed:${f.id}"><b>${esc(f.name)} ${!f.paid&&!ro?dueBadge(f):''}</b><span>${esc(catN(f.cat))}${repTxt(f)?' · '+repTxt(f):''}${f.due?' · '+L('يُستحق يوم ','due on day ')+f.due:''} · ${f.paid?L('مدفوع','Paid')+(f.paidOn?' '+dshort(f.paidOn):''):L('علّم عند الدفع','Tick when paid')}${ro?'':` · <span class="hint">${L('✎ تعديل','✎ Edit')}</span>`}</span></div><div class="amt">${amt}</div>${ro||QUICK?'':`<button class="x" data-del="fixed:${f.id}" aria-label="${L('حذف','Delete')}">×</button>`}</div>`;
 }
 function planItem(x,k,ro){
   const i=plan(x,k);
@@ -1404,6 +1434,8 @@ function fixed(){
       ${prev&&prev.fixed.length?`<button class="btn ghost" data-act="copyFixed">${L('نسخ من ','Copy from ')}${MONTHS()[+prev.key.slice(5)-1]}</button>`:''}
     </div>`}
     <p class="note" style="margin:0">${L('علّم على البند عند دفعه: ستؤكد المبلغ (عدّله إن تغيّر) وينتقل تلقائيًا إلى «مدفوع». اضغط على الاسم لتعديله.','Tick a bill when you pay it: confirm the amount (change it if it differs) and it moves to "Paid" by itself. Tap the name to edit it.')}</p>
+    ${S.yearly.length?`<h2 style="margin-top:8px">${L('مصروفات سنوية','Yearly bills')} <span class="sub">${L('تظهر في شهرها كل سنة','Show in their month every year')}</span></h2>
+    <div class="card list">${yearlyRows()}</div>`:''}
     <h2 style="margin-top:8px">${L('جدول الأقساط والجمعيات','Installments & savings circles')} <span class="sub">${L('مثل كشف الحساب البنكي','Like a bank statement')}</span></h2>
     <div class="card list">${S.plans.length?S.plans.map(x=>planRow(x,true)).join(''):`<div class="empty">${L('لا توجد أقساط أو جمعيات','No installments or circles')}</div>`}</div>
     <div class="btnrow"><button class="btn usd" data-open="plan">${L('+ قسط أو جمعية','+ Installment or circle')}</button></div>
@@ -1424,13 +1456,10 @@ function money(){
         <div class="field"><label for="salEnd">${p.end?L('آخر يوم في الشهر','Last day of month'):L('النهاية المتوقعة','Expected to end')}</label><input id="salEnd" type="date" value="${endOf(p)}" ${dis}></div>
       </div>
       <div class="field"><label for="salKey">${L('اسم الشهر','Month name')}</label><input id="salKey" type="month" value="${p.key}" ${dis}></div>
-      <div class="chips" id="salCurChips" ${dollarOK()||p.salary.cur==='USD'?'':'hidden'}>
-        <button class="chip ${p.salary.cur==='USD'?'on':''}" data-salcur="USD" ${dis}>${L('بالدولار $','In dollars $')}</button>
-        <button class="chip ${p.salary.cur==='EGP'?'on':''}" data-salcur="EGP" ${dis}>${L(`بـ${CUR()}`,`In ${CUR()}`)}</button>
-      </div>
+      <div class="field"><label>${L('بأي عملة تستلم الراتب؟','Which currency is the salary paid in?')}</label>${curPick('salCurChips',p.salary.cur,dis)}</div>
       <div class="grid2">
-        <div class="field"><label for="salAmt" id="salAmtL">${p.salary.cur==='USD'?L('الراتب بالدولار','Salary in USD'):L(`الراتب (${CUR()})`,`Salary (${CUR()})`)}</label><input id="salAmt" class="num" inputmode="decimal" value="${p.salary.amount||''}" placeholder="0" ${dis}></div>
-        <div class="field usdonly" ${p.salary.cur==='USD'?'':'hidden'}><label for="salRate">${L('سعر الدولار للحساب','Dollar rate')}</label><input id="salRate" class="num" inputmode="decimal" value="${S.rate}" ${dis}></div>
+        <div class="field"><label for="salAmt" id="salAmtL">${c.fx?L(`الراتب بـ${fxName(c.fx)}`,`Salary in ${fxName(c.fx)}`):L(`الراتب (${CUR()})`,`Salary (${CUR()})`)}</label><input id="salAmt" class="num" inputmode="decimal" value="${p.salary.amount||''}" placeholder="0" ${dis}></div>
+        <div class="field usdonly" ${c.fx?'':'hidden'}><label for="salRate" id="salRateL">${L(`سعر ${fxName(c.fx)} بـ${CUR()}`,`${fxName(c.fx)} rate in ${CUR()}`)}</label><input id="salRate" class="num" inputmode="decimal" value="${RATEOF(c.fx)||''}" placeholder="0" ${dis}></div>
       </div>
       ${prevP(p)?`<div class="field"><label for="salCarry">${L('متبقٍّ من الشهر الماضي (أُضيف إلى الراتب)','Left from last month (added to salary)')}</label><input id="salCarry" class="num" inputmode="decimal" value="${p.carry||''}" placeholder="0" ${dis}></div>`:''}
       ${ro?'':`<div class="btnrow">
@@ -1438,28 +1467,28 @@ function money(){
         <button class="btn ghost" data-step="100">+ 100</button>
         <button class="btn ghost" data-act="salPrev">${L('مثل الشهر الماضي','Same as last month')}</button>
       </div>`}
-      <div class="conv usdonly" ${p.salary.cur==='USD'?'':'hidden'}><span id="salConvL">${p.salary.cur==='USD'?L(`يساوي تقريبًا (${CUR()})`,`About, in ${CUR()}`):L('يساوي تقريبًا بالدولار','About, in USD')}</span><b class="num" id="salConv"></b></div>
+      <div class="conv usdonly" ${c.fx?'':'hidden'}><span id="salConvL">${L(`يساوي تقريبًا (${CUR()})`,`About, in ${CUR()}`)}</span><b class="num" id="salConv"></b></div>
       ${ro?'':`<button class="btn full" data-act="saveSalary">${L('حفظ راتب ','Save salary · ')}${pname(p)}</button>`}
       <p class="note" style="margin:0">${L('يبدأ الشهر يوم استلام الراتب. عند تسجيل الراتب الجديد من الرئيسية، يُغلق هذا الشهر تلقائيًا في اليوم السابق.','A month starts the day the salary arrives. When you enter the next salary from Home, this month closes the day before.')}</p>
     </div>
   </section>
-  ${ro?'':`<section class="usdonly" ${p.salary.cur==='USD'||p.transfers.length?'':'hidden'} ${p.transfers.length?'data-keep="1"':''}>
-    <h2>${L('حاسبة التحويل','Conversion calculator')} <span class="sub">${L(`دولار ⇠ ${CUR()}`,`USD → ${CUR()}`)}</span></h2>
+  ${ro?'':`<section class="usdonly" ${c.fx||p.transfers.length?'':'hidden'} ${p.transfers.length?'data-keep="1"':''}>
+    <h2>${L('حاسبة التحويل','Conversion calculator')} <span class="sub">${fxSym(c.fx)} ⇠ ${CUR()}</span></h2>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div class="grid2">
-        <div class="field"><label for="cvUsd">${L('كم دولارًا ستحوّل؟','How many dollars to convert?')}</label><input id="cvUsd" class="num" inputmode="decimal" placeholder="0" value=""></div>
-        <div class="field"><label for="cvRate">${L('سعر الدولار','Dollar rate')}</label><input id="cvRate" class="num" inputmode="decimal" value="${S.rate}"></div>
+        <div class="field"><label for="cvUsd">${c.fx&&c.fx!=='USD'?L(`كم ${fxName(c.fx)} ستحوّل؟`,`How much ${fxName(c.fx)} to convert?`):L('كم دولارًا ستحوّل؟','How many dollars to convert?')}</label><input id="cvUsd" class="num" inputmode="decimal" placeholder="0" value=""></div>
+        <div class="field"><label for="cvRate">${L(`سعر ${fxName(c.fx)}`,`${fxName(c.fx)} rate`)}</label><input id="cvRate" class="num" inputmode="decimal" value="${RATEOF(c.fx)||''}"></div>
       </div>
       <div class="conv"><span>${L('ستستلم','You get')}</span><b class="num" id="cvOut"></b></div>
-      ${RATE.buy?`<p class="note" style="margin:0">${L('سعر CIB: ','CIB rate: ')}<span class="num">${RATE.buy}</span> ${L('شراء','buy')} · <span class="num">${RATE.sell}</span> ${L('بيع','sell')}${RATE.at?' · '+rateTime(RATE.at):''}</p>`:''}
-      ${p.salary.cur==='USD'?`<p class="note" style="margin:0">${c.usdLeft>0?L(`متبقٍّ معك بالدولار <b class="num">${usd(c.usdLeft)}</b>. حوّل ما تحتاج إلى صرفه فقط، ويبقى الباقي بالدولار حتى تحوّله بسعر يومه.`,`You still have <b class="num">${usd(c.usdLeft)}</b>. Convert only what you need; the rest stays in dollars until you convert it at that day's rate.`):L('تم تحويل الراتب كاملًا.','The whole salary is converted.')}</p>`:''}
+      ${RATE.buy&&(c.fx||'USD')==='USD'?`<p class="note" style="margin:0">${L('سعر CIB: ','CIB rate: ')}<span class="num">${RATE.buy}</span> ${L('شراء','buy')} · <span class="num">${RATE.sell}</span> ${L('بيع','sell')}${RATE.at?' · '+rateTime(RATE.at):''}</p>`:''}
+      ${c.fx?`<p class="note" style="margin:0">${c.usdLeft>0?L(`متبقٍّ معك <b class="num">${fxAmt(c.usdLeft,c.fx)}</b>. حوّل ما تحتاج إلى صرفه فقط، ويبقى الباقي بعملته حتى تحوّله بسعر يومه.`,`You still have <b class="num">${fxAmt(c.usdLeft,c.fx)}</b>. Convert only what you need; the rest stays as it is until you convert it at that day's rate.`):L('تم تحويل الراتب كاملًا.','The whole salary is converted.')}</p>`:''}
       <button class="btn usd full" data-act="saveTransfer">${L('سجّل هذا التحويل','Record this conversion')}</button>
     </div>
   </section>`}
-  ${`<section class="usdonly" ${p.salary.cur==='USD'||p.transfers.length?'':'hidden'} ${p.transfers.length?'data-keep="1"':''}>
-    <h2>${L('التحويلات','Conversions')} <span class="sub">${usd(c.transUSD)} = ${egp(c.transEGP)}</span></h2>
-    <div class="card list">${p.transfers.length?p.transfers.map(t=>`<div class="item"><div class="ic usd">$</div><div class="txt"><b>${L('حوّلت','Converted')} ${usd(t.usd)}</b><span>${L('بسعر','at')} <span class="num">${t.rate}</span> · ${dshort(t.date)}</span></div><div class="amt">${fmt(t.usd*t.rate)}<small>${CUR()}</small></div>${ro?'':`<button class="x" data-del="transfers:${t.id}" aria-label="${L('حذف','Delete')}">×</button>`}</div>`).join(''):`<div class="empty">${L('لم تحوّل شيئًا هذا الشهر','No conversions this month')}</div>`}</div>
-    ${p.salary.cur==='USD'&&c.usdLeft?`<p class="note">${L('متبقٍّ من الراتب','Still unconverted:')} ${usd(c.usdLeft)} ${L('لم يُحوَّل، يساوي نحو','≈')} ${egp(c.usdLeft*S.rate)} ${L('بسعر اليوم.','at today\'s rate.')}</p>`:''}
+  ${`<section class="usdonly" ${c.fx||p.transfers.length?'':'hidden'} ${p.transfers.length?'data-keep="1"':''}>
+    <h2>${L('التحويلات','Conversions')} <span class="sub">${fxH(c.transUSD,c.fx)} = ${egp(c.transEGP)}</span></h2>
+    <div class="card list">${p.transfers.length?p.transfers.map(t=>`<div class="item"><div class="ic usd">${fxSym(c.fx)}</div><div class="txt"><b>${L('حوّلت','Converted')} ${fxH(t.usd,c.fx)}</b><span>${L('بسعر','at')} <span class="num">${t.rate}</span> · ${dshort(t.date)}</span></div><div class="amt">${fmt(t.usd*t.rate)}<small>${CUR()}</small></div>${ro?'':`<button class="x" data-del="transfers:${t.id}" aria-label="${L('حذف','Delete')}">×</button>`}</div>`).join(''):`<div class="empty">${L('لم تحوّل شيئًا هذا الشهر','No conversions this month')}</div>`}</div>
+    ${c.fx&&c.usdLeft?`<p class="note">${L('متبقٍّ من الراتب','Still unconverted:')} ${fxH(c.usdLeft,c.fx)} ${L('لم يُحوَّل، يساوي نحو','≈')} ${egp(c.usdLeft*RATEOF(c.fx))} ${L('بسعر اليوم.','at today\'s rate.')}</p>`:''}
   </section>`}
   <section>
     <h2>${L('دخل إضافي غير الراتب','Extra money besides salary')} <span class="sub">${egp(c.extra)}</span></h2>
@@ -1599,16 +1628,22 @@ function openSheet(kind,o){
     <div class="btnrow"><button class="btn" data-act="saveDaily" style="flex:2">${L('حفظ','Save')}</button>${del}</div>`;
   } else if(kind==='fixed'){
     const cats=o&&!S.fixedCats.includes(o.cat)?[o.cat,...S.fixedCats]:S.fixedCats;
+    const rep=o?(o.rep==='w'?'w':o.yid||o._y?'y':'m'):'m', ym=o&&o._y?o.mon:(o&&o.yid?((S.yearly.find(y=>y.id===o.yid)||{}).mon||+p.key.slice(5)):+p.key.slice(5));
+    EDITY=o&&o._y?o.yid:null;
     html=`<h3>${o?L('تعديل مصروف أساسي','Edit bill'):L('مصروف أساسي جديد','New bill')}</h3>
+    <div class="field"><label>${L('يتكرر','Repeats')}</label><div class="chips" id="fRep"><button type="button" class="chip ${rep==='m'?'on':''}" data-pick="m">${L('كل شهر','Monthly')}</button><button type="button" class="chip ${rep==='w'?'on':''}" data-pick="w">${L('كل أسبوع','Weekly')}</button><button type="button" class="chip ${rep==='y'?'on':''}" data-pick="y">${L('مرة في السنة','Yearly')}</button></div></div>
+    <div class="field" id="fWdF" ${rep==='w'?'':'hidden'}><label for="fWd">${L('في أي يوم؟','Which day?')}</label><select id="fWd">${DAYS_AR.map((d,i)=>`<option value="${i}" ${(o&&o.rep==='w'?+o.wd:dowOf(p.start))===i?'selected':''}>${LANG==='en'?DAYS_EN[i]:d}</option>`).join('')}</select></div>
+    <div class="field" id="fMonF" ${rep==='y'?'':'hidden'}><label for="fMon">${L('في أي شهر من السنة؟','Which month of the year?')}</label><select id="fMon">${MONTHS().map((m,i)=>`<option value="${i+1}" ${ym===i+1?'selected':''}>${m}</option>`).join('')}</select><span class="hint">${L('يظهر في هذا الشهر كل سنة بنفسه','It shows in that month every year by itself')}</span></div>
     <div class="field"><label for="fName">${L('الاسم','Name')}</label><input id="fName" placeholder="${L('مثلًا: اشتراك النادي','e.g. Club membership')}" value="${esc(o?o.name:'')}"></div>
-    <div class="grid2"><div class="field"><label for="fAmt">${L(`المبلغ (${CUR()})`,`Amount (${CUR()})`)}</label><input id="fAmt" class="num" inputmode="decimal" placeholder="0" value="${o?o.amount:''}"></div>
+    <div class="grid2"><div class="field"><label for="fAmt" id="fAmtL">${rep==='w'?L(`المبلغ كل أسبوع (${CUR()})`,`Amount each week (${CUR()})`):L(`المبلغ (${CUR()})`,`Amount (${CUR()})`)}</label><input id="fAmt" class="num" inputmode="decimal" placeholder="0" value="${o?(o.rep==='w'?o.per:o.amount):''}"></div>
     <div class="field"><label for="fCat">${L('النوع','Type')}</label><select id="fCat">${cats.map(c=>`<option value="${esc(c)}" ${o&&o.cat===c?'selected':''}>${esc(catN(c))}</option>`).join('')}</select></div></div>
     ${catTools('fixedCats')}
     <div class="field"><label for="fDue">${L('يوم الاستحقاق في الشهر (اختياري)','Due day of the month (optional)')}</label><input id="fDue" class="num" inputmode="numeric" placeholder="${L('مثلًا 5','e.g. 5')}" value="${o&&o.due?o.due:''}"><span class="hint">${L('يذكّرك التطبيق قبل موعده بثلاثة أيام','The app reminds you three days before')}</span></div>
-    <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fPaid" class="chk" ${o&&o.paid?'checked':''}> ${L('مدفوع','Paid')}</label>
+    <div class="conv" id="fWkSum" ${rep==='w'?'':'hidden'}></div>
+    <label class="note" id="fPaidL" style="display:flex;gap:8px;align-items:center" ${o&&o._y?'hidden':''}><input type="checkbox" id="fPaid" class="chk" ${o&&o.paid?'checked':''}> ${L('مدفوع','Paid')}</label>
     <div class="field" id="fPaidOnF" ${o&&o.paid?'':'hidden'}><label for="fPaidOn">${L('تاريخ الدفع','Paid on')}</label><input id="fPaidOn" type="date" value="${o&&o.paidOn?o.paidOn:inPeriod(p,TODAY)}"></div>
     ${o?`<label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fAll" class="chk" checked> ${L('طبّق التعديل على الشهور القادمة أيضًا','Also apply to coming months')}</label>`:''}
-    <div class="btnrow"><button class="btn" data-act="saveFixed" style="flex:2">${L('حفظ','Save')}</button>${del}</div>`;
+    <div class="btnrow"><button class="btn" data-act="saveFixed" style="flex:2">${L('حفظ','Save')}</button>${o&&o._y?`<button class="btn danger" data-act="delYearly" data-id="${o.yid}">${L('حذف','Delete')}</button>`:del}</div>`;
   } else if(kind==='payFixed'){
     const last=prevP(p)?(prevP(p).fixed.find(x=>x.name===o.name)||{}).amount:null;
     html=`<h3>${L('تأكيد الدفع','Confirm payment')}</h3>
@@ -1641,19 +1676,18 @@ function openSheet(kind,o){
   } else if(kind==='newPeriod'){
     const op=openP(), last=S.periods[S.periods.length-1];
     const date=TODAY, key=keyFor(date);
-    const sal=last?last.salary:{amount:'',cur:'EGP'};
+    const sal=last?last.salary:{amount:'',cur:'EGP'}, sfx=FX({salary:sal});
     const cs=op?calc(op):null;
     html=`<h3>${S.periods.length?L('استلام الراتب الجديد','New salary arrived'):L('سجّل الراتب وابدأ','Enter salary and start')}</h3>
     <div class="grid2">
       <div class="field"><label for="nDate">${L('تاريخ استلام الراتب','Salary arrived on')}</label><input id="nDate" type="date" value="${date}"></div>
       <div class="field"><label for="nKey">${L('هذا راتب شهر','Salary for month')}</label><input id="nKey" type="month" value="${key}"></div>
     </div>
-    <div class="field"><label>${L('بأي عملة تستلم راتبك؟','Which currency is your salary paid in?')}</label><div class="chips" id="nCur"><button class="chip ${sal.cur==='USD'&&dollarOK()?'on':''}" data-pick="USD" ${dollarOK()?'':'hidden'}>${L('بالدولار $','In dollars $')}</button><button class="chip ${sal.cur==='EGP'||!dollarOK()?'on':''}" data-pick="EGP">${L(`بـ${CUR()}`,`In ${CUR()}`)}</button></div></div>
+    <div class="field"><label>${L('بأي عملة تستلم راتبك؟','Which currency is your salary paid in?')}</label>${curPick('nCur',sal.cur)}</div>
     <div class="grid2"><div class="field"><label for="nAmt">${L('المبلغ','Amount')}</label><input id="nAmt" class="num" inputmode="decimal" value="${sal.amount||''}" placeholder="0"></div>
-    <div class="field" id="nRateF" ${sal.cur==='USD'&&dollarOK()?'':'hidden'}><label for="nRate">${L('سعر الدولار اليوم','Today\'s dollar rate')}</label><input id="nRate" class="num" inputmode="decimal" value="${S.rate}"></div></div>
-    <div id="nConvF" ${sal.cur==='USD'&&dollarOK()?'':'hidden'}><div class="field"><label for="nConv">${L(`كم دولارًا ستحوّل إلى ${CUR()} للصرف؟`,`How many dollars will you convert to ${CUR()} to spend?`)}</label><input id="nConv" class="num" inputmode="decimal" placeholder="0"></div>
+    <div class="field" id="nRateF" ${sfx?'':'hidden'}><label for="nRate" id="nRateL">${L(`سعر ${fxName(sfx)} اليوم`,`Today's ${fxName(sfx)} rate`)}</label><input id="nRate" class="num" inputmode="decimal" value="${RATEOF(sfx)||''}" placeholder="0"></div></div>
+    <div id="nConvF" ${sfx?'':'hidden'}><div class="field"><label for="nConv" id="nConvL">${L(`كم ستحوّل إلى ${CUR()} للصرف؟`,`How much will you convert to ${CUR()} to spend?`)}</label><input id="nConv" class="num" inputmode="decimal" placeholder="0"></div>
     <div class="conv" id="nConvOut" style="display:block"></div></div>
-    ${dollarOK()?'':`<p class="note" style="margin:0">${L('تستلم بالدولار وتصرف بالجنيه؟ اجعل «العملة» في الإعدادات «جنيه مصري»، وسيظهر هنا اختيار «بالدولار $».','Paid in dollars but spend in pounds? Set "Currency" in Settings to Egyptian pound, and "In dollars $" will show here.')}</p>`}
     ${op?`<div class="conv" style="display:block"><span>${L('سيُغلق','Closing')} <b style="font-size:inherit;color:inherit">${pname(op)}</b> ${L('يوم','on')} <span id="nClose">${dshort(addDays(date,-1))}</span>. ${L('إجمالي مصروفاته حتى الآن','Spent so far')} <b class="num" style="font-size:inherit">${fmt(cs.daily+cs.fixedPaid)} ${CUR()}</b>${L('، ويمكنك الرجوع إليه في أي وقت من «الشهور».','; you can reopen it any time from "Months".')}</span></div>
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nCopy" class="chk" checked> ${L('انقل المصروفات الأساسية (إيجار، كهرباء…) إلى الشهر الجديد','Carry bills (rent, electricity…) to the new month')}</label>
     ${cs.cash>0?`<div class="conv" style="display:block;background:var(--accent-soft)">${L(`المتبقي معك من ${pname(op)}`,`Left from ${pname(op)}`)} <b class="num" style="font-size:18px;color:var(--accent-text)">${fmt(cs.cash)} ${CUR()}</b>${S.wallets.length?L('. ماذا تفعل به؟','. What to do with it?'):''}</div>
@@ -1943,8 +1977,8 @@ function summaryText(){const c=calc(),p=c.p,spent=monthSpent(p),a=Object.entries
 function csvOf(list){const q=v=>{v=String(v??'');return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const rows=[[L('الشهر','Month'),L('التاريخ','Date'),L('القسم','Section'),L('النوع','Type'),L('الوصف','Description'),L('المبلغ','Amount'),L('العملة','Currency'),L('ملاحظة','Status')]];
   list.forEach(p=>{const m=keyLabel(p.key),r=[];
-    r.push([m,p.start,L('الراتب','Salary'),'','',p.salary.amount,p.salary.cur==='USD'?'USD':CURC(),'']);
-    p.transfers.forEach(t=>r.push([m,t.date,L('تحويل دولار','Dollar conversion'),'',L('بسعر ','at ')+t.rate,Math.round(t.usd*t.rate*100)/100,CURC(),'$'+t.usd]));
+    r.push([m,p.start,L('الراتب','Salary'),'','',p.salary.amount,FX(p)||CURC(),'']);
+    p.transfers.forEach(t=>r.push([m,t.date,L('تحويل عملة','Currency conversion'),'',L('بسعر ','at ')+t.rate,Math.round(t.usd*t.rate*100)/100,CURC(),fxAmt(t.usd,FX(p)).replace(/•/g,'')]));
     (p.extra||[]).forEach(x=>r.push([m,x.date,L('دخل إضافي','Extra income'),x.src,x.note||'',x.amount,CURC(),W(x.to)?W(x.to).name:'']));
     p.fixed.forEach(f=>r.push([m,f.paidOn||'',L('مصروف أساسي','Bill'),catN(f.cat),f.name,f.amount,CURC(),f.paid?L('مدفوع','Paid'):L('لم يُدفع','Not paid')]));
     S.plans.forEach(x=>{const i=plan(x,p.key);if(i.active)r.push([m,'',typeN(x.type),'',x.name,x.monthly,CURC(),i.paidNow?L('مدفوع','Paid'):L('لم يُدفع','Not paid')])});
@@ -2062,8 +2096,8 @@ function breakdownSheet(){
   const c=calc(p), e=endOf(p), inP=d=>d>=p.start&&d<=e;
   const row=(lbl,v,sign,sub='',attr='')=>v?`<div class="r ${attr?'tap':''}" ${attr}><span>${lbl}${sub?`<small>${sub}</small>`:''}</span><b dir="ltr" class="${sign>0?'plus':'minus'}">${sign>0?'+':'−'} ${fmt(Math.abs(v))}</b></div>`:'';
   const subs=a=>a.map(([n,v])=>`<div class="r sub"><span>${n}</span><b>${fmt(v)}</b></div>`).join('');
-  const sal=p.salary.cur==='USD'?c.transEGP:p.salary.amount+c.transEGP;
-  const salSub=p.salary.cur==='USD'?L(`حوّلت $${fmt(c.transUSD)} من $${fmt(p.salary.amount)}`,`Converted $${fmt(c.transUSD)} of $${fmt(p.salary.amount)}`):'';
+  const sal=c.fx?c.transEGP:p.salary.amount+c.transEGP;
+  const salSub=c.fx?L(`حوّلت ${fxAmt(c.transUSD,c.fx)} من ${fxAmt(p.salary.amount,c.fx)}`,`Converted ${fxAmt(c.transUSD,c.fx)} of ${fxAmt(p.salary.amount,c.fx)}`):'';
   const ex=(p.extra||[]).filter(x=>!W(x.to));
   const plans=c.act;
   const paidFixed=[...p.fixed.filter(f=>f.paid).map(f=>[esc(f.name),f.amount]),...plans.filter(x=>(x.paid||{})[p.key]).map(x=>[esc(x.name),x.monthly])];
@@ -2079,7 +2113,7 @@ function breakdownSheet(){
   if(unpaid.length)checks.push(`<div class="r tap" data-go="fixed"><span>${L('أساسية لم تُعلَّم «تم الدفع»','Bills not marked paid')}<small>${L('لو دفعت منها شيئًا، علّمه «تم الدفع».','If you paid any, mark it paid.')}</small></span><b>${fmt(sum(unpaid))}</b></div>${subs(unpaid)}`);
   if(paidNotCounted.length)checks.push(`<div class="r"><span>${L('دفعات سددتها لدين عليك ولم تُحسب مصروفًا','Debt payments you made, not counted as spending')}</span><b>${fmt(sum(paidNotCounted))}</b></div>${subs(paidNotCounted)}`);
   if(backNotAdded.length)checks.push(`<div class="r"><span>${L('مال رجع لك من سلفة ولم يُضَف','Loan money paid back to you, not added')}</span><b>${fmt(sum(backNotAdded))}</b></div>${subs(backNotAdded)}`);
-  if(c.usdLeft)checks.push(`<div class="r tap" data-act="goMoney"><span>${L('دولار لم يُحوَّل بعد','Dollars not converted yet')}<small>${L('غير محسوب في المتبقي حتى تسجّل التحويل.','Not in "Left" until you record the conversion.')}</small></span><b>$${fmt(c.usdLeft)}</b></div>`);
+  if(c.usdLeft)checks.push(`<div class="r tap" data-act="goMoney"><span>${c.fx==='USD'?L('دولار لم يُحوَّل بعد','Dollars not converted yet'):L(`${fxName(c.fx)} لم يُحوَّل بعد`,`${fxName(c.fx)} not converted yet`)}<small>${L('غير محسوب في المتبقي حتى تسجّل التحويل.','Not in "Left" until you record the conversion.')}</small></span><b>${fxAmt(c.usdLeft,c.fx)}</b></div>`);
   return `<h3>${L('تفصيل المتبقي','How "Left" is worked out')}</h3>
   <p class="note" style="margin:0">${pname(p)} · ${dshort(p.start)} – ${dshort(e)}</p>
   <div class="bd">
@@ -2099,7 +2133,7 @@ function breakdownSheet(){
 }
 
 /* ---------- render ---------- */
-let SALCUR=null;
+let SALCUR=null, EDITY=null;
 const TABS=[
   ['home','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',()=>L('الرئيسية','Home')],
   ['daily','<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',()=>L('اليومي','Daily')],
@@ -2110,7 +2144,7 @@ const TABS=[
   ['settings','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',()=>L('الإعدادات','Settings')]
 ];
 function render(){
-  SALCUR=null;
+  SALCUR=null;{const op=S.periods.find(q=>!q.end);if(op&&!isRO(op)&&(yearlyIn(op)|syncWeekly(op)))save()}
   const html=document.documentElement; html.lang=LANG; html.dir=DIR(); applyLook();
   document.title=L('مصروفات البيت','Home Expenses');
   const pf=S.profile;
@@ -2147,26 +2181,38 @@ function render(){
   saveNav();
   if(tab==='money'&&p){updConv();updSal()}
 }
-function updSal(){const o=$('#salConv');if(!o)return;const a=numv('#salAmt'),r=numv('#salRate')||S.rate,c=SALCUR||P().salary.cur;
-  o.textContent=c==='USD'?fmt(a*r)+' '+CUR():'$'+fmt(a/r)}
+function updSal(){const o=$('#salConv');if(!o)return;const c=SALCUR||P().salary.cur,fx=FX({salary:{cur:c}}),a=numv('#salAmt'),r=numv('#salRate')||RATEOF(fx);
+  o.textContent=fx?(r?fmt(a*r)+' '+CUR():L('اكتب السعر','Enter the rate')):''}
+/* the salary currency was changed in a form: show the rate and conversion fields for it */
+function curUI(id){const k=(($('#'+id+' .chip.on')||{}).dataset||{}).pick,sel=$('#'+id+'Sel');if(sel)sel.hidden=k!=='FX';
+  const c=pickedCur(id),fx=FX({salary:{cur:c}});
+  if(id==='nCur'){$('#nRateF').hidden=$('#nConvF').hidden=!fx;if(fx){$('#nRateL').textContent=L(`سعر ${fxName(fx)} اليوم`,`Today's ${fxName(fx)} rate`);$('#nRate').value=RATEOF(fx)||''}updNConv();return}
+  SALCUR=c;document.querySelectorAll('.usdonly').forEach(x=>x.hidden=!fx&&!x.dataset.keep);
+  $('#salAmtL').textContent=fx?L(`الراتب بـ${fxName(fx)}`,`Salary in ${fxName(fx)}`):L(`الراتب (${CUR()})`,`Salary (${CUR()})`);
+  if(fx){$('#salRateL').textContent=L(`سعر ${fxName(fx)} بـ${CUR()}`,`${fxName(fx)} rate in ${CUR()}`);$('#salRate').value=RATEOF(fx)||''}updSal()}
 function updWm(){const b=$('#wmPrev');if(!b)return;const a=numv('#wmAmt'),cash=+b.dataset.cash,bal=+b.dataset.bal,inn=b.dataset.dir==='in',fromCash=!inn||(($('#wmFrom .chip.on')||{}).dataset||{}).pick==='cash';
   const box=(lb,x,y)=>`<div class="stat"><span>${lb}</span><b class="num" dir="ltr" style="font-size:16px;text-align:end">${fmt(x)} → ${fmt(y)}</b></div>`;
   b.innerHTML=(fromCash?box(L('المال الذي معك','Your cash'),cash,inn?cash-a:cash+a):'')+box(L('رصيد المحفظة','Wallet balance'),bal,inn?bal+a:bal-a)}
 function updNSave(){const i=$('#nSave');if(!i)return;const max=+i.dataset.max,v=Math.min(max,numv('#nSave'));const l=$('#nCarryL');if(l)l.innerHTML=L(`انقل المتبقي (<b class="num">${fmt(max-v)}</b> ${CUR()}) مع الراتب الجديد`,`Carry the rest (<b class="num">${fmt(max-v)}</b> ${CUR()}) to the new salary`)}
-function updNConv(){const o=$('#nConvOut');if(!o)return;const a=numv('#nAmt'),r=numv('#nRate')||S.rate,v=Math.min(a,numv('#nConv'));
-  o.innerHTML=v>0?L(`ستحصل على <b class="num" style="font-size:inherit">${fmt(v*r)} ${CUR()}</b> للصرف (بسعر ${r})، ويبقى معك <b class="num" style="font-size:inherit">$${fmt(a-v)}</b> بالدولار.`,`You get <b class="num" style="font-size:inherit">${fmt(v*r)} ${CUR()}</b> to spend (at ${r}), and keep <b class="num" style="font-size:inherit">$${fmt(a-v)}</b> in dollars.`)
-  :L(`الراتب <b class="num" style="font-size:inherit">$${fmt(a)}</b> ≈ ${fmt(a*r)} ${CUR()}. اكتب ما ستحوّله الآن، والباقي يبقى بالدولار وتحوّله لاحقًا.`,`Salary <b class="num" style="font-size:inherit">$${fmt(a)}</b> ≈ ${fmt(a*r)} ${CUR()}. Enter what you convert now; the rest stays in dollars for later.`)}
+function updNConv(){const o=$('#nConvOut');if(!o)return;const fx=FX({salary:{cur:pickedCur('nCur')}})||'USD',$$=n=>fxAmt(n,fx),a=numv('#nAmt'),r=numv('#nRate')||RATEOF(fx),v=Math.min(a,numv('#nConv'));
+  if(!r){o.innerHTML=L(`اكتب سعر ${fxName(fx)} بـ${CUR()} ليحسب التطبيق ما ستصرفه.`,`Enter the ${fxName(fx)} rate in ${CUR()} so the app can work out what you spend.`);return}
+  o.innerHTML=v>0?L(`ستحصل على <b class="num" style="font-size:inherit">${fmt(v*r)} ${CUR()}</b> للصرف (بسعر ${r})، ويبقى معك <b class="num" style="font-size:inherit">${$$(a-v)}</b> بعملته.`,`You get <b class="num" style="font-size:inherit">${fmt(v*r)} ${CUR()}</b> to spend (at ${r}), and keep <b class="num" style="font-size:inherit">${$$(a-v)}</b> as it is.`)
+  :L(`الراتب <b class="num" style="font-size:inherit">${$$(a)}</b> ≈ ${fmt(a*r)} ${CUR()}. اكتب ما ستحوّله الآن، والباقي يبقى بعملته وتحوّله لاحقًا.`,`Salary <b class="num" style="font-size:inherit">${$$(a)}</b> ≈ ${fmt(a*r)} ${CUR()}. Enter what you convert now; the rest stays as it is for later.`)}
+function repUI(){const r=(($('#fRep .chip.on')||{}).dataset||{}).pick||'m';$('#fWdF').hidden=$('#fWkSum').hidden=r!=='w';$('#fMonF').hidden=r!=='y';
+  $('#fAmtL').textContent=r==='w'?L(`المبلغ كل أسبوع (${CUR()})`,`Amount each week (${CUR()})`):L(`المبلغ (${CUR()})`,`Amount (${CUR()})`);updWk()}
+function updWk(){const o=$('#fWkSum');if(!o||o.hidden)return;const n=weeksIn(P(),+$('#fWd').value);o.innerHTML=`<span>${L(`في هذا الشهر ${n} مرات`,`${n} times this month`)}</span><b class="num">${fmt(numv('#fAmt')*n)} ${CUR()}</b>`}
 function updConv(){const o=$('#cvOut');if(o)o.textContent=fmt(numv('#cvUsd')*numv('#cvRate'))+' '+CUR()}
 const go=t=>{if(t!==tab){try{history.pushState({app:1,tab:t},'')}catch(e){}}tab=t;filter='*';QUICK=false;render();scrollTo(0,0)};
 const RO_MSG=()=>L('هذا الشهر مغلق. افتحه للتعديل أولًا','This month is closed. Unlock it first');
 function applyNext(p,name,patch){S.periods.slice(idx(p)+1).forEach(q=>q.fixed.forEach(x=>{if(x.name===name)Object.assign(x,patch)}))}
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button,[data-act],[data-open],[data-go],[data-edit],[data-editplan],[data-editcat],[data-period],[data-debt],[data-wallet]'); if(!t||t.disabled) return;
+  const t=e.target.closest('button,[data-act],[data-open],[data-go],[data-edit],[data-edityear],[data-editplan],[data-editcat],[data-period],[data-debt],[data-wallet]'); if(!t||t.disabled) return;
   if(t.dataset.period){curId=t.dataset.period;QUICK=false;render();scrollTo(0,0);return}
   if(t.dataset.edit){if(isRO()){toast(RO_MSG());return}const [list,id]=t.dataset.edit.split(':');const o=P()[list].find(x=>x.id===id);if(o)openSheet(list,o);return}
   if(t.dataset.wallet){const w=W(t.dataset.wallet);if(w)openSheet('wallet',w);return}
   if(t.dataset.debt){const o=S.debts.find(x=>x.id===t.dataset.debt);if(o)openSheet('debtPay',o);return}
+  if(t.dataset.edityear){if(isRO()){toast(RO_MSG());return}const y=S.yearly.find(x=>x.id===t.dataset.edityear);if(y)openSheet('fixed',{name:y.name,cat:y.cat,amount:y.amount,due:y.due,mon:y.mon,yid:y.id,_y:1});return}
   if(t.dataset.editplan){const o=S.plans.find(x=>x.id===t.dataset.editplan);if(o)openSheet('plan',o);return}
   if(t.dataset.editcat){const [list,i]=t.dataset.editcat.split(':');openSheet('cat',{list,name:S[list][+i]});return}
   if(t.dataset.lang){LANG=S.lang=t.dataset.lang;save();render();return}
@@ -2179,15 +2225,14 @@ document.addEventListener('click',e=>{
   if(t.dataset.tint!==undefined&&t.closest('.tints')){S.tint=t.dataset.tint||undefined;if(!S.tint)delete S.tint;save();render();openSheet('look');return}
   if(t.dataset.cardmove){const cs=homeCards(),i=+t.dataset.cardmove,j=i+ +t.dataset.dir;if(j<0||j>=cs.length)return;[cs[i],cs[j]]=[cs[j],cs[i]];S.cards=cs;save();render();openSheet('look');return}
   if(t.dataset.qcat){if(!P()||isRO()){toast(RO_MSG());return}PRECAT=t.dataset.qcat;openSheet('daily');return}
-  if(t.dataset.salcur){SALCUR=t.dataset.salcur;document.querySelectorAll('.usdonly').forEach(x=>x.hidden=SALCUR!=='USD'&&!x.dataset.keep);t.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===t));$('#salAmtL').textContent=SALCUR==='USD'?L('الراتب بالدولار','Salary in USD'):L(`الراتب (${CUR()})`,`Salary (${CUR()})`);$('#salConvL').textContent=SALCUR==='USD'?L(`يساوي تقريبًا (${CUR()})`,`About, in ${CUR()}`):L('يساوي تقريبًا بالدولار','About, in USD');updSal();return}
   if(t.dataset.step){$('#salAmt').value=Math.max(0,numv('#salAmt')+ +t.dataset.step);updSal();return}
   if(t.dataset.tab){go(t.dataset.tab);return}
   if(t.dataset.go){go(t.dataset.go);return}
   if(t.dataset.filter){filter=t.dataset.filter;render();return}
   if(t.dataset.open){if(isRO()&&!['plan','newPeriod','walletEdit','more','look','share','search','budgets','pin','whatsnew','breakdown'].includes(t.dataset.open)){toast(RO_MSG());return}openSheet(t.dataset.open);return}
-  if(t.dataset.pick){t.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===t));if(t.parentNode.id==='pType')$('#pTurnF').hidden=t.dataset.pick!=='جمعية';if(t.parentNode.id==='nCur'){$('#nRateF').hidden=$('#nConvF').hidden=t.dataset.pick!=='USD';updNConv()}if(t.parentNode.id==='dDir')$('#dOutF').hidden=t.dataset.pick!=='ليا';if(t.parentNode.id==='wmFrom'){$('#wmSrcF').hidden=t.dataset.pick!=='ext';updWm()}return}
+  if(t.dataset.pick){t.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===t));if(t.parentNode.id==='pType')$('#pTurnF').hidden=t.dataset.pick!=='جمعية';if(t.parentNode.id==='nCur'||t.parentNode.id==='salCurChips'){curUI(t.parentNode.id)}if(t.parentNode.id==='fRep')repUI();if(t.parentNode.id==='dDir')$('#dOutF').hidden=t.dataset.pick!=='ليا';if(t.parentNode.id==='wmFrom'){$('#wmSrcF').hidden=t.dataset.pick!=='ext';updWm()}return}
   if(t.dataset.delplan){S.plans=S.plans.filter(x=>x.id!==t.dataset.delplan);save();render();toast(L('تم الحذف','Deleted'));return}
-  if(t.dataset.del){const [list,id]=t.dataset.del.split(':');const p=P();p[list]=(p[list]||[]).filter(x=>x.id!==id);save();render();toast(L('تم الحذف','Deleted'));return}
+  if(t.dataset.del){const [list,id]=t.dataset.del.split(':');const p=P();{const yf=list==='fixed'&&p.fixed.find(x=>x.id===id);if(yf&&yf.yid)p.yskip=[...(p.yskip||[]),yf.yid]}p[list]=(p[list]||[]).filter(x=>x.id!==id);save();render();toast(L('تم الحذف','Deleted'));return}
   const a=t.dataset.act;
   if(t.dataset.pin!==undefined){PIN.press(t.dataset.pin);return}
   if(a==='pinForgot'){PIN.forgot();return}
@@ -2251,20 +2296,20 @@ document.addEventListener('click',e=>{
     if(pay&&pay.extra)S.periods.forEach(p=>{if(p.extra)p.extra=p.extra.filter(x=>x.id!==pay.extra)});
     d.payments=d.payments.filter(x=>x.id!==t.dataset.pid);save();render();openSheet('debtPay',d);toast(L('تم حذف الدفعة','Payment deleted'));return}
   if(a==='savePeriod'){
-    const date=$('#nDate').value, key=$('#nKey').value, amount=numv('#nAmt'), cur=($('#nCur .chip.on')||{}).dataset?.pick||'USD';
+    const date=$('#nDate').value, key=$('#nKey').value, amount=numv('#nAmt'), cur=pickedCur('nCur'), fx=FX({salary:{cur}});
     if(!date||!key){toast(L('اختر التاريخ والشهر','Pick the date and month'));return}
     if(!amount){toast(L('اكتب مبلغ الراتب','Enter the salary'));return}
     const op=openP();
     if(op&&date<=op.start){toast(L('يجب أن يكون التاريخ بعد ','Date must be after ')+dshort(op.start));return}
-    const nr=numv('#nRate'); if(nr) S.rate=nr;
-    const conv=cur==='USD'&&$('#nConvF')?Math.max(0,Math.min(amount,numv('#nConv'))):0;
-    const np={id:uid(),key,start:date,end:null,salary:{amount,cur},transfers:conv>0?[{id:uid(),date,usd:conv,rate:S.rate}]:[],fixed:[],daily:[]};
+    if(fx){setRate(fx,numv('#nRate'));if(!RATEOF(fx)){toast(L(`اكتب سعر ${fxName(fx)} بـ${CUR()}`,`Enter the ${fxName(fx)} rate in ${CUR()}`));return}}
+    const conv=fx&&$('#nConvF')?Math.max(0,Math.min(amount,numv('#nConv'))):0;
+    const np={id:uid(),key,start:date,end:null,salary:{amount,cur},transfers:conv>0?[{id:uid(),date,usd:conv,rate:RATEOF(fx)}]:[],fixed:[],daily:[]};
     let msg=L('بدأ حساب ','Started ')+keyLabel(key);
     if(op){
       op.end=addDays(date,-1); delete op.planEnd;
       const moved=op.daily.filter(d=>d.date>=date); op.daily=op.daily.filter(d=>d.date<date); np.daily.push(...moved);
       const mt=op.transfers.filter(d=>d.date>=date); op.transfers=op.transfers.filter(d=>d.date<date); np.transfers.push(...mt);
-      if($('#nCopy')&&$('#nCopy').checked) np.fixed=op.fixed.map(f=>{const x={id:uid(),name:f.name,cat:f.cat,amount:f.amount,paid:false};if(f.due)x.due=f.due;return x});
+      if($('#nCopy')&&$('#nCopy').checked) np.fixed=op.fixed.filter(f=>!f.yid).map(carryBill);
       const c=calc(op);
       let saved=0;const sw=W((($('#nW .chip.on')||{}).dataset||{}).pick);
       if(sw&&c.cash>0){saved=Math.round(Math.min(c.cash,numv('#nSave'))*100)/100;if(saved>0)sw.moves.push({id:uid(),kind:'in',pid:op.id,date:op.end,amount:saved,note:'end'})}
@@ -2272,6 +2317,7 @@ document.addEventListener('click',e=>{
       if(saved>0)msg=L(`أُضيف ${fmt(saved)} ${CUR()} إلى ${sw.name} · `,`${fmt(saved)} ${CUR()} put in ${sw.name} · `);else msg='';
       msg+=L(`أُغلق ${pname(op)}: إجمالي المصروفات ${fmt(c.spent)} ${CUR()} · وبدأ ${keyLabel(key)}`,`Closed ${pname(op)}: spent ${fmt(c.spent)} ${CUR()} · started ${keyLabel(key)}`);
     }
+    yearlyIn(np);syncWeekly(np);
     pinCur(); S.periods.push(np); sortP(); curId=np.id; save(); closeSheet(); tab='home'; render(); scrollTo(0,0); toast(msg); return}
   if(a==='saveDaily'){const amount=numv('#fAmt');if(!amount){toast(L('اكتب المبلغ أولًا','Enter the amount first'));return}
     const date=$('#fDate').value||TODAY; const target=periodFor(date);
@@ -2282,13 +2328,25 @@ document.addEventListener('click',e=>{
     if(EDIT)S.periods.forEach(p=>{p.daily=p.daily.filter(x=>x.id!==EDIT)});
     target.daily.push({id:EDIT||uid(),...rec});
     save();closeSheet();render();toast((EDIT?L('تم التعديل','Updated'):L('تم تسجيل ','Saved ')+fmt(amount)+' '+CUR())+(target.id!==curId?L(' في ',' in ')+pname(target):'')+budgetNote(target,rec.cat,EDIT?0:amount));return}
-  if(a==='saveFixed'){const amount=numv('#fAmt'),name=$('#fName').value.trim();if(!amount||!name){toast(L('اكتب الاسم والمبلغ','Enter name and amount'));return}
+  if(a==='saveFixed'){let amount=numv('#fAmt');const name=$('#fName').value.trim();if(!amount||!name){toast(L('اكتب الاسم والمبلغ','Enter name and amount'));return}
     const cat=$('#fCat').value, p=P(), paid=$('#fPaid').checked, paidOn=paid?($('#fPaidOn').value||inPeriod(p,TODAY)):undefined;
-    const dv=Math.round(numv('#fDue')), due=dv>=1&&dv<=31?dv:0;
+    const dv=Math.round(numv('#fDue')), due=dv>=1&&dv<=31?dv:0, rep=(($('#fRep .chip.on')||{}).dataset||{}).pick||'m';
+    const cur0=EDIT&&p.fixed.find(x=>x.id===EDIT);
+    if(rep==='y'){const mon=+$('#fMon').value,yid=EDITY||(cur0&&cur0.yid);let y=yid&&S.yearly.find(x=>x.id===yid);
+      if(!y){y={id:uid()};S.yearly.push(y)}Object.assign(y,{name,cat,amount,mon});if(due)y.due=due;else delete y.due;
+      const it=p.fixed.find(f=>f.yid===y.id)||cur0;
+      if(+p.key.slice(5)===mon){if(it){Object.assign(it,{name,cat,amount,yid:y.id});delete it.rep;delete it.per;delete it.wd;if(!EDITY){it.paid=paid;if(paid)it.paidOn=paidOn;else delete it.paidOn}if(due)it.due=due;else delete it.due}
+        else{const nf={id:uid(),name,cat,amount,paid:EDITY?false:paid,yid:y.id};if(nf.paid)nf.paidOn=paidOn;if(due)nf.due=due;p.fixed.push(nf);if(p.yskip)p.yskip=p.yskip.filter(z=>z!==y.id)}}
+      else if(it&&!it.paid){p.fixed=p.fixed.filter(f=>f!==it)}
+      save();closeSheet();render();toast(L(`سيظهر في ${MONTHS()[mon-1]} كل سنة`,`It will show in ${MONTHS()[mon-1]} every year`));return}
+    const wk=rep==='w'?{rep:'w',per:amount,wd:+$('#fWd').value}:null;
+    if(wk)amount=Math.round(amount*weeksIn(p,wk.wd)*100)/100;
+    if(cur0&&cur0.yid&&rep!=='y'){S.yearly=S.yearly.filter(y=>y.id!==cur0.yid);delete cur0.yid}
     if(EDIT){const f=p.fixed.find(x=>x.id===EDIT);const old=f.name;Object.assign(f,{name,cat,amount,paid});if(paid)f.paidOn=paidOn;else delete f.paidOn;if(due)f.due=due;else delete f.due;
-      if($('#fAll')&&$('#fAll').checked){applyNext(p,old,{name,cat,amount});S.periods.slice(idx(p)+1).forEach(q=>q.fixed.forEach(x=>{if(x.name===name){if(due)x.due=due;else delete x.due}}))}
+      if(wk)Object.assign(f,wk);else{delete f.rep;delete f.per;delete f.wd}
+      if($('#fAll')&&$('#fAll').checked){applyNext(p,old,wk?{name,cat,...wk}:{name,cat,amount});S.periods.slice(idx(p)+1).forEach(q=>{q.fixed.forEach(x=>{if(x.name===name){if(due)x.due=due;else delete x.due;if(!wk){delete x.rep;delete x.per;delete x.wd}}});syncWeekly(q)})}
       save();closeSheet();render();toast(L('تم التعديل','Updated'));return}
-    const nf={id:uid(),name,cat,amount,paid};if(paid)nf.paidOn=paidOn;if(due)nf.due=due;p.fixed.push(nf);save();closeSheet();render();toast(L('تمت الإضافة','Added'));return}
+    const nf={id:uid(),name,cat,amount,paid};if(paid)nf.paidOn=paidOn;if(due)nf.due=due;if(wk)Object.assign(nf,wk);p.fixed.push(nf);save();closeSheet();render();toast(L('تمت الإضافة','Added'));return}
   if(a==='catDel'){const list=t.dataset.list,v=selCat(list);if(!v){toast(L('اختر النوع أولًا','Pick a type first'));return}
     if(S[list].length<=1){toast(L('يجب أن يبقى نوع واحد على الأقل','At least one type must stay'));return}
     if(!confirm(L(`حذف نوع «${catN(v)}»؟ ستبقى المصروفات القديمة المسجّلة عليه كما هي.`,`Delete type "${catN(v)}"? Old expenses keep it.`)))return;
@@ -2304,8 +2362,10 @@ document.addEventListener('click',e=>{
     if(renameCat(t.dataset.list,t.dataset.old,v)){closeSheet();render();toast(L('أصبح اسمه «'+v+'»','Renamed to "'+v+'"'))}return}
   if(a==='delEdit'){const k=t.dataset.kind;
     if(k==='plan')S.plans=S.plans.filter(x=>x.id!==EDIT);
-    else if(k==='debt')S.debts=S.debts.filter(x=>x.id!==EDIT); else S.periods.forEach(p=>{if(p[k])p[k]=p[k].filter(x=>x.id!==EDIT)});
+    else if(k==='debt')S.debts=S.debts.filter(x=>x.id!==EDIT); else {if(k==='fixed'){const p=P(),yf=p.fixed.find(x=>x.id===EDIT);if(yf&&yf.yid)p.yskip=[...(p.yskip||[]),yf.yid]}S.periods.forEach(p=>{if(p[k])p[k]=p[k].filter(x=>x.id!==EDIT)})}
     save();closeSheet();render();toast(L('تم الحذف','Deleted'));return}
+  if(a==='delYearly'){const id=t.dataset.id,y=S.yearly.find(x=>x.id===id);if(!y)return;if(!confirm(L(`حذف «${y.name}» من المصروفات السنوية؟`,`Delete "${y.name}" from yearly bills?`)))return;
+    S.yearly=S.yearly.filter(x=>x.id!==id);S.periods.forEach(q=>{if(!q.end)q.fixed=q.fixed.filter(f=>!(f.yid===id&&!f.paid))});save();closeSheet();render();toast(L('تم الحذف','Deleted'));return}
   if(a==='nSaveSet'){const i=$('#nSave');i.value=Math.round(+i.dataset.max*+t.dataset.v)||'';updNSave();return}
   if(a==='saveExtra'){const amount=numv('#exAmt');if(!amount){toast(L('اكتب المبلغ أولًا','Enter the amount first'));return}
     const nw=$('#exSrcNew').value.trim(),src=nw||(($('#exSrc .chip.on')||{}).dataset||{}).pick||S.extraSrc[0];if(nw&&!S.extraSrc.includes(nw))S.extraSrc.push(nw);
@@ -2342,8 +2402,9 @@ document.addEventListener('click',e=>{
     if(nx&&end>=nx.start){toast(L('يجب أن يكون آخر يوم قبل ','Last day must be before ')+dshort(nx.start));return}
     p.start=start; if(p.end)p.end=end; else p.planEnd=end; if(key)p.key=key;
     if(pv)pv.end=addDays(start,-1);
-    p.salary={amount:numv('#salAmt'),cur:SALCUR||p.salary.cur};const r=numv('#salRate');if(r)S.rate=r;
+    p.salary={amount:numv('#salAmt'),cur:SALCUR||p.salary.cur};setRate(FX(p),numv('#salRate'));
     if($('#salCarry')){const cv=numv('#salCarry');if(cv>0)p.carry=cv;else delete p.carry}
+    syncWeekly(p);if(pv)syncWeekly(pv);yearlyIn(p);
     save();render();toast(L('تم حفظ راتب ','Saved salary · ')+pname(p));if(p.salary.cur==='USD'&&!RATE.at)fetchRate(false);return}
   if(a==='salPrev'){const pv=prevP(P());if(!pv){toast(L('لا يوجد شهر سابق','No earlier month'));return}$('#salAmt').value=pv.salary.amount;SALCUR=pv.salary.cur;
     document.querySelectorAll('#salCurChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.salcur===SALCUR));updSal();return}
@@ -2358,12 +2419,12 @@ document.addEventListener('click',e=>{
     const x={id:uid(),type,name,monthly,count,start,paid};if(turn)x.turn=turn;if(due)x.due=due;
     S.plans.push(x);save();closeSheet();render();toast(L('تمت الإضافة · ','Added · ')+leftMsg(plan(x,start)));return}
   if(a==='copyFixed'){const pv=prevP(P());const p=P();const have=new Set(p.fixed.map(f=>f.name));
-    pv.fixed.forEach(f=>{if(!have.has(f.name)){const x={id:uid(),name:f.name,cat:f.cat,amount:f.amount,paid:false};if(f.due)x.due=f.due;p.fixed.push(x)}});save();render();toast(L('تم نسخ المصروفات الأساسية','Bills copied'));return}
+    pv.fixed.forEach(f=>{if(!f.yid&&!have.has(f.name))p.fixed.push(carryBill(f))});yearlyIn(p);syncWeekly(p);save();render();toast(L('تم نسخ المصروفات الأساسية','Bills copied'));return}
   if(a==='saveTransfer'){const u=numv('#cvUsd'),r=numv('#cvRate');if(!u||!r){toast(L('اكتب المبلغ والسعر','Enter amount and rate'));return}
-    {const c=calc();if(c.p.salary.cur==='USD'&&u>c.usdLeft+0.001){toast(L(`المتبقي بالدولار ${fmt(c.usdLeft)}$ فقط`,`Only $${fmt(c.usdLeft)} left`));return}}
-    const p=P();p.transfers.push({id:uid(),date:p.end?p.start:TODAY,usd:u,rate:r});save();render();toast(L('تم تسجيل تحويل $','Recorded $')+fmt(u));return}
+    {const c=calc();if(c.fx&&u>c.usdLeft+0.001){toast(L(`المتبقي ${fxAmt(c.usdLeft,c.fx)} فقط`,`Only ${fxAmt(c.usdLeft,c.fx)} left`));return}}
+    const p=P();p.transfers.push({id:uid(),date:p.end?p.start:TODAY,usd:u,rate:r});save();render();toast(L('تم تسجيل تحويل ','Recorded ')+fxAmt(u,FX(p)));return}
   if(a==='fresh'){if(!t.dataset.sure){t.dataset.sure='1';t.textContent=L('هل أنت متأكد؟ اضغط مرة أخرى وسيُحذف كل ما سبق','Sure? Tap again to delete everything');return}
-    S=keepMine({rate:S.rate,cats:S.cats,fixedCats:S.fixedCats,plans:[],debts:[],periods:[]});fill();curId=null;save();tab='home';render();openSheet('newPeriod');return}
+    S=keepMine({rate:S.rate,rates:S.rates,cats:S.cats,fixedCats:S.fixedCats,plans:[],debts:[],periods:[]});fill();curId=null;save();tab='home';render();openSheet('newPeriod');return}
   if(a==='syncIn'||a==='syncNew'){const em=$('#syEmail').value.trim(),pw=$('#syPass').value;
     PENDING_PW=pw;
     const fn=a==='syncIn'?firebase.auth().signInWithEmailAndPassword(em,pw):firebase.auth().createUserWithEmailAndPassword(em,pw);
@@ -2417,9 +2478,11 @@ document.addEventListener('change',e=>{
     if(t.checked){t.checked=false;openSheet('payFixed',f)}
     else{f.paid=false;delete f.paidOn;save();render();toast(L('أُعيد إلى «لم يُدفع بعد»','Moved back to "Not paid"'))}}
   if(t.id==='fPaid'){$('#fPaidOnF').hidden=!t.checked}
+  if(t.id==='fWd')updWk();
   if(t.id==='voiceAuto'||t.id==='vListenOpen'){S.voiceAuto=t.checked;save();toast(t.checked?L('سيستمع إليك التطبيق عند فتحه','The app will listen when it opens'):L('لن يستمع التطبيق عند فتحه','The app will not listen when it opens'));return}
   if(t.id==='vSaveNow'){S.voiceSave=t.checked?'auto':'confirm';save();toast(t.checked?L('سيُحفظ المصروف مباشرة','Expenses will be saved right away'):L('ستراجع المصروف قبل الحفظ','You will check expenses before saving'));return}
   if(t.dataset.card){const cs=homeCards(),x=cs.find(y=>y.k===t.dataset.card);if(x){x.on=t.checked;S.cards=cs;save();render()}return}
+  if(t.id==='nCurSel'||t.id==='salCurChipsSel'){curUI(t.id.replace(/Sel$/,''));return}
   if(t.id==='curSel'){S.cur=t.value;if(S.cur!=='EGP')S.rateAuto=false;save();render();toast(L('تم تغيير العملة','Currency changed'));return}
   if(t.id==='pfFile'&&t.files[0]){readPhoto(t.files[0],url=>{PHOTO=url;$('#pfAv').innerHTML=`<img src="${url}" alt="">`});t.value='';return}
   if(t.id==='restoreFile'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d.periods)throw 0;S=d;fill();LANG=S.lang;curId=(S.periods[S.periods.length-1]||{}).id;save();tab='home';render();toast(L('تمت استعادة النسخة الاحتياطية','Backup restored'))}catch(e){toast(L('هذا الملف ليس نسخة احتياطية من التطبيق','That file is not a backup from this app'))}};fr.readAsText(t.files[0]);t.value='';return}
@@ -2432,6 +2495,7 @@ document.addEventListener('input',e=>{const id=e.target.id;
   if(id==='cvUsd'||id==='cvRate')updConv();
   if(id==='salAmt'||id==='salRate')updSal();
   if(id==='wmAmt')updWm();
+  if(id==='fAmt')updWk();
   if(id==='nSave')updNSave();
   if(id==='nConv'||id==='nAmt'||id==='nRate')updNConv();
   if(id==='pfName'&&!PHOTO){$('#pfAv').innerHTML=esc(initial(e.target.value))||'—'}
