@@ -713,6 +713,8 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 .bhd{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:8px;width:100%;padding:14px 2px 8px;cursor:pointer}
 .bhd b{font-size:16px;font-weight:600;color:var(--ink)}.bhd em{font-style:normal;font-size:12.5px;color:var(--muted);margin-inline-start:auto}.bhd i{font-style:normal;color:var(--muted);font-size:18px;line-height:1}
 .bhd:focus-visible{outline:2px solid var(--accent);border-radius:8px}
+.vgear{margin-inline-start:auto;margin-inline-end:6px}.vgear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.sheethead .x.vgear.on{background:var(--accent);color:var(--accent-ink,#fff)}
+.vset{display:grid;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px}.vset[hidden]{display:none}.vset>b{font-size:14px;font-weight:600}
 </style>
 </head>
 <body>
@@ -1495,9 +1497,10 @@ function voiceSheet(){
     <div class="chips" style="justify-content:center" role="group" aria-label="${L('لغة التحدث','Speaking language')}"><span class="note" style="align-self:center">${L('أتحدث:','I speak:')}</span><button class="chip ${VL()==='ar'?'on':''}" data-vlang="ar">عربي</button><button class="chip ${VL()==='en'?'on':''}" data-vlang="en">English</button></div>
     <div class="field"><label for="vText">${L('الأمر','Command')}</label><input id="vText" placeholder="${VL()==='en'?'e.g. Spent 250 on vegetables':'مثلًا: صرفت 250 على خضار'}" enterkeyhint="go"></div>
     <button class="btn full" data-act="voiceRun">${L('نفّذ','Do it')}</button>
+    <div class="vset" id="vSet" hidden><b>${L('إعدادات الصوت','Voice settings')}</b>
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vSaveNow" class="chk" ${S.voiceSave==='auto'?'checked':''}> ${L('احفظ المصروف مباشرة دون الضغط على «حفظ»','Save the expense right away, without tapping "Save"')}</label>
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vListenOpen" class="chk" ${S.voiceAuto?'checked':''}> ${L('استمع إليّ مباشرة عند فتح التطبيق','Listen to me as soon as the app opens')}</label>
-    <p class="note" style="margin:0" ${VL()==='en'?'dir="ltr"':''}>${VL()==='en'?'Examples: "Spent 250 on vegetables" · "Fuel 500 and groceries 300" · "Taxi 120 yesterday" · "Paid 150 for medicine from Cash wallet" · "Got my salary 1400 dollars".':L('أمثلة: «صرفت 250 على خضار» · «بنزين 500 وخضار 300 وعصير 150» · «بنزين 700 امبارح» · «دفعت 150 مواصلات من فودافون كاش» · «استلمت الراتب 1400 دولار».','Examples: "Spent 250 on vegetables" · "Fuel 700 yesterday" · "Got my salary 1400 dollars".')+L(' ويمكنك التحدث بالإنجليزية أيضًا.',' You can also speak Arabic.')}</p>`;
+    <p class="note" style="margin:0" ${VL()==='en'?'dir="ltr"':''}>${VL()==='en'?'Examples: "Spent 250 on vegetables" · "Fuel 500 and groceries 300" · "Taxi 120 yesterday" · "Paid 150 for medicine from Cash wallet" · "Got my salary 1400 dollars".':L('أمثلة: «صرفت 250 على خضار» · «بنزين 500 وخضار 300 وعصير 150» · «بنزين 700 امبارح» · «دفعت 150 مواصلات من فودافون كاش» · «استلمت الراتب 1400 دولار».','Examples: "Spent 250 on vegetables" · "Fuel 700 yesterday" · "Got my salary 1400 dollars".')+L(' ويمكنك التحدث بالإنجليزية أيضًا.',' You can also speak Arabic.')}</p></div>`;
 }
 function openVoice(auto){openSheet('voice');if(auto)VOICE.say(VOICE.greet(),()=>VOICE.listen())}
 /* ---------- look: six shapes, the user's colour, and which home cards show in what order ---------- */
@@ -2557,7 +2560,7 @@ function openSheet(kind,o){
     <div class="btnrow"><button class="btn" data-act="savePlan" style="flex:2">${L('حفظ','Save')}</button>${del}</div>`;
   }
   const wasOpen=sheetOpen();
-  html=html.replace(/<h3([^>]*)>([\s\S]*?)<\/h3>/,(m,at,h)=>`<div class="sheethead"><h3 id="shT"${at}>${SKIN()==='beit'?h.replace(/^(?:[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]|\s)+/u,''):h}</h3><button class="x" data-act="close" aria-label="${L('إغلاق','Close')}">×</button></div>`);
+  html=html.replace(/<h3([^>]*)>([\s\S]*?)<\/h3>/,(m,at,h)=>`<div class="sheethead"><h3 id="shT"${at}>${SKIN()==='beit'?h.replace(/^(?:[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]|\s)+/u,''):h}</h3><button class="x" data-act="close" aria-label="${L('إغلاق','Close')}">×</button></div>`).replace('<button class="x" data-act="close"',m=>kind==='voice'?`<button class="x vgear" type="button" data-act="voiceSet" aria-label="${L('إعدادات الصوت','Voice settings')}" aria-expanded="false" aria-controls="vSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`+m:m);
   if(!wasOpen)LASTF=document.activeElement;
   $('#overlay').innerHTML=`<div class="scrim" data-act="close"></div><div class="sheet" dir="${DIR()}" role="dialog" aria-modal="true" aria-labelledby="shT" tabindex="-1"><div><div class="grab" aria-hidden="true"></div>${html}</div></div>`;
   if(!wasOpen&&!REOPEN){try{history.pushState({app:1,tab,sheet:1},'')}catch(e){}}
@@ -3408,6 +3411,7 @@ document.addEventListener('click',e=>{
     const w={id:uid(),name,start,startDate:TODAY,moves:[]};if(goal)w.goal=goal;const cu=(($('#wCur .chip.on')||{}).dataset||{}).pick;if(cu)w.cur=cu;S.wallets.push(w);save();closeSheet();render();toast(L(`تمت إضافة ${name} · رصيدها ${wAmt(w,start)}`,`${name} added · ${wAmt(w,start)}`));return}
   if(a==='wDel'){const w=W(t.dataset.id);if(!confirm(L(`حذف «${w.name}»؟ ستُحتسب المصروفات المدفوعة منها والمبالغ المودعة فيها كأنها من المال الذي معك.`,`Delete "${w.name}"? Expenses paid from it and money put in it will count as your cash.`)))return;
     const xs=new Set(w.moves.filter(m=>m.x&&m.x!=='own').map(m=>m.x));S.wallets=S.wallets.filter(x=>x.id!==w.id);if(xs.size)S.wallets.forEach(o=>o.moves=o.moves.filter(m=>!xs.has(m.x)));save();closeSheet();render();toast(L('تم الحذف','Deleted'));return}
+  if(a==='voiceSet'){const v=$('#vSet');if(v){v.hidden=!v.hidden;t.setAttribute('aria-expanded',String(!v.hidden));t.classList.toggle('on',!v.hidden);if(!v.hidden)v.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
   if(a==='wConv'){openSheet('wconv',{from:t.dataset.id});return}
   if(a==='xSave'){const x=xCalc();if(x.f===x.to){toast(L('اختر مكانين مختلفين','Pick two different places'));return}if(!x.a){toast(L('اكتب المبلغ أولًا','Enter the amount first'));return}
     if(x.fc!==x.tc&&!(x.r>0)){toast(L('اكتب سعر الدولار','Enter the dollar rate'));return}
