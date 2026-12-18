@@ -1775,10 +1775,13 @@ function openSheet(kind,o){
     html=voiceListSheet();EDIT=null;
   } else if(kind==='voice'){
     html=voiceSheet();EDIT=null;
+  } else if(kind==='zakat'){
+    html=zakatSheet();EDIT=null;
   } else if(kind==='sms'){
     if(!o||!o.keep)SMS=o&&o.text?parseSms(o.text):null;html=smsSheet();EDIT=null;
   } else if(kind==='more'){
     html=`<h3>${L('المزيد','More')}</h3>${[['reports',L('التقارير','Reports'),L('أين ذهب المال، والميزانية، والمقارنة بالشهور الماضية، وتصدير Excel','Where the money went, budgets, past months and Excel export')],['fixed',L('المصروفات الأساسية','Bills'),L('الإيجار والفواتير والأقساط والديون','Rent, bills, installments and debts')],['money',L('الدخل','Income'),L('الراتب، وبدء شهر جديد، والدخل الإضافي','Salary, new month and extra income')],['settings',L('الإعدادات','Settings'),L('الحساب، والشكل، والعملة، والنسخ الاحتياطي','Account, look, currency and backup')]].map(([k,n,d])=>`<button class="opt" data-act="moreGo" data-t="${k}"><span><b>${n}</b><small>${d}</small></span></button>`).join('')}
+    <button class="opt" data-open="zakat"><span><b>🕌 ${L('حاسبة الزكاة','Zakat calculator')}</b><small>${L('من أرصدة محافظك ومالك في التطبيق، مع موعدها كل عام هجري','From your wallets and money in the app, with its date every hijri year')}</small></span></button>
     <button class="opt" data-open="sms"><span><b>📩 ${L('مصروف من رسالة البنك أو المحفظة','An expense from a bank or wallet message')}</b><small>${L('CIB وفودافون كاش وInstaPay: يقرأ المبلغ ويسألك أين تضيفه','CIB, Vodafone Cash, InstaPay: reads the amount and asks where it goes')}</small></span></button>
     <button class="opt" data-open="look"><span><b>${L('الشكل والرئيسية','Look and home')}</b><small>${L('غيّر الشكل واللون وترتيب الكروت','Change shape, colour and card order')}</small></span></button>`;EDIT=null;
   } else if(kind==='budgets'){
@@ -1825,6 +1828,7 @@ function openSheet(kind,o){
   NAVSHEET=['cat','wMove','pin','whatsnew'].includes(kind)?null:{kind,id:o&&o.id||null};saveNav();
   if(kind==='wMove')updWm();
   if(kind==='newPeriod')updNConv();
+  if(kind==='zakat')updZ();
   if(kind==='pin')BIO.can().then(ok=>{const r=$('#bioRow');if(r)r.hidden=!ok});
 }
 function closeSheet(fromBack){if(!sheetOpen())return;VOICE.stop();$('#overlay').innerHTML='';setTimeout(()=>{SYNC.flush();DRIVE.flush()},50);
@@ -1875,9 +1879,9 @@ function dueList(p){const out=[];if(!p||p.end)return out;
   return out.sort((a,b)=>a.date.localeCompare(b.date))}
 const dueTxt=n=>n<0?L(`متأخر ${daysGen(-n)}`,`${daysGen(-n)} late`):n===0?L('اليوم','today'):n===1?L('غدًا','tomorrow'):L(`بعد ${daysGen(n)}`,`in ${daysGen(n)}`);
 function dueBadge(x,p=P()){if(!x.due||!p||p.end)return '';const d=dueDate(p,x.due);if(!d)return '';const n=ddiff(TODAY,d);return n<=3?`<span class="due ${n<0?'late':''}">${dueTxt(n)}</span>`:''}
-function dueCard(p){const l=dueList(p).filter(x=>x.left<=3);if(!l.length)return '';
+function dueCard(p){const l=dueList(p).filter(x=>x.left<=3),zk=zDueItem();if(!l.length&&!zk)return '';
   return `<section><h2>${L('مواعيد دفع قريبة','Payments due soon')} <button class="chip" data-go="fixed">${L('سداد','Pay')}</button></h2>
-  <div class="card list">${l.map(x=>`<div class="item tap" data-go="fixed"><div class="ic">${x.left<0?'!':'⏰'}</div><div class="txt"><b>${esc(x.name)}</b><span>${dayName(x.date)} ${dshort(x.date)} · <span class="due ${x.left<0?'late':''}">${dueTxt(x.left)}</span></span></div><div class="amt">${fmt(x.amount)}<small>${CUR()}</small></div></div>`).join('')}</div></section>`}
+  <div class="card list">${l.map(x=>`<div class="item tap" data-go="fixed"><div class="ic">${x.left<0?'!':'⏰'}</div><div class="txt"><b>${esc(x.name)}</b><span>${dayName(x.date)} ${dshort(x.date)} · <span class="due ${x.left<0?'late':''}">${dueTxt(x.left)}</span></span></div><div class="amt">${fmt(x.amount)}<small>${CUR()}</small></div></div>`).join('')}${zk?`<div class="item tap" data-open="zakat"><div class="ic">🕌</div><div class="txt"><b>${L('زكاة المال','Zakat')}</b><span>${hDate(zk.date)} · <span class="due ${zk.left<0?'late':''}">${dueTxt(zk.left)}</span></span></div><div class="amt">${zk.amount?fmt(zk.amount)+`<small>${CUR()}</small>`:''}</div></div>`:''}</div></section>`}
 
 /* budgets: S.budgets = { type name: monthly limit }, a plain object so two phones' budgets join key by key */
 const BUD=()=>S.budgets&&typeof S.budgets==='object'&&!Array.isArray(S.budgets)?S.budgets:{};
@@ -2105,6 +2109,43 @@ function parseSms(raw){const t=SMSD(raw).replace(/\s+/g,' ').trim(),lo=t.toLower
   return {text:t.slice(0,600),amount,dir:inn?'in':'out',src,who:who.slice(0,40),date}}
 const SRCN={vodafone:['فودافون كاش','Vodafone Cash'],instapay:['InstaPay','InstaPay'],cib:['CIB','CIB'],fawry:['فوري','Fawry'],orange:['أورانج كاش','Orange Cash'],etisalat:['اتصالات كاش','e& cash'],bank:['البنك','Bank']};
 const srcWallet=src=>{if(!src)return null;const keys={vodafone:/(فودافون|vodafone|كاش|cash)/i,instapay:/(insta|انستا|إنستا|بنك|bank)/i,cib:/(cib|التجاري|بنك|bank)/i,orange:/(اورانج|أورانج|orange)/i,etisalat:/(اتصالات|etisalat)/i,fawry:/(فوري|fawry)/i,bank:/(بنك|bank)/i}[src];return keys?S.wallets.find(w=>keys.test(w.name)):null};
+/* v48 zakat: S.zakat={gold,goldDate,other,hawl,paidTo,off:[row keys left out]} — reads the wallets, the cash in hand and the debts already in the app */
+const ZK=()=>S.zakat&&typeof S.zakat==='object'&&!Array.isArray(S.zakat)?S.zakat:{};
+const NISAB_G=85;
+function hParts(d){try{const f=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric',year:'numeric'}).formatToParts(new Date(d+'T12:00:00'));const g=t=>parseInt((f.find(x=>x.type===t)||{}).value,10);const o={d:g('day'),m:g('month'),y:g('year')};return o.d&&o.m?o:null}catch(e){return null}}
+/* the same hijri day one hijri year later (a lunar year is about 354 days) */
+function hYear(d){const a=hParts(d);if(!a)return addDays(d,354);for(const back of [0,1])for(let k=350;k<=358;k++){const x=addDays(d,k),b=hParts(x);if(b&&b.m===a.m&&b.d===a.d-back)return x}return addDays(d,354)}
+function hDate(d){try{return new Intl.DateTimeFormat(LANG==='en'?'en-u-ca-islamic-umalqura':'ar-EG-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(new Date(d+'T12:00:00'))}catch(e){return ''}}
+function zNext(hawl=ZK().hawl){if(!hawl)return null;let d=hYear(hawl);const paid=ZK().paidTo||'';let n=0;while(d<=paid&&n++<60)d=hYear(d);return d}
+function zRows(){const op=openP(),c=op?calc(op):null,rows=[];
+  S.wallets.forEach(w=>rows.push({k:'w:'+w.id,n:w.name,v:wBal(w)}));
+  if(c)rows.push({k:'cash',n:L('المال الذي معك من مصروف هذا الشهر','Cash left from this month'),v:Math.max(0,c.cash)});
+  if(c&&c.usdLeft>0)rows.push({k:'fx',n:L(`راتب لم يُحوَّل بعد (${fmt(c.usdLeft)} ${fxSym(c.fx)})`,`Salary not changed yet (${fmt(c.usdLeft)} ${fxSym(c.fx)})`),v:c.usdLeft*RATEOF(c.fx)});
+  const lent=S.debts.filter(d=>d.dir==='ليا').reduce((a,d)=>a+debtInfo(d).left,0);if(lent)rows.push({k:'lent',n:L('مال لك عند الآخرين','Money others owe you'),v:lent});
+  const owe=S.debts.filter(d=>d.dir==='عليا').reduce((a,d)=>a+debtInfo(d).left,0);if(owe)rows.push({k:'owe',n:L('ديون عليك (تُطرح)','Debts you owe (taken off)'),v:-owe});
+  return rows}
+function zCalc(){const z=ZK(),off=z.off||[];const total=zRows().filter(r=>!off.includes(r.k)).reduce((a,r)=>a+r.v,0)+(+z.other||0);const nisab=(+z.gold||0)*NISAB_G;return {total,nisab,due:!!nisab&&total>=nisab,zakat:Math.max(0,total)*.025}}
+function zakatSheet(){const z=ZK(),off=z.off||[],rows=zRows();
+  return `<h3>🕌 ${L('حاسبة الزكاة','Zakat calculator')}</h3>
+  <p class="note" style="margin:0">${L('تحسب زكاة المال من الأرصدة المسجّلة في التطبيق. النصاب 85 جرامًا من الذهب عيار 21 كما تحدده دار الإفتاء المصرية، والزكاة 2.5% إذا بلغ مالك النصاب ومرّ عليه عام هجري.','Works out zakat from the balances in the app. The threshold (nisab) is 85 grams of 21-karat gold, as set by Egypt\'s Dar al-Ifta; zakat is 2.5% once your money reaches it and a hijri year passes.')}</p>
+  <div class="field"><label for="zGold">${L(`سعر جرام الذهب عيار 21 اليوم (${CUR()})`,`Today's price of a gram of 21-karat gold (${CUR()})`)}</label><input id="zGold" class="num" inputmode="decimal" placeholder="0" value="${z.gold||''}"><small class="hint">${z.goldDate?L('آخر سعر كتبته يوم ','Last price you entered on ')+dshort(z.goldDate)+' · ':''}${L('اكتب سعر البيع اليوم من محل الذهب أو موقع أسعار الذهب.','Enter today\'s selling price from a gold shop or gold price site.')}</small></div>
+  <div class="card list">${rows.length?rows.map(r=>`<label class="item"><input type="checkbox" class="chk zon" data-zk="${esc(r.k)}" ${off.includes(r.k)?'':'checked'}><div class="txt"><b>${esc(r.n)}</b></div><div class="amt">${r.v<0?'−':''}${fmt(Math.abs(r.v))}<small>${CUR()}</small></div></label>`).join(''):`<div class="empty">${L('لا توجد أرصدة مسجّلة بعد','No balances recorded yet')}</div>`}</div>
+  <div class="field"><label for="zOther">${L(`مدخرات أخرى غير مسجّلة في التطبيق (${CUR()}، اختياري)`,`Other savings not in the app (${CUR()}, optional)`)}</label><input id="zOther" class="num" inputmode="decimal" placeholder="0" value="${z.other||''}"><small class="hint">${L('مثل ذهب للادخار أو عملة في البيت.','Such as gold kept as savings or cash at home.')}</small></div>
+  <div class="field"><label for="zHawl">${L('متى بلغ مالك النصاب أول مرة؟ (بداية الحول)','When did your money first reach the nisab? (start of the zakat year)')}</label><input id="zHawl" type="date" max="${TODAY}" value="${z.hawl||''}"><small class="hint">${L('يُسأل مرة واحدة، ومنه يُحسب موعد زكاتك كل عام هجري. إن لم تتذكر بالضبط، اختر أقرب تاريخ تعرفه.','Asked once; your zakat date is worked out from it every hijri year. If you are not sure, pick the closest date you know.')}</small></div>
+  <div class="card bd" id="zRes"></div>
+  <div class="btnrow"><button class="btn" data-act="saveZakat" style="flex:2">${L('حفظ','Save')}</button>${z.hawl?`<button class="btn ghost" data-act="zakatPaid">${L('دفعت زكاة هذا العام','I paid this year\'s zakat')}</button>`:''}</div>`}
+function updZ(){const box=$('#zRes');if(!box)return;const off=[...document.querySelectorAll('.zon')].filter(x=>!x.checked).map(x=>x.dataset.zk);
+  const z={...ZK(),gold:numv('#zGold'),other:numv('#zOther'),off,hawl:($('#zHawl')||{}).value||''};
+  const total=zRows().filter(r=>!off.includes(r.k)).reduce((a,r)=>a+r.v,0)+(+z.other||0),nisab=z.gold*NISAB_G,zk=Math.max(0,total)*.025;
+  const nx=z.hawl?(()=>{let d=hYear(z.hawl);const paid=z.paidTo||'';let n=0;while(d<=paid&&n++<60)d=hYear(d);return d})():null;
+  const r=(a,b,cl)=>`<div class="r"><span>${a}</span><b class="num ${cl||''}">${b}</b></div>`;
+  box.innerHTML=r(L('مالك الذي تجب فيه الزكاة','Money counted for zakat'),`${fmt(total)} ${CUR()}`)
+   +(nisab?r(L(`النصاب (${NISAB_G} جرامًا × ${fmt(z.gold)})`,`Nisab (${NISAB_G} g × ${fmt(z.gold)})`),`${fmt(nisab)} ${CUR()}`)
+     +(total>=nisab?r(L('الزكاة (2.5%)','Zakat (2.5%)'),`${fmt(zk)} ${CUR()}`,'plus'):`<p class="note" style="margin:0">${L(`مالك أقل من النصاب بـ ${fmt(nisab-total)} ${CUR()}، فلا زكاة عليه الآن.`,`You are ${fmt(nisab-total)} ${CUR()} below the nisab, so no zakat is due now.`)}</p>`)
+     :`<p class="note" style="margin:0">${L('اكتب سعر جرام الذهب لنعرف هل بلغ مالك النصاب.','Enter the gold price to see whether you reached the nisab.')}</p>`)
+   +(nx?r(L('موعد الزكاة القادم','Next zakat date'),`${hDate(nx)}<small> · ${dshort(nx)} ${nx.slice(0,4)}</small>`):'')}
+/* a line on the home screen in the 7 days before the zakat date, and after it until it is marked paid */
+function zDueItem(){const z=ZK(),nx=zNext();if(!nx)return null;const left=ddiff(TODAY,nx);if(left>7)return null;const c=zCalc();return {date:nx,left,amount:c.due?c.zakat:0}}
 let SMS=null;
 function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف من رسالة البنك أو المحفظة','An expense from a bank or wallet message')}</h3>
     <p class="note" style="margin:0">${L('انسخ رسالة البنك أو فودافون كاش أو InstaPay والصقها هنا، أو شاركها من تطبيق الرسائل إلى «مصروفات البيت». تُقرأ الرسالة على هاتفك فقط ولا تُحفظ.','Copy the message from your bank, Vodafone Cash or InstaPay and paste it here, or share it from your messages app to Home Expenses. It is read on your phone only and not kept.')}</p>
@@ -2423,6 +2464,10 @@ document.addEventListener('click',e=>{
     S.yearly=S.yearly.filter(x=>x.id!==id);S.periods.forEach(q=>{if(!q.end)q.fixed=q.fixed.filter(f=>!(f.yid===id&&!f.paid))});save();closeSheet();render();toast(L('تم الحذف','Deleted'));return}
   if(a==='smsPaste'){navigator.clipboard.readText().then(x=>{$('#smsIn').value=x||''}).catch(()=>toast(L('الصق الرسالة بالضغط المطوّل في المربع','Long-press the box to paste the message')));return}
   if(a==='smsRead'){const x=($('#smsIn')||{}).value||'';if(!x.trim()){toast(L('الصق نص الرسالة أولًا','Paste the message first'));return}SMS=parseSms(x);openSheet('sms',{keep:1});return}
+  if(a==='saveZakat'){const old=ZK(),gold=numv('#zGold'),hawl=$('#zHawl').value||'';if(hawl&&hawl>TODAY){toast(L('اختر تاريخًا مضى','Pick a past date'));return}
+    S.zakat={...old,gold,other:numv('#zOther'),hawl,off:[...document.querySelectorAll('.zon')].filter(x=>!x.checked).map(x=>x.dataset.zk)};if(gold&&gold!==old.gold)S.zakat.goldDate=TODAY;if(hawl!==old.hawl)delete S.zakat.paidTo;
+    save();closeSheet();render();const nx=zNext(),c=zCalc();toast(nx?L(`تم الحفظ · موعد زكاتك ${hDate(nx)}`,`Saved · your zakat date is ${hDate(nx)}`)+(c.due?L(` · المستحق الآن ${fmt(c.zakat)} ${CUR()}`,` · ${fmt(c.zakat)} ${CUR()} due now`):''):L('تم الحفظ','Saved'));return}
+  if(a==='zakatPaid'){const nx=zNext();if(!nx)return;S.zakat={...ZK(),paidTo:nx};save();closeSheet();render();toast(L(`سُجّل أنك دفعت زكاة هذا العام · الموعد القادم ${hDate(zNext())}. سجّل المبلغ كمصروف من المكان الذي دفعت منه إن أردت.`,`Marked as paid · next date ${hDate(zNext())}. Record the amount as an expense from where you paid it, if you like.`));return}
   if(a==='smsSave'){const k=($('#smF')||{dataset:{}}).dataset.k,amount=numv('#smAmt'),date=$('#smDate').value||TODAY,note=$('#smNote').value.trim();
     if(!k){toast(L('اختر أين تضيفه','Choose where it goes'));return}if(!amount){toast(L('اكتب المبلغ','Enter the amount'));return}
     const pk=id=>(($('#'+id+' .chip.on')||{}).dataset||{}).pick, p=P(), target=periodFor(date);
@@ -2546,6 +2591,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.classList.contains('zon')){updZ();return}
   if(t.dataset.ppaid){const x=S.plans.find(y=>y.id===t.dataset.ppaid);if(x){const k=P().key;x.paid=x.paid||{};if(t.checked)x.paid[k]=1;else delete x.paid[k];save();render();const i=plan(x,k);toast(i.left?L(`انتقل إلى «مدفوع» · المتبقي ${i.left}`,`Moved to "Paid" · ${i.left} left`):L('انتهى','Done'))}}
   if(t.dataset.paid){const f=P().fixed.find(x=>x.id===t.dataset.paid);if(!f)return;
     if(t.checked){t.checked=false;openSheet('payFixed',f)}
@@ -2569,6 +2615,7 @@ document.addEventListener('input',e=>{const id=e.target.id;
   if(id==='salAmt'||id==='salRate')updSal();
   if(id==='wmAmt')updWm();
   if(id==='fAmt')updWk();
+  if(id==='zGold'||id==='zOther'||id==='zHawl')updZ();
   if(id==='nSave')updNSave();
   if(id==='nConv'||id==='nAmt'||id==='nRate')updNConv();
   if(id==='pfName'&&!PHOTO){$('#pfAv').innerHTML=esc(initial(e.target.value))||'—'}
