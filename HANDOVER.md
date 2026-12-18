@@ -543,3 +543,7 @@
 - Wallets page: `wallets()` returns `walletsBeit()` cards in every look except Mizan, which uses `walletsMizan()` (old four figures + one list: المال الذي معك, unconverted dollars ≈ EGP opening `conv`, every wallet via `wSorted`, transfer button; total includes unconverted dollars).
 - Mizan/other looks home wallets pill lists every wallet with a colour dot (`wBg`) and USD ≈ EGP.
 - Tests: /home/claude/t (tvoice.mjs added). tzb.mjs takes env SKIN=<look>.
+
+## v50.1 (live Dec 18 2026, sw CACHE masrofat-v72)
+- Owner asked: Mizan wallets page uses the wallet cards like every other look. `wallets()` returns `walletsBeit()` for all looks; `walletsMizan()` stays in the file, unused.
+- Rollback: `backup-v50` = v50 as it was live (7380926). Only on the owner's word: `git push -f origin backup-v50:main`.
