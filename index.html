@@ -746,7 +746,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-18 · 50';
+const VER='2026-12-18 · 51';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -2205,8 +2205,8 @@ function reportsBeit(){
     ${budRows(p).length?budHtml(budRows(p)):`<div class="bgrp"><p class="sempty">${L('بعد أول شهر كامل نحسب ميزانية كل نوع من متوسط صرفك، ويمكنك تحديدها بنفسك.','After your first full month we work out each type from what you usually spend; you can also set them yourself.')}</p></div>`}
     ${tools}</section>`}
 
-function settings(){
-  if(SKIN()==='beit')return settingsBeit();
+function settings(){return settingsBeit()} // one settings page for every look
+function settingsOld(){
   const pf=S.profile;
   return `<section>
     <h2>${L('الحساب','Account')}</h2>
@@ -3048,10 +3048,10 @@ function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف م�
     <button class="btn full" data-act="smsSave">${L('أضفه','Add it')}</button>
   </div>`}
 /* what's new, once per version */
-const NEW_V='50';
+const NEW_V='51';
 function newSheet(){const it=[['🎙️',L('شاشة الصوت أبسط','A simpler voice screen'),L('الميكروفون واللغة والأمر و«نفّذ» فقط. الإعدادات خلف الترس الصغير فوق.','Just the microphone, the language, the command and "Do it". Settings sit behind the small gear at the top.')],
   ['💳',L('المحافظ في كل الأشكال','Wallets in every look'),L('كروت المحافظ نفسها في كل شكل تختاره.','The same wallet cards in whichever look you pick.')],
-  ['⚖️',L('ميزان','Mizan'),L('صفحة المحافظ بشكلها، وفيها المال الذي معك والدولار وكل محفظة ومبلغها. والإجمالي يشمل الدولار.','The Wallets page keeps its look and lists your cash, the dollars and every wallet. The total includes the dollars.')],
+  ['⚙️',L('الإعدادات في كل الأشكال','Settings in every look'),L('صفحة إعدادات واحدة مرتّبة في مجموعات، فيها بحث وأزرار سريعة، في أي شكل تختاره. وكل إعداداتك كما هي.','One tidy Settings page in groups, with search and quick buttons, in whichever look you pick. All your settings stay as they were.')],
   ['🧾',L('المصروفات الأساسية','Bills'),L('في أول الرئيسية، وفي الإعدادات بالاسم نفسه.','At the top of home, and in Settings under the same name.')]];
   return `<h3>${L('الجديد في «مصروفات البيت»','New in Home Expenses')}</h3><ul class="newlist">${it.map(([e,b,t])=>`<li><span class="e">${e}</span><span><b>${b}</b><small>${t}</small></span></li>`).join('')}</ul><button class="btn full" data-act="close">${L('تمام','Got it')}</button>`}
 
