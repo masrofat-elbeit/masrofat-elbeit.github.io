@@ -1,6 +1,6 @@
 // Offline support. The app opens straight from the phone's copy, with or without internet,
 // and quietly fetches the newest version in the background for the next time it opens.
-const CACHE='masrofat-v58';
+const CACHE='masrofat-v59';
 const FONTS='masrofat-fonts'; // Google Fonts, kept across versions so the app looks the same offline
 const REM='masrofat-remind'; // reminder names and dates, written by the app on this phone (never sent anywhere)
 const FILES=['./','./index.html','./manifest.webmanifest','./icon2-192.png','./icon2-512.png','./icon3-180.png','./qr.png','./icon3-maskable-512.png','./logo.png','./privacy.html'];
@@ -36,7 +36,7 @@ async function remind(){
     sent.add(key)}
   // evening reminder to record the day, only if nothing was recorded today (the app keeps the date of the last expense here)
   if(j.daily&&now.getHours()>=20&&j.daily.last!==t&&!sent.has('daily|'+t)){
-    await self.registration.showNotification(ar?'سجّلت مصروفات اليوم؟':'Recorded today\'s spending?',{body:ar?'لم تسجّل شيئًا اليوم. المسه لتضيف ما صرفته.':'Nothing recorded today. Tap to add what you spent.',icon:'icon2-192.png',tag:'daily|'+t,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',data:{url:'./index.html'}});
+    await self.registration.showNotification(ar?'سجّلت مصروفات اليوم؟':'Recorded today\'s spending?',{body:ar?'لم تسجّل شيئًا اليوم. اضغط هنا لتضيف ما صرفته.':'Nothing recorded today. Tap to add what you spent.',icon:'icon2-192.png',tag:'daily|'+t,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',data:{url:'./index.html'}});
     sent.add('daily|'+t)}
   j.sent=[...sent].slice(-200);await c.put(url,new Response(JSON.stringify(j),{headers:{'Content-Type':'application/json'}}))}
 self.addEventListener('periodicsync',e=>{if(e.tag==='masrofat-due')e.waitUntil(remind())});
