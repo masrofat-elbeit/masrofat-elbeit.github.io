@@ -710,6 +710,9 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 [data-theme="dark"] .wc{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wc{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}}
 .wmini{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding:2px 16px 6px;scrollbar-width:none}.wmini::-webkit-scrollbar{display:none}
 .wmini{scroll-padding-inline:16px}.wmini .wc{flex:0 0 calc((100% - 20px)/2.25);scroll-snap-align:start;min-height:84px}.wmini .wc b{font-size:18px}
+.bhd{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:8px;width:100%;padding:14px 2px 8px;cursor:pointer}
+.bhd b{font-size:16px;font-weight:600;color:var(--ink)}.bhd em{font-style:normal;font-size:12.5px;color:var(--muted);margin-inline-start:auto}.bhd i{font-style:normal;color:var(--muted);font-size:18px;line-height:1}
+.bhd:focus-visible{outline:2px solid var(--accent);border-radius:8px}
 </style>
 </head>
 <body>
@@ -1563,11 +1566,14 @@ function beitTop(c,closed){const p=c.p,today=p.daily.filter(d=>d.date===TODAY).r
     <div class="hst">${closed?`<div class="tap" data-act="goMoney"><small>${L('الدخل','Income')}</small><b>${fmt(c.budget)}</b></div><div class="tap" data-go="daily"><small>${L('المصروفات','Spent')}</small><b>${fmt(c.spent)}</b></div>`
       :`<div class="tap" data-open="breakdown"><small>${L('المتاح معك الآن','Cash you have now')}</small><b>${fmt(c.cash)}</b></div><div class="tap" data-go="fixed"><small>${L('مستحقات لم تُدفع','Bills not paid yet')}</small><b>${fmt(unpaid)}</b></div>`}</div>
   </div>`}
-function beitAlert(p){if(!p||p.end)return '';const l=dueList(p),ro=isRO();
+function beitAlert(p){if(!p||p.end)return '';const l=dueList(p),ro=isRO(),n=p.fixed.length;if(!n&&!l.length)return '';
+  const pd=p.fixed.filter(f=>f.paid).length,lf=p.fixed.filter(f=>!f.paid).reduce((a,f)=>a+f.amount,0);
+  const hd=`<button class="bhd" type="button" data-go="fixed"><b>${L('المصروفات الأساسية','Bills')}</b><em>${n?(pd===n?L('كلها مدفوعة ✓','All paid ✓'):L(`دفعت ${pd} من ${n}`,`${pd} of ${n} paid`)+(lf?` · ${L('باقي','left')} <span class="num">${fmt(lf)}</span> ${CUR()}`:'')):''}</em><i>›</i></button>`;
+  return hd+beitAlert0(p,l,ro)}
+function beitAlert0(p,l,ro){
   if(l.length){const x=l[0],more=l.length-1;
     return `<div class="bal ${x.left<0?'late':''}"><span class="bi">${IC_BILL}</span><div class="w"><b>${esc(x.name)} · <span class="num">${fmt(x.amount)}</span> ${CUR()}</b><small>${dayName(x.date)} ${dshort(x.date)} · ${dueTxt(x.left)}</small>${more?`<button class="more" data-go="fixed">${L(`و${more===1?'مستحق آخر':` ${more} مستحقات أخرى`} قبل الراتب`,`and ${more} more before salary`)}</button>`:''}</div>${ro?'':`<button class="pay" data-act="${x.k==='p'?'payPlan':'payDue'}" data-id="${x.id}">${L('سجّل الدفع','Mark paid')}</button>`}</div>`}
-  const u=p.fixed.filter(f=>!f.paid);if(!u.length)return '';
-  return `<div class="bal"><span class="bi">${IC_BILL}</span><div class="w"><b>${L(`${u.length===1?'مصروف أساسي واحد':u.length===2?'مصروفان أساسيان':u.length+' مصروفات أساسية'} لم يُدفع`,`${u.length} bill${u.length===1?'':'s'} not paid yet`)}</b><small><span class="num">${fmt(u.reduce((a,f)=>a+f.amount,0))}</span> ${CUR()}</small></div><button class="pay" data-go="fixed">${L('سداد','Pay')}</button></div>`}
+  return ''}
 function beitQuick(p){if(!p||p.end||isRO())return '';const seen={},last={};
   S.periods.slice(-2).forEach(q=>q.daily.forEach(d=>{seen[d.cat]=(seen[d.cat]||0)+1;if(!last[d.cat]||d.date>=last[d.cat].date)last[d.cat]=d}));
   const top=S.cats.filter(c=>seen[c]).sort((a,b)=>seen[b]-seen[a]).slice(0,4);S.cats.forEach(c=>{if(top.length<4&&!top.includes(c))top.push(c)});
@@ -1760,7 +1766,7 @@ function home(){
   if(bt) return `<section>
     ${DRIVE.on&&!STORE&&!SYNC.user?storeChoice(false):''}${driveBar()}
     ${lockBanner(c)}
-    ${topFor(c,closed)}${beitSal(c,p)}
+    ${topFor(c,closed)}
     ${!closed&&c.left<=3?`<div class="lock" style="background:var(--accent-soft)"><span>${L('اقترب موعد الدخل الجديد','Next income is close')}</span><button class="chip" data-open="newPeriod">${L('ابدأ شهرًا جديدًا','Start a new month')}</button></div>`:''}
     ${beitAlert(p)}${driveNudge()}
   </section>
@@ -2131,7 +2137,7 @@ function walletsBeit(){
   const card=(attr,ic,bg,name,val,sub,extra)=>wCardHtml(attr,ic,bg,name,amt(val),sub,extra);
   const grp=(t,cards)=>cards.length?`<div class="wgh">${t}</div><div class="wgrid">${cards.join('')}</div>`:'';
   const top=[card('data-go="money"','coins',WC.cash,L('المال الذي معك','Your cash'),`${fmt(cash)}<small>${CUR()}</small>`,op?L('من فلوس الشهر','This month\'s money'):L('ابدأ شهرك أولًا','Start your month first'))];
-  if(usd>0)top.push(card('data-act="goMoney"','dollar',WC.usd,L('راتب لم يُحوَّل','Salary not converted'),fxAmt(usd,c.fx),RATEOF(c.fx)>0?`≈ ${fmt(usdE)} ${CUR()}`:''));
+  if(usd>0)top.push(card(isRO()?'data-act="goMoney"':'data-open="conv"','dollar',WC.usd,L('راتب لم يُحوَّل','Salary not converted'),fxAmt(usd,c.fx),RATEOF(c.fx)>0?`≈ ${fmt(usdE)} ${CUR()}`:''));
   const kind=wKind;
   const wc=w=>{const g=w.goal&&+w.goal.target>0,b=wBal(w);
     return card(`data-wallet="${w.id}"`,g?'target':w.cur?'dollar':kind(w)==='bank'?'bank':'wallet',wBg(w),esc(w.name),
