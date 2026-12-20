@@ -617,10 +617,18 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 @media (prefers-reduced-motion:reduce){.vmic.live{animation:none;outline:4px solid var(--accent-soft)}}
 /* look picker */
 .skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.looks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.lk{position:relative;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:6px;display:flex;flex-direction:column;gap:6px;font:inherit;color:inherit;cursor:pointer}
+.lk img{width:100%;height:auto;aspect-ratio:300/554;object-fit:cover;object-position:top;border-radius:10px;display:block;background:var(--line);max-height:230px}
+.lk b{font-size:14px}
+.lookbar{position:sticky;bottom:-16px;z-index:3;background:var(--card);margin:0 -16px -16px;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 16px -12px rgba(0,0,0,.25)}
+.lk.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.lk.on::after{content:'✓';position:absolute;top:10px;inset-inline-end:10px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:14px}
 .skin{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;align-items:stretch;font:inherit;color:inherit}
 .skin.on{border-color:var(--accent-text)}
 .skin i{display:flex;height:34px;border-radius:9px;overflow:hidden}.skin i u{flex:1}
 .skin b{font-size:13px}
+.venl{display:flex;flex-wrap:wrap;gap:6px}.venl .chip{gap:4px;padding-inline-end:4px}.venl .chip .x{width:24px;height:24px;border:0;background:none;color:var(--muted);font-size:16px;padding:0}
 .tints{display:flex;gap:8px;flex-wrap:wrap}
 .tints button{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);padding:0}
 .tints button.on{box-shadow:0 0 0 2px var(--ink)}
@@ -747,7 +755,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-18 · 52';
+const VER='2026-12-20 · 53';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -973,7 +981,7 @@ const GD_FILE='masrofat-elbeit-data.json';
    GD_API_KEY (Google Picker) is only needed when the partner's app cannot open the shared file directly. null = no Picker. */
 const GD_API_KEY=null;
 const GD_APP_ID=GD_CLIENT_ID?GD_CLIENT_ID.split('-')[0]:'';
-const PERSONAL=['profile','lang','skin','tint','cards','nav','voiceAuto','voiceSave','voiceLang'];
+const PERSONAL=['profile','lang','skin','tint','cards','nav','voiceAuto','voiceSave','voiceLang','vEn'];
 const SHARED=()=>DRIVE.linked()&&(!!DRIVE.st.joined||(DRIVE.st.partners||[]).length>0);
 const myName=()=>((S.profile&&S.profile.name)||(DRIVE.st.email||'').split('@')[0]||'').trim();
 const joinLink=id=>'https://masrofat-elbeit.github.io/?join='+encodeURIComponent(id);
@@ -1220,7 +1228,7 @@ function installSteps(){
   if(k==='android')return L(`<ol class="steps"><li>اضغط ⋮ أعلى الشاشة.</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>`,`<ol class="steps"><li>Tap ⋮ at the top right.</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`);
   return L(`<ol class="steps"><li>على الحاسوب: اضغط أيقونة التثبيت في نهاية شريط العنوان، أو ⋯ ← <b>«التطبيقات»</b> ← <b>«تثبيت»</b>.</li><li>على الهاتف: صوّر رمز QR من «شارك التطبيق».</li></ol>`,`<ol class="steps"><li>On a computer: click the install icon at the end of the address bar, or ⋯ → <b>Apps</b> → <b>Install</b>.</li><li>On a phone: scan the QR code from "Share the app".</li></ol>`);
 }
-function keepMine(next){next.profile=S.profile;if(S.income)next.income=S.income;next.lang=S.lang;next.cur=S.cur||CURC();next.skin=S.skin;next.tint=S.tint;next.cards=S.cards;next.nav=S.nav;next.voiceAuto=S.voiceAuto;next.voiceSave=S.voiceSave;next.voiceLang=S.voiceLang;next.rateAuto=S.rateAuto;if(S.rateAuto&&RATE.buy)next.rate=RATE.buy;return next}
+function keepMine(next){next.profile=S.profile;if(S.income)next.income=S.income;next.lang=S.lang;next.cur=S.cur||CURC();next.skin=S.skin;next.tint=S.tint;next.cards=S.cards;next.nav=S.nav;next.voiceAuto=S.voiceAuto;next.voiceSave=S.voiceSave;next.voiceLang=S.voiceLang;if(S.vEn)next.vEn=S.vEn;next.rateAuto=S.rateAuto;if(S.rateAuto&&RATE.buy)next.rate=RATE.buy;return next}
 
 let curId=(S.periods[S.periods.length-1]||{}).id, tab='home', filter='*', QUICK=false, FSEG='all';
 const UNLOCKED=new Set();
@@ -1423,7 +1431,25 @@ function splitCmd(raw){raw=raw.replace(/(\d)[,٬،](?=\d{3}\b)/g,'$1');
   else{let from=0;nums.forEach((m,i)=>{const end=i<nums.length-1?m.index+m[0].length:raw.length;out.push(raw.slice(from,end));from=end})}
   return out.map(x=>x.replace(/^\s*(?:و|and\b)\s*/i,'').trim()).filter(Boolean);
 }
+/* v53: words the user wants written in English even when they speak Arabic: "صرفت 1250 تجديد كلود" -> note "تجديد Claude".
+   The phone hears one language at a time, so an English name said in Arabic comes back in Arabic letters; this list turns it back. */
+const VEN_DEF=[['كلود','Claude'],['شات جي بي تي','ChatGPT'],['شات جبت','ChatGPT'],['جيميناي','Gemini'],['جيميني','Gemini'],['نتفليكس','Netflix'],['نتفلكس','Netflix'],['يوتيوب','YouTube'],['سبوتيفاي','Spotify'],['جوجل بلاي','Google Play'],['جوجل','Google'],['ايكلاود','iCloud'],['امازون','Amazon'],['انستاباي','InstaPay'],['كانفا','Canva'],['مايكروسوفت','Microsoft'],['اوفيس','Office'],['اوبر','Uber'],['واتش ات','WATCH IT'],['شاهد في اي بي','Shahid VIP']];
+const VENL=()=>Array.isArray(S.vEn)?S.vEn:VEN_DEF.map(([a,e])=>({a,e}));
+function vEnglish(raw){
+  const list=VENL().map(x=>({k:VNORM(x.a).split(/\s+/).filter(Boolean),e:x.e})).filter(x=>x.k.length&&x.e).sort((a,b)=>b.k.length-a.k.length);
+  if(!list.length)return raw;
+  const tok=String(raw).split(/\s+/).filter(Boolean), out=[];
+  for(let i=0;i<tok.length;){let hit=null;
+    for(const x of list){if(i+x.k.length>tok.length)continue;let pre='',ok=true;
+      for(let j=0;j<x.k.length;j++){let w=VNORM(tok[i+j]).replace(/[.,،؟?!]+$/,'');
+        if(j===0&&w!==x.k[0]){const m=w.match(/^(و?(?:بال|لل|ال|ب|ل)?)(.+)$/);if(m&&m[1]&&m[2]===x.k[0]){pre=m[1].startsWith('و')?'و':''}else{ok=false;break}}
+        else if(j>0&&w!==x.k[j]){ok=false;break}}
+      if(ok){hit=x;out.push(...(pre?[pre]:[]),x.e);i+=x.k.length;break}}
+    if(!hit){out.push(tok[i]);i++}}
+  return out.join(' ');
+}
 function parseCmd(raw){
+  raw=vEnglish(raw);
   const all=parseOne(raw);
   if(all.kind==='salary')return [all];
   const segs=splitCmd(raw);
@@ -1503,6 +1529,7 @@ function voiceSheet(){
     <div class="vset" id="vSet" hidden><b>${L('إعدادات الصوت','Voice settings')}</b>
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vSaveNow" class="chk" ${S.voiceSave==='auto'?'checked':''}> ${L('احفظ المصروف مباشرة دون الضغط على «حفظ»','Save the expense right away, without tapping "Save"')}</label>
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vListenOpen" class="chk" ${S.voiceAuto?'checked':''}> ${L('استمع إليّ مباشرة عند فتح التطبيق','Listen to me as soon as the app opens')}</label>
+    <button class="btn ghost full" data-act="venOpen">🔤 ${L('كلمات تُكتب بالإنجليزي','Words written in English')} · <span class="num">${VENL().length}</span></button>
     <p class="note" style="margin:0" ${VL()==='en'?'dir="ltr"':''}>${VL()==='en'?'Examples: "Spent 250 on vegetables" · "Fuel 500 and groceries 300" · "Taxi 120 yesterday" · "Paid 150 for medicine from Cash wallet" · "Got my salary 1400 dollars".':L('أمثلة: «صرفت 250 على خضار» · «بنزين 500 وخضار 300 وعصير 150» · «بنزين 700 امبارح» · «دفعت 150 مواصلات من فودافون كاش» · «استلمت الراتب 1400 دولار».','Examples: "Spent 250 on vegetables" · "Fuel 700 yesterday" · "Got my salary 1400 dollars".')+L(' ويمكنك التحدث بالإنجليزية أيضًا.',' You can also speak Arabic.')}</p></div>`;
 }
 function openVoice(auto){openSheet('voice');if(auto)VOICE.say(VOICE.greet(),()=>VOICE.listen())}
@@ -1680,16 +1707,22 @@ function topFor(c,closed){
     </div>`;
   return `<div class="mz">${top}${extras}</div>`;
 }
+/* v53: the look picker the owner drew: a picture of each shape, the colours, «متقدم» for what shows on Home, then «رجوع» (undo) or «اعتماد» (keep) */
+let LOOK0=null, LOOKADV=false;
 function lookSheet(){
-  const cards=homeCards();
+  if(!LOOK0)LOOK0=JSON.parse(JSON.stringify({skin:S.skin,tint:S.tint,nav:S.nav,cards:S.cards}));
+  const cards=homeCards(), lg=LANG==='en'?'en':'ar';
   return `<h3>${L('الشكل والرئيسية','Look and home')}</h3>
-    <div class="field"><label>${L('الشكل','Shape')}</label><div class="skins">${SKINS.map(([k,n,c])=>`<button class="skin ${SKIN()===k?'on':''}" data-skin="${k}"><i>${c.map(x=>`<u style="background:${x}"></u>`).join('')}</i><b>${n()}</b></button>`).join('')}</div>
-    <p class="note" style="margin:4px 0 0">${L('بياناتك لا تتغير بتغيير الشكل.','Changing the shape never changes your numbers.')}</p></div>
+    <div class="looks">${SKINS.map(([k,n])=>`<button class="lk ${SKIN()===k?'on':''}" data-skin="${k}" aria-pressed="${SKIN()===k}"><img src="looks/${k}-${lg}.webp" alt="" loading="lazy" width="300" height="554"><b>${n()}</b></button>`).join('')}</div>
+    <p class="note" style="margin:0">${L('اضغط على شكل تشوفه على البرنامج، وبعدين «اعتماد». أرقامك لا تتغير بتغيير الشكل.','Tap a shape to see it on the app, then «Apply». Changing the shape never changes your numbers.')}</p>
     <div class="field"><label>${L('اللون','Colour')}</label><div class="tints"><button class="def ${S.tint?'':'on'}" data-tint="" aria-label="${L('لون الشكل الأصلي','Shape colour')}"></button>${TINTS.map(t=>`<button class="${S.tint===t?'on':''}" data-tint="${t}" style="background:${t}" aria-label="${t}"></button>`).join('')}</div></div>
+    <button class="btn ghost full" data-act="lookAdv" aria-expanded="${LOOKADV}">${L('متقدم','Advanced')} ${LOOKADV?'▴':'▾'}</button>
+    <div ${LOOKADV?'':'hidden'}>
     <div class="field"><label>${L('الشريط السفلي','Bottom bar')}</label><div class="seg"><button class="${NAVMODE()==='short'?'on':''}" data-nav="short">${L('مختصر + «المزيد»','Short + "More"')}</button><button class="${NAVMODE()==='full'?'on':''}" data-nav="full">${L('كل الصفحات','All pages')}</button></div></div>
     <div class="field"><label>${L('ما يظهر في الرئيسية وترتيبه','What shows on Home, and in what order')}</label>
     <div>${cards.map((x,i)=>`<div class="cardrow" ${SKIN()==='beit'&&(x.k==='wallets'||x.k==='unpaid')?'hidden':''}><label><input type="checkbox" class="chk" id="hc-${x.k}" data-card="${x.k}" ${(SKIN()==='beit'&&BEIT_OPT.includes(x.k)?x.b:x.on)?'checked':''}><span>${(CARDS.find(c=>c[0]===x.k)||[0,()=>x.k])[1]()}</span></label><button class="x" data-cardmove="${i}" data-dir="-1" aria-label="${L('لأعلى','Up')}" ${i?'':'disabled'}>↑</button><button class="x" data-cardmove="${i}" data-dir="1" aria-label="${L('لأسفل','Down')}" ${i<cards.length-1?'':'disabled'}>↓</button></div>`).join('')}</div></div>
-    <button class="btn full" data-act="lookDone">${L('تم','Done')}</button>`;
+    </div>
+    <div class="btnrow lookbar"><button class="btn ghost" data-act="lookBack">${L('رجوع','Back')}</button><button class="btn" data-act="lookDone" style="flex:2">${L('اعتماد','Apply')}</button></div>`;
 }
 let PRECAT=null;
 const NAVMODE=()=>S.nav==='full'||S.nav==='short'?S.nav:(SKIN()==='classic'?'full':'short');
@@ -2117,6 +2150,11 @@ function setSheet(sec){
     <div class="field"><label>${L('لغة الميكروفون','Microphone language')}</label><div class="seg"><button class="${VL()==='ar'?'on':''}" data-act="vlangSet" data-v="ar">العربية</button><button class="${VL()==='en'?'on':''}" data-act="vlangSet" data-v="en">English</button></div></div>
     <div class="field"><label>${L('بعد الأمر الصوتي','After a voice command')}</label><div class="seg"><button class="${S.voiceSave==='auto'?'':'on'}" data-vsave="confirm">${L('اعرض للتأكيد','Show to confirm')}</button><button class="${S.voiceSave==='auto'?'on':''}" data-vsave="auto">${L('احفظ مباشرة','Save right away')}</button></div></div>
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="voiceAuto" class="chk" ${S.voiceAuto?'checked':''}> ${L('استمع تلقائيًا عند فتح التطبيق','Listen automatically when the app opens')}</label>
+    <div class="field"><label>${L('كلمات تُكتب بالإنجليزي','Words written in English')}</label>
+    <p class="note" style="margin:0">${L('تكلّم عربي عادي، والكلمات دي تتكتب بالإنجليزي في المصروف. مثلًا «صرفت 1250 تجديد كلود» تتسجل «تجديد Claude». وما تكتبه بنفسك بالإنجليزي يُحفظ كما هو.','Talk in Arabic as usual, and these words are written in English in the expense. E.g. «صرفت 1250 تجديد كلود» is saved as «تجديد Claude». What you type in English is kept as it is.')}</p>
+    <div class="venl">${VENL().map((x,i)=>`<span class="chip">${esc(x.a)} ← <b dir="ltr">${esc(x.e)}</b><button class="x" data-act="venDel" data-i="${i}" aria-label="${L('حذف','Remove')}">×</button></span>`).join('')}</div>
+    <div class="grid2"><div class="field"><input id="venA" placeholder="${L('لما أقول: كلود','When I say: كلود')}"></div><div class="field"><input id="venE" dir="ltr" placeholder="${L('اكتبها: Claude','Write: Claude')}"></div></div>
+    <button class="btn ghost full" data-act="venAdd">${L('+ إضافة كلمة','+ Add a word')}</button></div>
     <p class="note" style="margin:0">${L('بدء شهر جديد يحتاج دائمًا إلى تأكيدك. في Chrome يُرسَل الصوت إلى Google لتحويله إلى نص، مثل ميكروفون لوحة المفاتيح.','Starting a new month always needs your confirmation. In Chrome, speech goes to Google to become text, like the keyboard microphone.')}</p>`;
   if(sec==='sync')return `<h3>${L('المزامنة والحفظ','Sync and saving')}</h3>${DRIVE.on?driveCard():''}${!DRIVE.on||SYNC.user||STORE==='account'?syncCard():''}`;
   if(sec==='backup')return `<h3>${L('نسخة احتياطية','Backup')}</h3>
@@ -2584,7 +2622,7 @@ function openSheet(kind,o){
   if(kind==='pin')BIO.can().then(ok=>{const r=$('#bioRow');if(r)r.hidden=!ok});
 }
 let LASTF=null;
-function closeSheet(fromBack){if(!sheetOpen())return;VOICE.stop();$('#overlay').innerHTML='';try{if(LASTF&&document.contains(LASTF))LASTF.focus({preventScroll:true})}catch(e){}LASTF=null;setTimeout(()=>{SYNC.flush();DRIVE.flush()},50);
+function closeSheet(fromBack){if(!sheetOpen())return;LOOK0=null;VOICE.stop();$('#overlay').innerHTML='';try{if(LASTF&&document.contains(LASTF))LASTF.focus({preventScroll:true})}catch(e){}LASTF=null;setTimeout(()=>{SYNC.flush();DRIVE.flush()},50);
   document.documentElement.classList.remove('modal');NAVSHEET=null;saveNav();
   if(!fromBack&&history.state&&history.state.sheet){SKIP_POP=true;try{history.back()}catch(e){SKIP_POP=false}}}
 function arm(t,msg){if(t.dataset.sure)return false;t.dataset.sure='1';const b=t.querySelector('b')||t,o=b.innerHTML;b.textContent=msg;clearTimeout(t._st);t._st=setTimeout(()=>{if(document.contains(t)){delete t.dataset.sure;b.innerHTML=o}},4000);return true}
@@ -3078,8 +3116,10 @@ function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف م�
     <button class="btn full" data-act="smsSave">${L('أضفه','Add it')}</button>
   </div>`}
 /* what's new, once per version */
-const NEW_V='52';
-function newSheet(){const it=[['🕌',L('سعر الذهب تلقائي','Gold price on its own'),L('حاسبة الزكاة تجيب سعر جرام الذهب عيار 21 بنفسها، ويمكنك كتابة سعر محل الذهب بدلًا منه.','The zakat calculator gets the price of a gram of 21-karat gold by itself; you can type a shop\'s price instead.')],
+const NEW_V='53';
+function newSheet(){const it=[['🎨',L('اختيار الشكل بالصور','Pick a look by its picture'),L('في «الشكل» صورة لكل شكل. اضغط عليه تشوفه، وبعدين «اعتماد» أو «رجوع». وتحت «متقدم» تختار اللي يظهر في الرئيسية.','In «Look» each shape has a picture. Tap one to see it, then «Apply» or «Back». Under «Advanced» you choose what shows on Home.')],
+  ['🔤',L('عربي وإنجليزي في نفس الجملة','Arabic and English in one sentence'),L('قل «صرفت 1250 تجديد كلود» وتتسجل «تجديد Claude». الكلمات اللي تتكتب إنجليزي تقدر تزوّدها من إعدادات الصوت.','Say «صرفت 1250 تجديد كلود» and it is saved as «تجديد Claude». Add your own words in the voice settings.')],
+  ['🕌',L('سعر الذهب تلقائي','Gold price on its own'),L('حاسبة الزكاة تجيب سعر جرام الذهب عيار 21 بنفسها، ويمكنك كتابة سعر محل الذهب بدلًا منه.','The zakat calculator gets the price of a gram of 21-karat gold by itself; you can type a shop\'s price instead.')],
   ['🎙️',L('شاشة الصوت أبسط','A simpler voice screen'),L('الميكروفون واللغة والأمر و«نفّذ» فقط. الإعدادات خلف الترس الصغير فوق.','Just the microphone, the language, the command and "Do it". Settings sit behind the small gear at the top.')],
   ['💳',L('المحافظ في كل الأشكال','Wallets in every look'),L('كروت المحافظ نفسها في كل شكل تختاره.','The same wallet cards in whichever look you pick.')],
   ['⚙️',L('الإعدادات في كل الأشكال','Settings in every look'),L('صفحة إعدادات واحدة مرتّبة في مجموعات، فيها بحث وأزرار سريعة، في أي شكل تختاره. وكل إعداداتك كما هي.','One tidy Settings page in groups, with search and quick buttons, in whichever look you pick. All your settings stay as they were.')],
@@ -3271,6 +3311,10 @@ document.addEventListener('click',e=>{
   if(a==='tgRm'){if(RM_LIVE())rmOff(true);else rmEnable(true);return}
   if(a==='tgVAuto'){S.voiceAuto=!S.voiceAuto;save();render();toast(S.voiceAuto?L('سيستمع إليك التطبيق عند فتحه','The app will listen when it opens'):L('لن يستمع التطبيق تلقائيًا','The app will not listen automatically'));return}
   if(a==='vsaveCycle'){S.voiceSave=S.voiceSave==='auto'?'confirm':'auto';save();render();return}
+  if(a==='venAdd'){const x=$('#venA').value.trim(),y=$('#venE').value.trim();if(!x||!y){toast(L('اكتب الكلمة بالعربي وبالإنجليزي','Write the word in Arabic and in English'));return}
+    const l=VENL().filter(v=>VNORM(v.a)!==VNORM(x));l.unshift({a:x,e:y});S.vEn=l;save();openSheet('set',{sec:'voice'});toast(L(`«${x}» ستُكتب ${y}`,`"${x}" will be written ${y}`));return}
+  if(a==='venOpen'){VOICE.stop();openSheet('set',{sec:'voice'});setTimeout(()=>{const e=$('#venA');if(e)e.scrollIntoView({block:'center'})},60);return}
+  if(a==='venDel'){const l=VENL().slice();l.splice(+t.dataset.i,1);S.vEn=l;save();openSheet('set',{sec:'voice'});return}
   if(a==='vlangSet'){S.voiceLang=t.dataset.v;save();render();openSheet('set',{sec:'voice'});return}
   if(a==='setDone'){closeSheet();render();return}
   if(a==='rseg'){RSEG=t.dataset.v;render();return}
@@ -3542,7 +3586,9 @@ document.addEventListener('click',e=>{
     if(navigator.share)navigator.share(d).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(d.text+' '+APP_URL);return}
   if(a==='shareCopy'){const done=()=>toast(L('تم نسخ الرابط','Link copied'));(navigator.clipboard?navigator.clipboard.writeText(APP_URL).then(done):Promise.reject()).catch(()=>{prompt(L('انسخ الرابط:','Copy the link:'),APP_URL)});return}
   if(a==='backup'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='masrofat-elbeit-backup-'+TODAY+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(L('تم تنزيل النسخة الاحتياطية','Backup downloaded'));return}
-  if(a==='lookDone'){closeSheet();return}
+  if(a==='lookDone'){LOOK0=null;closeSheet();toast(L('تم اعتماد الشكل','Look applied'));return}
+  if(a==='lookBack'){const o=LOOK0;LOOK0=null;if(o){['skin','tint','nav','cards'].forEach(k=>{if(o[k]===undefined)delete S[k];else S[k]=o[k]});save();render()}closeSheet();return}
+  if(a==='lookAdv'){LOOKADV=!LOOKADV;openSheet('look');return}
   if(a==='voiceOpen'){openVoice(true);return}
   if(a==='voiceMic'){if(VOICE.on)VOICE.stop();else VOICE.listen();return}
   if(a==='voiceSaveAll'){VOICE.saveAll(VOICE.pending);return}

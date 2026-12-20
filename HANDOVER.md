@@ -1,6 +1,6 @@
 # تسليم «مصروفات البيت» (Handover)
 
-آخر تحديث: 18 ديسمبر 2026 (نسخة 48 على `main`، `CACHE='masrofat-v61'`)
+آخر تحديث: 20 ديسمبر 2026 (نسخة 52 على `main`، `CACHE='masrofat-v74'`؛ نسخة 53 جاهزة على فرع `claude/sleepy-albattani-r6kxxg` ومستنية «انشر»، شوف `## v53` في الآخر)
 
 ## 📋 قايمة تنفيذ جوجل بلاي (المالك قال «احفظلي ده كله لوقت التنفيذ»، 13 ديسمبر 2026)
 لما المالك يقول «يلا نعمل جوجل بلاي»، ابدأ من هنا. التفاصيل في قسم «💰 قرار السعر» تحت.
@@ -557,3 +557,10 @@
 - Zakat calculator fetches the price of a gram of 21-karat gold: gold-api.com live USD/oz × currency-api rate (jsdelivr, mirror currency-api.pages.dev); falls back to the daily xau price in the user's currency, then the last saved price. Cached on the phone in localStorage 'masrofat_gold', refetched after 3 hours. A typed price wins (S.zakat.goldManual, optional field).
 - Nisab stays 85 g of 21-karat (Dar al-Ifta). Test: t/tgold.mjs. sw CACHE masrofat-v74, VER/NEW_V 52.
 - Backup of the previous live version: branch backup-v51 (a0413b3).
+
+## v53 (ready Dec 20 2026 on branch `claude/sleepy-albattani-r6kxxg`, NOT on main until the owner says «انشر»; sw CACHE masrofat-v75, VER/NEW_V 53)
+- Owner asked (Dec 20): (1) know how many people use the app, and a way to send all users a message (feedback now, Google Play testers later); (2) voice: Arabic and English in one sentence, English words kept in English («صرفت 1250 تجديد claude»); (3) look picker with a picture of each look, the colours, an «Advanced» button for what shows on Home, and «Back» / «Apply» (his hand drawing).
+- (3) done: `lookSheet()` shows `looks/<skin>-<ar|en>.webp` (made from made-up numbers with Playwright, 300×554, ~12 KB each, cached in sw FILES), two per row, tick on the chosen one. Tapping applies it live; `LOOK0` keeps what was there when the sheet opened: «رجوع» (`lookBack`) puts it back, «اعتماد» (`lookDone`) keeps it. Closing with × keeps it (as before). «متقدم» (`LOOKADV`) shows the bottom bar choice and the home cards list. Sticky `.lookbar`. To remake the pictures after a look changes: the script that made them seeds localStorage per skin (masrofat_look48=1, masrofat_drive_nudge far future, theme light), screenshots 390×720, then resizes to webp.
+- (2) done: `vEnglish()` runs first in `parseCmd`, turning words said in Arabic into their English spelling from `S.vEn` (personal, in PERSONAL and keepMine; default `VEN_DEF`: كلود→Claude, نتفليكس→Netflix, شات جي بي تي→ChatGPT, اوبر→Uber…). Prefixes ب/ل/ال are dropped, و kept. Settings → الإدخال بالصوت: «كلمات تُكتب بالإنجليزي» list, add, remove; also a button in the voice sheet's gear panel (`venOpen`). The phone hears one language at a time (ar-EG or en-US), so true auto-detect is not possible; English typed or heard in Latin letters is kept as is.
+- Tested at 390: «صرفت 1250 تجديد كلود» → 1250, note «تجديد Claude»; «spent 500 on Claude renewal» → «Claude renewal»; «صرفت 150 اوبر» → Uber, مواصلات; «دفعت 300 اشتراك نتفليكس و 200 خضار» → 2 expenses; a word added in settings works. Look: tap raseed → shows; Back → mizan again; daftar + blue → Apply kept; no errors in mizan, beit, classic.
+- (1) NOT done, waiting on the owner: counting needs an outside counter (GitHub Pages has none). Proposal: anonymous +1 once per phone (and once a day for "active") to a free counter, no numbers or ids sent, privacy.html updated; plus an in-app message read from a file in this repo (shown once per message id). Collecting replies or Gmail addresses for Play testers needs a Google Form from the app's own Gmail (see the Google Play checklist), never the owner's personal email or phone.
