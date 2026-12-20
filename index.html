@@ -755,7 +755,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-20 · 53';
+const VER='2026-12-20 · 54';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -3682,6 +3682,18 @@ if(NAV0){if(NAV0.y)setTimeout(()=>scrollTo(0,NAV0.y),60);
     if(sh.id){if(sh.kind==='daily'||sh.kind==='fixed'||sh.kind==='payFixed')o=p&&p[sh.kind==='daily'?'daily':'fixed'].find(x=>x.id===sh.id);
       else if(sh.kind==='plan')o=S.plans.find(x=>x.id===sh.id);else if(sh.kind==='wallet'||sh.kind==='walletEdit')o=W(sh.id);else if(sh.kind==='extra')o=p&&(p.extra||[]).find(x=>x.id===sh.id);else if(sh.kind==='debt'||sh.kind==='debtPay')o=S.debts.find(x=>x.id===sh.id)}
     if(!sh.id||o){try{openSheet(sh.kind,o||undefined)}catch(e){}}}REOPEN=false}
+/* v54: how many people use the app, for the owner (masrofat-elbeit.github.io/stats.html).
+   Only a +1 on a public counter: once per phone ever (visitors, and users once a month was started), once a day and once a month per phone that uses it.
+   No numbers, names, ids or anything about the person are sent. Only on the real site, so tests and copies never count. */
+setTimeout(()=>{try{if(location.hostname!=='masrofat-elbeit.github.io'||!navigator.onLine)return;
+  const C='https://abacus.jasoncameron.dev/hit/masrofat-elbeit/',g=k=>localStorage.getItem(k);
+  const hit=(key,flag,val)=>fetch(C+key,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{if(r.ok)localStorage.setItem(flag,val)}).catch(()=>{});
+  if(!g('masrofat_cnt_v'))hit('visitors','masrofat_cnt_v','1');
+  if(!S.periods.length)return;
+  if(!g('masrofat_cnt_u'))hit('users','masrofat_cnt_u','1');
+  if(g('masrofat_cnt_d')!==TODAY)hit('d-'+TODAY,'masrofat_cnt_d',TODAY);
+  if(g('masrofat_cnt_m')!==TODAY.slice(0,7))hit('m-'+TODAY.slice(0,7),'masrofat_cnt_m',TODAY.slice(0,7));
+}catch(e){}},5000);
 })();
 </script>
 <script>if('serviceWorker' in navigator && location.protocol.startsWith('http')){

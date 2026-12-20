@@ -1,6 +1,6 @@
 // Offline support. The app opens straight from the phone's copy, with or without internet,
 // and quietly fetches the newest version in the background for the next time it opens.
-const CACHE='masrofat-v75';
+const CACHE='masrofat-v76';
 const FONTS='masrofat-fonts'; // Google Fonts, kept across versions so the app looks the same offline
 const REM='masrofat-remind'; // reminder names and dates, written by the app on this phone (never sent anywhere)
 const FILES=['./','./index.html','./manifest.webmanifest','./icon2-192.png','./icon2-512.png','./icon3-180.png','./qr.png','./icon3-maskable-512.png','./logo.png','./privacy.html','./looks/beit-ar.webp','./looks/beit-en.webp','./looks/classic-ar.webp','./looks/classic-en.webp','./looks/mizan-ar.webp','./looks/mizan-en.webp','./looks/raseed-ar.webp','./looks/raseed-en.webp','./looks/daftar-ar.webp','./looks/daftar-en.webp','./looks/hassala-ar.webp','./looks/hassala-en.webp','./looks/lamsa-ar.webp','./looks/lamsa-en.webp'];

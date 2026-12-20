@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>عدد المستخدمين · مصروفات البيت</title>
+<style>
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#F8F4ED;color:#231C18}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:20px;margin:0 0 4px}
+.muted{color:#695B51;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.box{background:#FFFDF9;border:1px solid #E6DDCF;border-radius:16px;padding:14px}
+.box span{display:block;color:#695B51;font-size:13px}
+.box b{display:block;font-size:30px;margin-top:4px;font-variant-numeric:tabular-nums}
+.box.big{grid-column:1/-1;background:#0F5C4D;color:#fff;border:0}.box.big span{color:#CFE5DC}
+table{width:100%;border-collapse:collapse;background:#FFFDF9;border:1px solid #E6DDCF;border-radius:16px;overflow:hidden}
+td{padding:10px 14px;border-bottom:1px solid #E6DDCF;font-size:15px}td:last-child{text-align:left;font-weight:700;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+button{margin-top:14px;width:100%;min-height:46px;border:0;border-radius:14px;background:#2B2420;color:#fff;font:inherit;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>عدد مستخدمي «مصروفات البيت»</h1>
+<div class="muted" id="at">جاري التحميل…</div>
+<div class="grid">
+  <div class="box big"><span>بيستخدموه (بدأوا شهر)</span><b id="users">…</b></div>
+  <div class="box"><span>النهارده</span><b id="today">…</b></div>
+  <div class="box"><span>امبارح</span><b id="yday">…</b></div>
+  <div class="box"><span>الشهر ده</span><b id="month">…</b></div>
+  <div class="box"><span>الشهر اللي فات</span><b id="lmonth">…</b></div>
+  <div class="box" style="grid-column:1/-1"><span>فتحوا البرنامج ولو مرة</span><b id="visitors">…</b></div>
+</div>
+<h2 style="font-size:16px;margin:18px 0 8px">آخر 7 أيام</h2>
+<table id="days"></table>
+<button onclick="load()">تحديث</button>
+<p class="muted" style="margin-top:14px">كل موبايل بيتحسب مرة واحدة في كل خانة. مفيش أي أرقام أو أسامي بتوصل، العدد بس. اللي مسح البرنامج ونزّله تاني بيتحسب تاني.</p>
+</main>
+<script>
+const C='https://abacus.jasoncameron.dev/get/masrofat-elbeit/';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const get=k=>fetch(C+k,{cache:'no-store'}).then(r=>r.ok?r.json():{value:0}).then(j=>+j.value||0).catch(()=>null);
+const show=(id,v)=>{document.getElementById(id).textContent=v==null?'—':v.toLocaleString('en-US')};
+const AR=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+async function load(){
+  const now=new Date(),days=[...Array(7)].map((_,i)=>{const d=new Date(now);d.setDate(d.getDate()-i);return d});
+  const lm=new Date(now.getFullYear(),now.getMonth()-1,1);
+  const [u,v,m,l,...ds]=await Promise.all([get('users'),get('visitors'),get('m-'+ymd(now).slice(0,7)),get('m-'+ymd(lm).slice(0,7)),...days.map(d=>get('d-'+ymd(d)))]);
+  show('users',u);show('visitors',v);show('month',m);show('lmonth',l);show('today',ds[0]);show('yday',ds[1]);
+  document.getElementById('days').innerHTML=days.map((d,i)=>`<tr><td>${AR[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}</td><td>${ds[i]==null?'—':ds[i]}</td></tr>`).join('');
+  document.getElementById('at').textContent=(u==null?'تعذّر الوصول للعدّاد، جرّب «تحديث». ':'')+'آخر تحديث: '+now.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
+}
+load();
+</script>
+</body>
+</html>

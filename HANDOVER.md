@@ -1,6 +1,6 @@
 # تسليم «مصروفات البيت» (Handover)
 
-آخر تحديث: 20 ديسمبر 2026 (نسخة 53 على `main`، `CACHE='masrofat-v75'`، شوف `## v53` في الآخر)
+آخر تحديث: 20 ديسمبر 2026 (نسخة 54 على `main`، `CACHE='masrofat-v76'`، شوف `## v54` في الآخر)
 
 ## 📋 قايمة تنفيذ جوجل بلاي (المالك قال «احفظلي ده كله لوقت التنفيذ»، 13 ديسمبر 2026)
 لما المالك يقول «يلا نعمل جوجل بلاي»، ابدأ من هنا. التفاصيل في قسم «💰 قرار السعر» تحت.
@@ -565,3 +565,11 @@
 - (2) done: `vEnglish()` runs first in `parseCmd`, turning words said in Arabic into their English spelling from `S.vEn` (personal, in PERSONAL and keepMine; default `VEN_DEF`: كلود→Claude, نتفليكس→Netflix, شات جي بي تي→ChatGPT, اوبر→Uber…). Prefixes ب/ل/ال are dropped, و kept. Settings → الإدخال بالصوت: «كلمات تُكتب بالإنجليزي» list, add, remove; also a button in the voice sheet's gear panel (`venOpen`). The phone hears one language at a time (ar-EG or en-US), so true auto-detect is not possible; English typed or heard in Latin letters is kept as is.
 - Tested at 390: «صرفت 1250 تجديد كلود» → 1250, note «تجديد Claude»; «spent 500 on Claude renewal» → «Claude renewal»; «صرفت 150 اوبر» → Uber, مواصلات; «دفعت 300 اشتراك نتفليكس و 200 خضار» → 2 expenses; a word added in settings works. Look: tap raseed → shows; Back → mizan again; daftar + blue → Apply kept; no errors in mizan, beit, classic.
 - (1) NOT done, waiting on the owner: counting needs an outside counter (GitHub Pages has none). Proposal: anonymous +1 once per phone (and once a day for "active") to a free counter, no numbers or ids sent, privacy.html updated; plus an in-app message read from a file in this repo (shown once per message id). Collecting replies or Gmail addresses for Play testers needs a Google Form from the app's own Gmail (see the Google Play checklist), never the owner's personal email or phone.
+
+## v54 (published Dec 20 2026 after the owner said «اعمل العدّاد» and «عايز أي حد يشغله أعرف»; sw CACHE masrofat-v76, VER 54, NEW_V stays 53)
+- Backup of the previous live version: branch backup-v53. Roll back only on the owner's word: `git push -f origin backup-v53:main`.
+- Anonymous user count. At the end of the main IIFE, 5 s after opening, only when `location.hostname==='masrofat-elbeit.github.io'`: GET `https://abacus.jasoncameron.dev/hit/masrofat-elbeit/<key>` (no credentials, no referrer). Keys: `visitors` once per phone ever (flag `masrofat_cnt_v`); and only when the phone has a month (`S.periods.length`): `users` once (`masrofat_cnt_u`), `d-YYYY-MM-DD` once a day (`masrofat_cnt_d`), `m-YYYY-MM` once a month (`masrofat_cnt_m`). A flag is set only after the hit succeeds. Nothing about the person or their numbers is sent.
+- The owner reads it at https://masrofat-elbeit.github.io/stats.html (noindex; reads `/get/` keys, a missing key = 0). Shows users, visitors, today, yesterday, this month, last month, last 7 days.
+- Abacus checked for real Dec 20: `/hit/` creates the key and returns {"value":n}, `/get/` of a missing key is 404 {"error":"Key not found"}, CORS `*`. Test namespace used: `masrofat-elbeit-test` (never test on `masrofat-elbeit`). The environment allows abacus.jasoncameron.dev.
+- privacy.html (ar + en) says what the counter sends.
+- Not done yet: the in-app message to all users (needs the app's own Google Form for replies; drafts were given to the owner on Dec 20).
