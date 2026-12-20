@@ -573,3 +573,8 @@
 - Abacus checked for real Dec 20: `/hit/` creates the key and returns {"value":n}, `/get/` of a missing key is 404 {"error":"Key not found"}, CORS `*`. Test namespace used: `masrofat-elbeit-test` (never test on `masrofat-elbeit`). The environment allows abacus.jasoncameron.dev.
 - privacy.html (ar + en) says what the counter sends.
 - Not done yet: the in-app message to all users (needs the app's own Google Form for replies; drafts were given to the owner on Dec 20).
+
+## v55 (ready Dec 20 2026 on branch `claude/sleepy-albattani-r6kxxg`, NOT on main until the owner says «انشر»; sw CACHE masrofat-v77, VER 55)
+- Owner: «لما أضغط على نوع يظهرلي الشكل بطول الصفحة كأني هستخدمه، مش صور». The pictures (`looks/`) are gone, and so are their sw FILES entries.
+- Look sheet: a list (`.lkr`, colour swatch + name + «جرّبه»), data-act `lookTry`. Tapping closes the sheet and turns the whole app into that look (S.skin set, not saved) with a floating bar `#lookpv` (`pvBar()`, state `LOOKPV={snap,k}`): arrows `lookPv` go to the previous/next look, «اختار الشكل ده» (`lookPvOk`) saves, «رجوع» (`lookPvBack`) puts back the snapshot and reopens the sheet. The app can be used while previewing (tabs etc.). Colours, «متقدم», «اعتماد»/«رجوع» in the sheet are as in v53.
+- Tested at 390: try Mizan → whole app Mizan, nothing saved; next → Raseed; changing tab keeps the bar; Back → Beit again and the sheet; try Hassala + choose → saved, still Hassala after reload. No errors.

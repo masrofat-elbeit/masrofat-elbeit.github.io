@@ -620,6 +620,17 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 .looks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .lk{position:relative;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:6px;display:flex;flex-direction:column;gap:6px;font:inherit;color:inherit;cursor:pointer}
 .lk img{width:100%;height:auto;aspect-ratio:300/554;object-fit:cover;object-position:top;border-radius:10px;display:block;background:var(--line);max-height:230px}
+.lkl{display:flex;flex-direction:column;gap:8px}
+.lkr{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;font:inherit;color:inherit;text-align:start;min-height:56px}
+.lkr i{display:flex;width:54px;height:34px;border-radius:9px;overflow:hidden;flex:none}.lkr i u{flex:1}
+.lkr b{flex:1;font-size:15px}.lkr span{font-size:13px;color:var(--muted)}
+.lkr.on{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent)}.lkr.on span{color:var(--accent-text);font-weight:600}
+#lookpv{position:fixed;inset-inline:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 12px 32px -8px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:8px;max-width:520px;margin:0 auto}
+#lookpv .pvrow{display:flex;align-items:center;gap:8px}
+#lookpv .pvn{flex:1;text-align:center;display:flex;flex-direction:column}#lookpv .pvn small{font-size:12px;color:var(--muted)}#lookpv .pvn b{font-size:16px}
+#lookpv .pvar{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:24px;line-height:1;padding:0}
+#lookpv .pvbtns{display:flex;gap:8px}#lookpv .pvbtns .btn{min-height:46px}
+body.pvon #app{padding-bottom:150px}
 .lk b{font-size:14px}
 .lookbar{position:sticky;bottom:-16px;z-index:3;background:var(--card);margin:0 -16px -16px;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 16px -12px rgba(0,0,0,.25)}
 .lk.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
@@ -755,7 +766,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-20 · 54';
+const VER='2026-12-20 · 55';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1708,13 +1719,20 @@ function topFor(c,closed){
   return `<div class="mz">${top}${extras}</div>`;
 }
 /* v53: the look picker the owner drew: a picture of each shape, the colours, «متقدم» for what shows on Home, then «رجوع» (undo) or «اعتماد» (keep) */
-let LOOK0=null, LOOKADV=false;
+let LOOK0=null, LOOKADV=false, LOOKPV=null; // LOOKPV: trying a look on the whole app, {snap: what was there before, k: the look on screen}
+function lookTry(k){if(!LOOKPV)LOOKPV={snap:LOOK0||JSON.parse(JSON.stringify({skin:S.skin,tint:S.tint,nav:S.nav,cards:S.cards}))};
+  LOOKPV.k=k;S.skin=k;closeSheet();render();scrollTo(0,0);pvBar()}
+function pvBar(){let b=document.getElementById('lookpv');if(!LOOKPV){if(b)b.remove();document.body.classList.remove('pvon');return}
+  if(!b){b=document.createElement('div');b.id='lookpv';b.setAttribute('role','region');document.body.appendChild(b)}document.body.classList.add('pvon');
+  const i=Math.max(0,SKINS.findIndex(x=>x[0]===LOOKPV.k));
+  b.innerHTML=`<div class="pvrow"><button class="pvar" data-act="lookPv" data-d="-1" aria-label="${L('الشكل السابق','Previous look')}">${LANG==='en'?'‹':'›'}</button><div class="pvn"><small>${L('معاينة','Preview')} · <span class="num">${i+1}/${SKINS.length}</span></small><b>${SKINS[i][1]()}</b></div><button class="pvar" data-act="lookPv" data-d="1" aria-label="${L('الشكل التالي','Next look')}">${LANG==='en'?'›':'‹'}</button></div>
+  <div class="pvbtns"><button class="btn ghost" data-act="lookPvBack">${L('رجوع','Back')}</button><button class="btn" data-act="lookPvOk" style="flex:2">${L('اختار الشكل ده','Use this look')}</button></div>`}
 function lookSheet(){
   if(!LOOK0)LOOK0=JSON.parse(JSON.stringify({skin:S.skin,tint:S.tint,nav:S.nav,cards:S.cards}));
-  const cards=homeCards(), lg=LANG==='en'?'en':'ar';
+  const cards=homeCards();
   return `<h3>${L('الشكل والرئيسية','Look and home')}</h3>
-    <div class="looks">${SKINS.map(([k,n])=>`<button class="lk ${SKIN()===k?'on':''}" data-skin="${k}" aria-pressed="${SKIN()===k}"><img src="looks/${k}-${lg}.webp" alt="" loading="lazy" width="300" height="554"><b>${n()}</b></button>`).join('')}</div>
-    <p class="note" style="margin:0">${L('اضغط على شكل تشوفه على البرنامج، وبعدين «اعتماد». أرقامك لا تتغير بتغيير الشكل.','Tap a shape to see it on the app, then «Apply». Changing the shape never changes your numbers.')}</p>
+    <div class="lkl">${SKINS.map(([k,n,c])=>`<button class="lkr ${SKIN()===k?'on':''}" data-act="lookTry" data-k="${k}"><i>${c.map(x=>`<u style="background:${x}"></u>`).join('')}</i><b>${n()}</b><span>${SKIN()===k?L('المستخدم الآن','In use'):L('جرّبه ‹','Try it ›')}</span></button>`).join('')}</div>
+    <p class="note" style="margin:0">${L('اضغط على أي شكل، والبرنامج كله يتحوّل له وتجرّبه كأنك بتستخدمه. أرقامك لا تتغير بتغيير الشكل.','Tap a look and the whole app turns into it, so you can try it as if you use it. Changing the look never changes your numbers.')}</p>
     <div class="field"><label>${L('اللون','Colour')}</label><div class="tints"><button class="def ${S.tint?'':'on'}" data-tint="" aria-label="${L('لون الشكل الأصلي','Shape colour')}"></button>${TINTS.map(t=>`<button class="${S.tint===t?'on':''}" data-tint="${t}" style="background:${t}" aria-label="${t}"></button>`).join('')}</div></div>
     <button class="btn ghost full" data-act="lookAdv" aria-expanded="${LOOKADV}">${L('متقدم','Advanced')} ${LOOKADV?'▴':'▾'}</button>
     <div ${LOOKADV?'':'hidden'}>
@@ -3117,7 +3135,7 @@ function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف م�
   </div>`}
 /* what's new, once per version */
 const NEW_V='53';
-function newSheet(){const it=[['🎨',L('اختيار الشكل بالصور','Pick a look by its picture'),L('في «الشكل» صورة لكل شكل. اضغط عليه تشوفه، وبعدين «اعتماد» أو «رجوع». وتحت «متقدم» تختار اللي يظهر في الرئيسية.','In «Look» each shape has a picture. Tap one to see it, then «Apply» or «Back». Under «Advanced» you choose what shows on Home.')],
+function newSheet(){const it=[['🎨',L('جرّب الشكل قبل ما تختاره','Try a look before you choose it'),L('في «الشكل» اضغط على أي شكل، والبرنامج كله يتحوّل له تجرّبه كأنك بتستخدمه، وبعدين «اختار الشكل ده» أو «رجوع». وتحت «متقدم» تختار اللي يظهر في الرئيسية.','In «Look» tap any look and the whole app turns into it, so you can try it; then «Use this look» or «Back». Under «Advanced» you choose what shows on Home.')],
   ['🔤',L('عربي وإنجليزي في نفس الجملة','Arabic and English in one sentence'),L('قل «صرفت 1250 تجديد كلود» وتتسجل «تجديد Claude». الكلمات اللي تتكتب إنجليزي تقدر تزوّدها من إعدادات الصوت.','Say «صرفت 1250 تجديد كلود» and it is saved as «تجديد Claude». Add your own words in the voice settings.')],
   ['🕌',L('سعر الذهب تلقائي','Gold price on its own'),L('حاسبة الزكاة تجيب سعر جرام الذهب عيار 21 بنفسها، ويمكنك كتابة سعر محل الذهب بدلًا منه.','The zakat calculator gets the price of a gram of 21-karat gold by itself; you can type a shop\'s price instead.')],
   ['🎙️',L('شاشة الصوت أبسط','A simpler voice screen'),L('الميكروفون واللغة والأمر و«نفّذ» فقط. الإعدادات خلف الترس الصغير فوق.','Just the microphone, the language, the command and "Do it". Settings sit behind the small gear at the top.')],
@@ -3588,6 +3606,10 @@ document.addEventListener('click',e=>{
   if(a==='backup'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='masrofat-elbeit-backup-'+TODAY+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(L('تم تنزيل النسخة الاحتياطية','Backup downloaded'));return}
   if(a==='lookDone'){LOOK0=null;closeSheet();toast(L('تم اعتماد الشكل','Look applied'));return}
   if(a==='lookBack'){const o=LOOK0;LOOK0=null;if(o){['skin','tint','nav','cards'].forEach(k=>{if(o[k]===undefined)delete S[k];else S[k]=o[k]});save();render()}closeSheet();return}
+  if(a==='lookTry'){lookTry(t.dataset.k);return}
+  if(a==='lookPv'&&LOOKPV){const i=SKINS.findIndex(x=>x[0]===LOOKPV.k),k=SKINS[(i+ +t.dataset.d+SKINS.length)%SKINS.length][0];LOOKPV.k=k;S.skin=k;render();scrollTo(0,0);pvBar();return}
+  if(a==='lookPvOk'){LOOKPV=null;LOOK0=null;pvBar();save();render();toast(L('تم اختيار الشكل','Look chosen'));return}
+  if(a==='lookPvBack'){const o=LOOKPV&&LOOKPV.snap;LOOKPV=null;pvBar();if(o){['skin','tint','nav','cards'].forEach(k=>{if(o[k]===undefined)delete S[k];else S[k]=o[k]});save();render()}openSheet('look');return}
   if(a==='lookAdv'){LOOKADV=!LOOKADV;openSheet('look');return}
   if(a==='voiceOpen'){openVoice(true);return}
   if(a==='voiceMic'){if(VOICE.on)VOICE.stop();else VOICE.listen();return}
