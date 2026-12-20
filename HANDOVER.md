@@ -552,3 +552,8 @@
 - One Settings page for every look: `settings(){return settingsBeit()}`; the old page is kept as `settingsOld()` (unused).
 - VER/NEW_V 51, what's new has a Settings item. sw CACHE masrofat-v73.
 - Backup of the previous live version: branch backup-v50.1 (f29e73b).
+
+## v52 (published Dec 20 on the user's «انشر سعر الدهب»)
+- Zakat calculator fetches the price of a gram of 21-karat gold: gold-api.com live USD/oz × currency-api rate (jsdelivr, mirror currency-api.pages.dev); falls back to the daily xau price in the user's currency, then the last saved price. Cached on the phone in localStorage 'masrofat_gold', refetched after 3 hours. A typed price wins (S.zakat.goldManual, optional field).
+- Nisab stays 85 g of 21-karat (Dar al-Ifta). Test: t/tgold.mjs. sw CACHE masrofat-v74, VER/NEW_V 52.
+- Backup of the previous live version: branch backup-v51 (a0413b3).
