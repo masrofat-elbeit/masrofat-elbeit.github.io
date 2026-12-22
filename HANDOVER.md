@@ -1,6 +1,6 @@
 # تسليم «مصروفات البيت» (Handover)
 
-آخر تحديث: 22 ديسمبر 2026 (نسخة 60 على `main`، `CACHE='masrofat-v82'`، شوف `## v60` في الآخر)
+آخر تحديث: 22 ديسمبر 2026 (نسخة 61 على `main`، `CACHE='masrofat-v83'`، شوف `## v61` في الآخر)
 
 ## 📋 قايمة تنفيذ جوجل بلاي (المالك قال «احفظلي ده كله لوقت التنفيذ»، 13 ديسمبر 2026)
 لما المالك يقول «يلا نعمل جوجل بلاي»، ابدأ من هنا. التفاصيل في قسم «💰 قرار السعر» تحت.
@@ -631,3 +631,10 @@ The owner asked for a "pure" brand like a work app he admires (one accent, bold 
 - Owner: home felt empty after v59 (his bills were all paid, so the bills section was a bare title). Brought back, quietly: bills status beside the title, «آخر مرة» + amount under quick tiles, the month range under the month, dates under the bar.
 - When every bill is paid, beit home shows the same gold bill card: «المصروفات الأساسية - تم الدفع», count and total, button «عرض» (goes to bills); the section title is hidden then (`.bhd:has(+ .bal.done)`), owner said it repeated.
 - Open question from the owner after v60: beit (light) now looks too much like the «ميزان» look (both green hero). He asked for a new proposal for beit; not decided yet.
+
+## v61 (published 22 Dec 2026, backup-v60, CACHE masrofat-v83)
+- Light big card is now dark ink with gold (`#2A2522→#171412`, gold hairline), owner's pick from a screenshot, so beit no longer looks like «ميزان» (green). Light `--accent` back to ink `#2B2420`: no green left in light mode (Save button, selected type chip). Owner: «ألوان متداخلة… أخضر عند الحفظ».
+- Big card more compact in both modes (padding 18/14, number 54px).
+- Quick tiles: «آخر مرة» and amount removed again (owner).
+- Owner rejected two rounds of whole-new home concepts (roof/rooms, month strip, ledger, bento, card stack, bank card): he prefers the current layout. Don't propose a redesign again unless he asks.
+- Owner "fired" the CEO/COO advisor roles: no more sub-agent advisor rounds; show one picture and a short honest opinion.
