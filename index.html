@@ -712,6 +712,8 @@ body.pvon #app{padding-bottom:150px}
 [data-skin="beit"] :is(h2,.wgh,.bst b){font-size:16px;font-weight:600;color:var(--ink);letter-spacing:0}
 [data-skin="beit"] .wgh{margin:18px 2px 8px}
 [data-skin="beit"] :is(.bal .pay,.dnudge .pay,.install .btn,.usdc .pay,.wxb){background:var(--accent-soft);color:var(--accent-text);box-shadow:none}
+:root[data-skin="beit"] .bal:not(.dnudge) .pay{background:var(--accent);color:var(--accent-ink);min-height:44px;min-width:64px;font-size:14px}
+:root[data-skin="beit"] .fab{border-radius:18px}
 [data-skin="beit"] .sq button.on{background:var(--accent-soft);color:var(--accent-text);border-color:transparent}
 [data-skin="beit"] :is(.si,.sq,.bic,.qk,.srow,.tool,.item .ic,.wc .n,.btn,.chip) svg,[data-skin="beit"] nav.tabs svg{stroke-width:1.75}
 [data-skin="beit"] .wtot .num{color:var(--ink)}
@@ -1618,7 +1620,7 @@ function beitAlert(p){if(!p||p.end)return '';const l=dueList(p),ro=isRO(),n=p.fi
   return hd+beitAlert0(p,l,ro)}
 function beitAlert0(p,l,ro){
   if(l.length){const x=l[0],more=l.length-1;
-    return `<div class="bal ${x.left<0?'late':''}"><span class="bi">${IC_BILL}</span><div class="w"><b>${esc(x.name)} · <span class="num">${fmt(x.amount)}</span> ${CUR()}</b><small>${dayName(x.date)} ${dshort(x.date)} · ${dueTxt(x.left)}</small>${more?`<button class="more" data-go="fixed">${L(`و${more===1?'مستحق آخر':` ${more} مستحقات أخرى`} قبل الراتب`,`and ${more} more before salary`)}</button>`:''}</div>${ro?'':`<button class="pay" data-act="${x.k==='p'?'payPlan':'payDue'}" data-id="${x.id}">${L('سجّل الدفع','Mark paid')}</button>`}</div>`}
+    return `<div class="bal ${x.left<0?'late':''}"><span class="bi">${IC_BILL}</span><div class="w"><b>${esc(x.name)} · <span class="num">${fmt(x.amount)}</span> ${CUR()}</b><small>${dayName(x.date)} ${dshort(x.date)} · ${dueTxt(x.left)}</small>${more?`<button class="more" data-go="fixed">${L(`و${more===1?'مستحق آخر':` ${more} مستحقات أخرى`} قبل الراتب`,`and ${more} more before salary`)}</button>`:''}</div>${ro?'':`<button class="pay" data-act="${x.k==='p'?'payPlan':'payDue'}" data-id="${x.id}">${SKIN()==='beit'?L('ادفع','Pay'):L('سجّل الدفع','Mark paid')}</button>`}</div>`}
   return ''}
 function beitQuick(p){if(!p||p.end||isRO())return '';const seen={},last={};
   S.periods.slice(-2).forEach(q=>q.daily.forEach(d=>{seen[d.cat]=(seen[d.cat]||0)+1;if(!last[d.cat]||d.date>=last[d.cat].date)last[d.cat]=d}));
