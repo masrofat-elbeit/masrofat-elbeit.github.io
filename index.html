@@ -895,6 +895,21 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"]:not([data-theme="dark"]) .bh{box-shadow:inset 0 0 0 1px rgba(242,208,107,.28),0 22px 40px -22px rgba(14,79,59,.7)!important}
 :root[data-skin="beit"]:not([data-theme="dark"]) .bh .bv small{color:#F2D06B!important}
 
+/* v59: month summary as one wide card (income · spent · left + split bar); neutral avatar in light */
+.tiles>.tl.mon{grid-column:1/-1;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:16px}
+.tl.mon .m3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tl.mon .m3>span{display:flex;flex-direction:column;gap:2px;padding-inline:12px;min-width:0}
+.tl.mon .m3>span:first-child{padding-inline-start:0}
+.tl.mon .m3>span+span{border-inline-start:1px solid var(--line)}
+.tl.mon small{font-size:12.5px;color:var(--muted)}
+.tl.mon b{font-size:19px;font-weight:700}
+.tl.mon b.bad{color:var(--bad)}
+.tl.mon .mbar{height:6px;border-radius:9px;background:var(--card2);overflow:hidden;display:flex}
+.tl.mon .mbar>i{background:var(--accent);border-radius:9px}
+:root[data-skin="beit"]:not([data-theme="dark"]) .tl.mon .mbar>i{background:#17694F}
+.tl.mon em{font-style:normal;font-size:12.5px;color:var(--muted)}
+:root[data-skin="beit"]:not([data-theme="dark"]) .av{background:#EFE7DC!important;color:#2B2420!important}
+
 </style>
 </head>
 <body>
@@ -1803,7 +1818,8 @@ function beitTiles(c,p){const T=[],cs=homeCards();
   cs.forEach(x=>{if(x.on===false)return;const k=x.k;
     if(k==='salary'){const fx=FX(p);if(fx&&!p.end)return;
       if(fx&&c.usdLeft>0)t('dollar','#1E7A4C',L('من الراتب لم يُحوَّل','Salary not converted yet'),fxAmt(c.usdLeft,fx),L('من ','of ')+fxAmt(p.salary.amount,fx)+(RATEOF(fx)>0?` · ≈ <span class="num">${fmt(c.usdLeft*RATEOF(fx))}</span> ${CUR()}`:''),'data-act="goMoney"');
-      else t('dollar','#1E7A4C',L('دخل الشهر','Income this month'),`<span class="num">${fmt(c.budget)}</span> <small>${CUR()}</small>`,fx?L('حُوِّل الراتب كله','All salary converted'):'','data-act="goMoney"')}
+      else{const lf=c.cash,sp=c.budget-lf,r=c.budget>0?Math.max(0,Math.min(100,Math.round(sp/c.budget*100))):0;
+        T.push(`<button class="tl mon" type="button" data-act="goMoney"><span class="m3"><span><small>${L('دخل الشهر','Income')}</small><b class="num">${fmt(c.budget)}</b></span><span><small>${L('صرفت','Spent')}</small><b class="num">${fmt(sp)}</b></span><span><small>${L('فاضل','Left')}</small><b class="num ${lf<0?'bad':''}">${fmt(lf)}</b></span></span><span class="mbar" role="img" aria-label="${L(`صرفت ${r}% من دخل الشهر`,`Spent ${r}% of this month's income`)}"><i style="width:${r}%"></i></span><em>${L(`صرفت ${r}% من دخل الشهر`,`${r}% of this month's income spent`)}${fx?' · '+L('حُوِّل الراتب كله','All salary converted'):''}</em></button>`)}}
     if(k==='report'&&!p.end){const pl=prevSame(c);if(pl){const was=pl.reduce((a,d)=>a+d.amount,0),now=c.daily;if(was){const d=was?Math.round((now-was)/was*100):100,same=Math.abs(d)<5;
       t('chart','#2F6FA8',L('مقارنة بالشهر الماضي','Compared with last month'),same?L('مثله تقريبًا','About the same'):`${d>0?'▲':'▼'} <span class="num">${Math.abs(d)}%</span>`,same?L(`في أول ${daysGen(c.el)}`,`in the first ${daysGen(c.el)}`):d>0?L(`صرفت أكثر في أول ${daysGen(c.el)}`,`More spent in the first ${daysGen(c.el)}`):L(`صرفت أقل في أول ${daysGen(c.el)}`,`Less spent in the first ${daysGen(c.el)}`),'data-act="goReports"',same?'':d>0?'bad':'good')}}}
     if(k==='budgets'){const rows=budRows(p);if(rows.length){const over=rows.filter(r=>r.s>r.b);
