@@ -916,7 +916,8 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"] .qk small .num{color:var(--ink);font-weight:600}
 :root[data-skin="beit"] .bh .mrow{font-size:12.5px;margin-top:2px}
 :root[data-skin="beit"]:not([data-theme="dark"]) .bh .mrow{color:rgba(255,255,255,.72)}
-:root[data-skin="beit"] .bhd:has(+ .bal.done) em{display:none}
+:root[data-skin="beit"] .bhd:has(+ .bal.done){display:none}
+:root[data-skin="beit"] #app[data-tab="home"] .bal.done{margin-top:20px}
 
 </style>
 </head>
@@ -1800,7 +1801,7 @@ function beitAlert0(p,l,ro){
   if(l.length){const x=l[0],more=l.length-1;
     return `<div class="bal ${x.left<0?'late':''}"><span class="bi">${IC_BILL}</span><div class="w"><b>${esc(x.name)} · <span class="num">${fmt(x.amount)}</span> ${CUR()}</b><small>${dayName(x.date)} ${dshort(x.date)} · ${dueTxt(x.left)}</small>${more?`<button class="more" data-go="fixed">${L(`و${more===1?'مستحق آخر':` ${more} مستحقات أخرى`} قبل الراتب`,`and ${more} more before salary`)}</button>`:''}</div>${ro?'':`<button class="pay" data-act="${x.k==='p'?'payPlan':'payDue'}" data-id="${x.id}">${SKIN()==='beit'?L('ادفع','Pay'):L('سجّل الدفع','Mark paid')}</button>`}</div>`}
   if(SKIN()==='beit'&&p.fixed.length&&p.fixed.every(f=>f.paid)){const tot=p.fixed.reduce((a,f)=>a+f.amount,0);
-    return `<div class="bal done"><span class="bi">${IC_BILL}</span><div class="w"><b>${L('كلها اتدفعت الشهر ده ✓','All paid this month ✓')}</b><small>${(n=>L(n===1?'مصروف واحد · ':n===2?'مصروفين · ':n<=10?`${n} مصروفات · `:`${n} مصروف · `,`${n} bill${n===1?'':'s'} · `))(p.fixed.length)}<span class="num">${fmt(tot)}</span> ${CUR()}</small></div><button class="pay" data-go="fixed">${L('عرض','View')}</button></div>`}
+    return `<div class="bal done"><span class="bi">${IC_BILL}</span><div class="w"><b>${L('المصروفات الأساسية - تم الدفع','Bills - paid')}</b><small>${(n=>L(n===1?'مصروف واحد · ':n===2?'مصروفين · ':n<=10?`${n} مصروفات · `:`${n} مصروف · `,`${n} bill${n===1?'':'s'} · `))(p.fixed.length)}<span class="num">${fmt(tot)}</span> ${CUR()}</small></div><button class="pay" data-go="fixed">${L('عرض','View')}</button></div>`}
   return ''}
 function beitQuick(p){if(!p||p.end||isRO())return '';const seen={},last={};
   S.periods.slice(-2).forEach(q=>q.daily.forEach(d=>{seen[d.cat]=(seen[d.cat]||0)+1;if(!last[d.cat]||d.date>=last[d.cat].date)last[d.cat]=d}));
