@@ -606,3 +606,10 @@
   - Contrast check script: scratchpad `audit.js` (not in repo). The tiny counts in the bills segment are still a little faint.
 - Ask the owner to confirm with battery saver on after publishing; it was not reproducible here.
 - Publishing tip: push the backup branch, wait a few seconds, then push main. Pushed together, Pages once built the backup commit instead of main and needed another push.
+
+## v58 (published 22 Dec 2026, backup-v57)
+- Beit quick-add tiles line up: icon on top, the name in a 2-line slot, «آخر مرة» on its own line above the amount. Owner: tiles looked uneven on his phone, which uses big text.
+- Beit night colours. The owner showed another app's dark mode as the bar ("نقي"): near-black and white instead of warm brown and beige.
+  - Now `--bg:#0F0F10`, `--card:#1A1A1C`, `--ink:#FAFAFA`, `--muted:#ABABB0`, hero `#1A5C46`, gold `#F2C14E`.
+  - Type icons are brighter in dark: `.ci` 24% tint and a lighter stroke.
+- The owner's v56 screenshot looked force-darkened by the phone: the gold bar showed brown and the cream FAB grey. Confirm on his phone that v58 shows the real colours.
