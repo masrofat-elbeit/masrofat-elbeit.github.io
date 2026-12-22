@@ -757,7 +757,7 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"] .mtrack>i{background:var(--accent)}
 :root[data-skin="beit"] .mtrack>u{background:var(--card);box-shadow:0 0 0 2px var(--accent)}
 :root[data-skin="beit"] .hst>div{background:none;border:1px solid var(--line)}
-:root[data-skin="beit"] .ci{--c:var(--accent)!important;background:var(--accent-soft)!important;color:var(--accent)!important}
+:root[data-skin="beit"] .ci{background:color-mix(in srgb,var(--c) 14%,var(--card))!important;color:var(--c)!important}
 :root[data-skin="beit"] nav.tabs{background:var(--card);box-shadow:none;border-top:1px solid var(--line)}
 :root[data-skin="beit"] nav.tabs button.on{color:var(--accent-text)}
 :root[data-skin="beit"] .fab{background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 26px -8px var(--accent),0 0 0 6px var(--bg)}
@@ -823,8 +823,11 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"] .bal:not(.dnudge)::after{width:150px;height:150px;margin-top:-75px;inset-inline-end:-30px}
 :root[data-skin="beit"] .wc::after{width:150px;height:150px;margin-top:-75px;inset-inline-end:-36px}
 :root[data-skin="beit"] .bh::after{opacity:.08}
-:root[data-skin="beit"] :is(.qk,.tx,.item) .ci,:root[data-skin="beit"] .bal .bi{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:14px!important;display:grid;place-items:center}
-:root[data-skin="beit"] :is(.qk,.tx,.item,.bal) :is(.ci,.bi) svg{stroke:var(--accent-ink)!important;color:var(--accent-ink)}
+:root[data-skin="beit"] :is(.qk,.tx,.item) .ci{background:color-mix(in srgb,var(--c) 14%,var(--card))!important;color:var(--c)!important;border-radius:14px!important;display:grid;place-items:center}
+:root[data-skin="beit"] :is(.qk,.tx,.item) .ci svg{stroke:currentColor!important}
+:root[data-theme="dark"][data-skin="beit"] :is(.qk,.tx,.item) .ci{background:var(--c)!important;color:#fff!important}
+:root[data-skin="beit"] .bal .bi{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:14px!important;display:grid;place-items:center}
+:root[data-skin="beit"] .bal .bi svg{stroke:var(--accent-ink)!important}
 :root[data-skin="beit"] .qk .ci{width:52px!important;height:52px!important}
 :root[data-skin="beit"] .qk .ci svg,:root[data-skin="beit"] .qk .vo svg{width:28px!important;height:28px!important;stroke-width:1.8}
 :root[data-skin="beit"] .qk .vo svg{width:52px!important;height:52px!important;padding:12px;box-sizing:border-box;border-radius:14px;background:var(--accent);stroke:var(--accent-ink)!important}
