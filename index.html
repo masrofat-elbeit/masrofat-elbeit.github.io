@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#FBF5EC">
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مصروفات البيت">
@@ -16,7 +17,7 @@
 <script>/* look: apply the chosen shape before first paint, and load only that shape's font */
 (function(){var F={beit:'Readex+Pro:wght@400;500;600;700',classic:'Tajawal:wght@400;500;700;800',mizan:'Readex+Pro:wght@400;500;600;700',raseed:'IBM+Plex+Sans+Arabic:wght@400;500;700',daftar:'Noto+Kufi+Arabic:wght@500;700;800&family=Noto+Naskh+Arabic:wght@400;600;700',hassala:'Baloo+Bhaijaan+2:wght@500;600;700;800',lamsa:'Alexandria:wght@400;500;600;800'},k='classic',t='';
 try{k=localStorage.getItem('masrofat_look48')?(localStorage.getItem('masrofat_skin')||'beit'):'beit';t=localStorage.getItem('masrofat_tint')||''}catch(e){}if(!F[k])k='classic';
-var r=document.documentElement;r.setAttribute('data-skin',k);try{var th=localStorage.getItem('masrofat_theme');if(th==='dark'||th==='light')r.setAttribute('data-theme',th)}catch(e){}if(t){r.setAttribute('data-tint','');r.style.setProperty('--tint',t)}
+var r=document.documentElement;r.setAttribute('data-skin',k);try{var th=localStorage.getItem('masrofat_theme');if(th==='dark'||th==='light')r.setAttribute('data-theme',th);else if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)r.setAttribute('data-theme','dark')}catch(e){}if(t){r.setAttribute('data-tint','');r.style.setProperty('--tint',t)}
 var l=document.createElement('link');l.rel='stylesheet';l.id='skinFont';l.media='print';l.onload=function(){this.media='all'};l.href='https://fonts.googleapis.com/css2?family='+F[k]+'&display=swap';document.head.appendChild(l);window.SKIN_FONTS=F})()</script>
 <style>
 /* VOICE: calm household ledger, plain Modern Standard Arabic first, English on demand
@@ -484,7 +485,7 @@ div.srow{cursor:default}div.srow:active{background:none}
 .item .ci{width:38px;height:38px;border-radius:12px}
 .item .ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 [data-skin="beit"] .btnrow.bsave{position:sticky;bottom:-16px;background:var(--card);margin:0 -16px -16px;padding:10px 16px 16px;z-index:3;box-shadow:0 -8px 16px -12px rgba(0,0,0,.25)}
-[data-skin="beit"] .btn.usd{background:var(--accent);color:#fff}
+[data-skin="beit"] .btn.usd{background:var(--accent);color:var(--accent-ink)}
 [data-skin="beit"] #app:is([data-tab="wallets"],[data-tab="reports"],[data-tab="settings"]) #backBtn{display:none}
 .wfor{margin:12px 4px -2px;font-size:13px;color:var(--muted)}.wfor b{color:var(--ink)}
 .sheet:focus{outline:none}
@@ -705,8 +706,8 @@ body.pvon #app{padding-bottom:150px}
 [data-bud]::placeholder{color:var(--muted);opacity:.55;font-weight:400}
 /* ===== design system v49: "the leather wallet" — colour is money, everything else is calm ===== */
 :root[data-skin="beit"]{--bg:#F8F4ED;--card:#FFFDF9;--card2:#F2ECE2;--line:#E6DDCF;--ink:#231C18;--muted:#695B51;--accent:#2B2420;--accent-ink:#FFFFFF;--accent-soft:#EEE7DC;--accent-text:#2B2420;--hero:#1C5845;--hero-ink:#FFFFFF;--hero-muted:#BCD9CD;--good:#27714A;--good-soft:#E2F1E7;--warn:#9C4F12;--warn-soft:#FBEBDC;--bad:#B0352A;--bad-soft:#FBE5E0;--usd:#2F6B8E;--usd-soft:#E4EEF4;--gold:#C8941E;--gold-soft:#F8EDD2;--gold-ink:#5A3E06;--green:#27714A;--shadow:none}
-:root[data-theme="dark"][data-skin="beit"]{--bg:#171311;--card:#211B18;--card2:#2B2320;--line:#3A302B;--ink:#F3ECE3;--muted:#B5A79B;--accent:#F1E9DF;--accent-ink:#1A1512;--accent-soft:#332A25;--accent-text:#F1E9DF;--hero:#184637;--hero-ink:#F2F7F4;--hero-muted:#A6CBBB;--good:#6FC996;--good-soft:#16322A;--warn:#EEA15C;--warn-soft:#38261A;--bad:#EF8273;--bad-soft:#3C201C;--usd:#7FB5D6;--usd-soft:#1E3240;--gold:#E2B54A;--gold-soft:#382D16;--gold-ink:#F4D58A;--green:#6FC996;--shadow:none}
-@media (prefers-color-scheme:dark){:root[data-skin="beit"]:not([data-theme="light"]){--bg:#171311;--card:#211B18;--card2:#2B2320;--line:#3A302B;--ink:#F3ECE3;--muted:#B5A79B;--accent:#F1E9DF;--accent-ink:#1A1512;--accent-soft:#332A25;--accent-text:#F1E9DF;--hero:#184637;--hero-ink:#F2F7F4;--hero-muted:#A6CBBB;--good:#6FC996;--good-soft:#16322A;--warn:#EEA15C;--warn-soft:#38261A;--bad:#EF8273;--bad-soft:#3C201C;--usd:#7FB5D6;--usd-soft:#1E3240;--gold:#E2B54A;--gold-soft:#382D16;--gold-ink:#F4D58A;--green:#6FC996;--shadow:none}}
+:root[data-theme="dark"][data-skin="beit"]{--bg:#171311;--card:#211B18;--card2:#2B2320;--line:#3A302B;--ink:#F3ECE3;--muted:#C4B7AB;--accent:#F1E9DF;--accent-ink:#1A1512;--accent-soft:#332A25;--accent-text:#F1E9DF;--hero:#184637;--hero-ink:#F2F7F4;--hero-muted:#A6CBBB;--good:#6FC996;--good-soft:#16322A;--warn:#EEA15C;--warn-soft:#38261A;--bad:#EF8273;--bad-soft:#3C201C;--usd:#7FB5D6;--usd-soft:#1E3240;--gold:#E2B54A;--gold-soft:#382D16;--gold-ink:#F4D58A;--green:#6FC996;--shadow:none}
+@media (prefers-color-scheme:dark){:root[data-skin="beit"]:not([data-theme="light"]){--bg:#171311;--card:#211B18;--card2:#2B2320;--line:#3A302B;--ink:#F3ECE3;--muted:#C4B7AB;--accent:#F1E9DF;--accent-ink:#1A1512;--accent-soft:#332A25;--accent-text:#F1E9DF;--hero:#184637;--hero-ink:#F2F7F4;--hero-muted:#A6CBBB;--good:#6FC996;--good-soft:#16322A;--warn:#EEA15C;--warn-soft:#38261A;--bad:#EF8273;--bad-soft:#3C201C;--usd:#7FB5D6;--usd-soft:#1E3240;--gold:#E2B54A;--gold-soft:#382D16;--gold-ink:#F4D58A;--green:#6FC996;--shadow:none}}
 [data-skin="beit"] :is(.card,.tl,.grp,.usdc,.slist,.prof,.bgrp,.tool,.sq button,.ssrch,.bgoal,.rk>div,.qk button){border:1px solid var(--line);box-shadow:none}
 [data-skin="beit"] :is(.card,.tl,.grp,.usdc,.slist,.prof,.bgrp,.tool,.ssrch,.bgoal){border-radius:16px}
 [data-skin="beit"] :is(.btn,.field input,.field select,.field textarea){border-radius:12px}
@@ -2020,7 +2021,8 @@ const THEME=()=>{const t=DEV('masrofat_theme','');return t==='dark'||t==='light'
 const SND=()=>DEV('masrofat_snd','1')==='1';          // short tone and vibration when something is saved
 const BUDAL=()=>DEV('masrofat_budalert','1')==='1';   // the note when a type reaches 80% of its budget
 const RMD=()=>DEV('masrofat_rm_daily','0')==='1';     // evening reminder to record the day
-function applyTheme(){const t=THEME(),r=document.documentElement;if(t)r.setAttribute('data-theme',t);else r.removeAttribute('data-theme')}
+function applyTheme(){const t=THEME()||(isDark()?'dark':''),r=document.documentElement;if(t)r.setAttribute('data-theme',t);else r.removeAttribute('data-theme')} // «like the phone» gets the same dark colours as choosing dark
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!THEME()){applyTheme();try{applyLook()}catch(e){}}})}catch(e){}
 const isDark=()=>THEME()?THEME()==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
 let ACX=null;
 function buzz(){if(!SND())return;try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}
