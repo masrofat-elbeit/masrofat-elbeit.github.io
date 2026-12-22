@@ -807,15 +807,15 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"] .si{background:none!important;color:var(--accent)!important}
 :root[data-skin="beit"] .srow.danger .si{color:var(--bad)!important}
 :root[data-skin="beit"] .si svg{width:22px;height:22px}
-:root[data-skin="beit"] .wc{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important}
-:root[data-skin="beit"] .wc :is(.n,.hint,small,.tp){color:var(--muted)!important;opacity:1}
-:root[data-skin="beit"] .wc .n i{background:none;color:var(--accent)}
-:root[data-skin="beit"] .wc .tp svg{stroke:var(--accent)}
-:root[data-skin="beit"] #view .btn:not(.ghost):not(.danger){background:none;color:var(--accent-text);box-shadow:inset 0 0 0 1.5px var(--accent)}
-:root[data-skin="beit"] #view .btn.ghost{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+:root[data-theme="dark"][data-skin="beit"] .wc{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+:root[data-theme="dark"][data-skin="beit"] .wc :is(.n,.hint,small,.tp){color:var(--muted)!important;opacity:1}
+:root[data-theme="dark"][data-skin="beit"] .wc .n i{background:none;color:var(--accent)}
+:root[data-theme="dark"][data-skin="beit"] .wc .tp svg{stroke:var(--accent)}
+:root[data-theme="dark"][data-skin="beit"] #view .btn:not(.ghost):not(.danger){background:none;color:var(--accent-text);box-shadow:inset 0 0 0 1.5px var(--accent)}
+:root[data-theme="dark"][data-skin="beit"] #view .btn.ghost{background:none;box-shadow:inset 0 0 0 1px var(--line)}
 :root[data-skin="beit"] #view section+section,:root[data-skin="beit"] #view h2{margin-top:22px}
 
-:root[data-skin="beit"] .wc :is(b,.vv,.nm,.num){color:var(--ink)!important}
+:root[data-theme="dark"][data-skin="beit"] .wc :is(b,.vv,.nm,.num){color:var(--ink)!important}
 
 /* ===== v59 signature (Beit): bold type, filled emerald icon tiles, faint house-seal motif on key cards ===== */
 :root[data-skin="beit"] :is(.bh,.bal:not(.dnudge),.wc){position:relative;overflow:hidden;isolation:isolate}
@@ -840,7 +840,7 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"] .si{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:12px;width:40px;height:40px}
 :root[data-skin="beit"] .si svg{stroke:currentColor;width:21px;height:21px}
 :root[data-skin="beit"] .srow.danger .si{background:var(--bad-soft)!important;color:var(--bad)!important}
-:root[data-skin="beit"] .wc .n i{background:var(--accent);color:var(--accent-ink);width:30px;height:30px;border-radius:9px}
+:root[data-theme="dark"][data-skin="beit"] .wc .n i{background:var(--accent);color:var(--accent-ink);width:30px;height:30px;border-radius:9px}
 :root[data-skin="beit"] .bal:not(.late):not(.dnudge){background:var(--accent-soft)!important;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)!important}
 :root[data-skin="beit"] .bal:not(.dnudge) .w small{color:var(--accent-text);font-weight:600}
 :root[data-skin="beit"] .bal:not(.dnudge) .w b{font-size:16px;font-weight:700}
@@ -867,6 +867,11 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"]:not([data-theme="dark"]) .bal:not(.late):not(.dnudge){background:#FFFDF9!important;border:1px solid #E3D2A8!important;box-shadow:0 10px 24px -18px rgba(60,40,10,.3)!important}
 :root[data-skin="beit"]:not([data-theme="dark"]) .bal:not(.dnudge)::after{background:#D9AA28}
 :root[data-skin="beit"]:not([data-theme="dark"]) .bal:not(.dnudge) .w small{color:#8A6A12}
+
+/* v59 light: wallet cards keep their colours, with the house seal in place of the ring; seal only on money cards */
+:root[data-skin="beit"]:not([data-theme="dark"]) .wc::after{background:#fff!important;opacity:.13!important}
+:root[data-skin="beit"]:not([data-theme="dark"]) .bal:not(.dnudge)::after{display:none}
+:root[data-skin="beit"]:not([data-theme="dark"]) #view .btn.wxb{background:#EFE7DC!important;color:var(--ink)!important;box-shadow:none!important}
 
 </style>
 </head>
