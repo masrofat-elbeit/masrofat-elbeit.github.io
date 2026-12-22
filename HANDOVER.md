@@ -579,3 +579,5 @@
 - Owner: «لما أضغط على نوع يظهرلي الشكل بطول الصفحة كأني هستخدمه، مش صور». The pictures (`looks/`) are gone, and so are their sw FILES entries.
 - Look sheet: a list (`.lkr`, colour swatch + name + «جرّبه»), data-act `lookTry`. Tapping closes the sheet and turns the whole app into that look (S.skin set, not saved) with a floating bar `#lookpv` (`pvBar()`, state `LOOKPV={snap,k}`): arrows `lookPv` go to the previous/next look, «اختار الشكل ده» (`lookPvOk`) saves, «رجوع» (`lookPvBack`) puts back the snapshot and reopens the sheet. The app can be used while previewing (tabs etc.). Colours, «متقدم», «اعتماد»/«رجوع» in the sheet are as in v53.
 - Tested at 390: try Mizan → whole app Mizan, nothing saved; next → Raseed; changing tab keeps the bar; Back → Beit again and the sheet; try Hassala + choose → saved, still Hassala after reload. No errors.
+
+- Dec 22 2026: the owner postponed the in-app message to all users until he decides on Google Play. Do not build it before then.
