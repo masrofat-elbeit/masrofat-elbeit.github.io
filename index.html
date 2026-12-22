@@ -220,6 +220,7 @@ nav.tabs button.on{color:var(--accent-text);font-weight:700}
 .grab{width:56px;height:5px;margin:2px auto 8px;cursor:grab}
 .sheet>div{touch-action:pan-y;will-change:transform}
 .toast{cursor:pointer}
+.lnk{background:none;border:0;padding:4px 2px;margin:-4px 0;font:inherit;font-weight:700;color:var(--accent-text);text-decoration:underline;cursor:pointer}
 .toast .chip{background:transparent;color:inherit;border-color:currentColor;font-weight:700;padding:3px 12px}
 html.modal,html.modal body{overscroll-behavior-y:none;overflow:hidden}
 header.top{flex-wrap:wrap;row-gap:8px}
@@ -766,7 +767,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-20 · 55';
+const VER='2026-12-22 · 56';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1521,7 +1522,8 @@ const VOICE={rec:null,on:false,last:null,
     this.say(L(`تم تسجيل ${saved.length} مصروفات بإجمالي ${Math.round(tot)}`,`Saved ${saved.length} expenses, ${Math.round(tot)} in total`));
   }
 };
-function undoToast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const el=document.createElement('div');el.className='toast';el.innerHTML=`${esc(t)} <button class="chip" data-act="voiceUndo" style="margin-inline-start:8px">${L('تراجع','Undo')}</button>`;document.body.appendChild(el);setTimeout(()=>el.remove(),7000)}
+function undoToast(t,act='voiceUndo'){document.querySelectorAll('.toast').forEach(x=>x.remove());const el=document.createElement('div');el.className='toast';el.innerHTML=`${esc(t)} <button class="chip" data-act="${act}" style="margin-inline-start:8px">${L('تراجع','Undo')}</button>`;document.body.appendChild(el);setTimeout(()=>el.remove(),7000)}
+let UNDO=null;const delSnap=()=>{try{UNDO=JSON.stringify(S)}catch(e){UNDO=null}};const delDone=()=>{if(UNDO)undoToast(L('تم الحذف','Deleted'),'undoDel');else toast(L('تم الحذف','Deleted'));setTimeout(()=>{UNDO=null},7500)};
 function voiceListSheet(){
   const l=VOICE.pending, tot=l.reduce((a,x)=>a+x.amount,0);
   return `<h3>${L(`فهمت ${l.length} مصروفات`,`I understood ${l.length} expenses`)}</h3>
@@ -1623,10 +1625,10 @@ function beitQuick(p){if(!p||p.end||isRO())return '';const seen={},last={};
   const top=S.cats.filter(c=>seen[c]).sort((a,b)=>seen[b]-seen[a]).slice(0,4);S.cats.forEach(c=>{if(top.length<4&&!top.includes(c))top.push(c)});
   return `<section><h2>${L('سجّل بسرعة','Quick add')}</h2><div class="qk">
     <button class="vo" data-act="voiceOpen">${IC_MIC}<span>${L('قل بصوتك','Say it')}</span><small>${L('«بنزين 300»','"Fuel 300"')}</small></button>
-    ${top.map(c=>`<button data-qcat="${esc(c)}" data-amt="${last[c]?last[c].amount:''}">${ciHtml(c)}<span>${esc(catN(c))}</span>${last[c]?`<small class="num">${fmt(last[c].amount)}</small>`:''}</button>`).join('')}
+    ${top.map(c=>`<button data-qcat="${esc(c)}" data-amt="${last[c]?last[c].amount:''}">${ciHtml(c)}<span>${esc(catN(c))}</span>${last[c]?`<small>${L('آخر مرة','Last')} <span class="num">${fmt(last[c].amount)}</span></small>`:''}</button>`).join('')}
     <button data-open="daily"><span class="ci" style="--c:var(--muted)" aria-hidden="true">+</span><span>${L('نوع آخر','Other type')}</span></button>
   </div></section>`}
-function beitRecent(p,short){const all=[...p.daily].sort((a,b)=>b.date.localeCompare(a.date)),list=all.slice(0,short?3:8),closed=!!p.end;
+function beitRecent(p,short){const all=[...p.daily].reverse().sort((a,b)=>b.date.localeCompare(a.date)),list=all.slice(0,short?3:8),closed=!!p.end;
   if(short&&list.length){const yest=addDays(TODAY,-1),dl=dt=>dt===TODAY?L('اليوم','Today'):dt===yest?L('أمس','Yesterday'):dayName(dt)+' '+dshort(dt);
     return `<section><h2>${L('آخر المصروفات','Latest expenses')} <button class="chip" data-go="daily">${L('الكل','All')}${all.length>list.length?` <span class="num">${all.length}</span>`:''}</button></h2><div class="grp">
     ${list.map(d=>`<div class="tx ${isRO()?'':'tap'}" ${isRO()?'':`data-edit="daily:${d.id}"`}>${ciHtml(d.cat)}<div class="w"><b>${esc(d.note||catN(d.cat))}</b><small>${esc(catN(d.cat))} · ${dl(d.date)}${W(d.from)?' · '+esc(W(d.from).name):''}${d.by&&SHARED()?' · 👤 '+esc(d.by):''}</small></div><span class="a">${fmt(d.amount)}<small>${CUR()}</small></span></div>`).join('')}</div></section>`}
@@ -1754,7 +1756,7 @@ function home(){
   const perDay=Array.from({length:c.D},(_,i)=>{const dt=addDays(p.start,i);return p.daily.filter(d=>d.date===dt).reduce((a,d)=>a+d.amount,0)});
   const maxDay=Math.max(1,...perDay);
   const used=c.fixedPaid+c.daily, tot=Math.max(c.budget,used,1);
-  const recent=[...p.daily].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  const recent=[...p.daily].reverse().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
   const closed=!!p.end;
   const unpaid=c.fixedAll-c.fixedPaid;
   const v=closed?c.spent:c.projected;
@@ -1887,7 +1889,7 @@ function dailyItem(d){
 }
 function daily(){
   const c=calc(), p=c.p; const cats=['*',...S.cats];
-  const list=p.daily.filter(d=>filter==='*'||d.cat===filter).sort((a,b)=>b.date.localeCompare(a.date));
+  const list=p.daily.filter(d=>filter==='*'||d.cat===filter).reverse().sort((a,b)=>b.date.localeCompare(a.date));
   const total=list.reduce((a,d)=>a+d.amount,0);
   const groups={}; list.forEach(d=>(groups[d.date]=groups[d.date]||[]).push(d));
   return `<section>
@@ -1902,7 +1904,7 @@ function daily(){
 }
 function fixedRow(f,ro){
   const amt=QUICK&&!ro?`<input class="num" inputmode="decimal" data-qa="${f.id}" value="${f.amount}" aria-label="${esc(f.name)}">`:`${fmt(f.amount)}<small>${CUR()}</small>`;
-  return `<div class="item ${f.paid?'paid':''}"><input type="checkbox" class="chk" data-paid="${f.id}" ${f.paid?'checked':''} ${ro?'disabled':''} aria-label="${L('مدفوع','Paid')}"><div class="txt tap" data-edit="fixed:${f.id}"><b>${esc(f.name)} ${!f.paid&&!ro?dueBadge(f):''}</b><span>${esc(catN(f.cat))}${repTxt(f)?' · '+repTxt(f):''}${f.due?' · '+L('يُستحق يوم ','due on day ')+f.due:''} · ${f.paid?L('مدفوع','Paid')+(f.paidOn?' '+dshort(f.paidOn):''):L('علّم عند الدفع','Tick when paid')}${ro?'':` · <span class="hint">${L('✎ تعديل','✎ Edit')}</span>`}</span></div><div class="amt">${amt}</div>${ro||QUICK?'':`<button class="x" data-del="fixed:${f.id}" aria-label="${L('حذف','Delete')}">×</button>`}</div>`;
+  return `<div class="item ${f.paid?'paid':''}"><input type="checkbox" class="chk" data-paid="${f.id}" ${f.paid?'checked':''} ${ro?'disabled':''} aria-label="${L('مدفوع','Paid')}"><div class="txt tap" data-edit="fixed:${f.id}"><b>${esc(f.name)} ${!f.paid&&!ro?dueBadge(f):''}</b><span>${esc(catN(f.cat))}${repTxt(f)?' · '+repTxt(f):''}${f.due?' · '+L('يُستحق يوم ','due on day ')+f.due:''} · ${f.paid?L('مدفوع','Paid')+(f.paidOn?' '+dshort(f.paidOn):''):(ro?L('علّم عند الدفع','Tick when paid'):`<button type="button" class="lnk" data-act="payDue" data-id="${f.id}">${L('ادفع الآن','Pay now')}</button>`)}${ro?'':` · <span class="hint">${L('✎ تعديل','✎ Edit')}</span>`}</span></div><div class="amt">${amt}</div>${ro||QUICK?'':`<button class="x" data-del="fixed:${f.id}" aria-label="${L('حذف','Delete')}">×</button>`}</div>`;
 }
 function planItem(x,k,ro){
   const i=plan(x,k);
@@ -2123,7 +2125,7 @@ function settingsBeit(){
     {i:'file',c:'#1E7A4C',t:L('تقرير الشهر PDF','Month report PDF'),s:L('إرسال على واتساب','Send on WhatsApp'),act:'sharePdf',dis:!P(),k:'واتساب whatsapp'},
     {i:'coins',c:'#B5850B',t:L('حاسبة الزكاة','Zakat calculator'),s:L('من أرصدة محافظك ومالك في التطبيق','From your wallets and money in the app'),v:zn?dshort(zn):'',open:'zakat',k:'zakat'},
     isStandalone()?null:{i:'phone',c:'#0F8A73',t:L('التطبيق على الشاشة الرئيسية','App on the home screen'),s:L('أيقونة تفتحه بلمسة، وتعمل معها التنبيهات','An icon that opens it in one tap; reminders need it'),open:'install',k:'install تثبيت widget'},
-    {i:'star',c:'#B5850B',t:L('ما الجديد','What is new'),s:L('الإصدار ','Version ')+NEW_V,open:'whatsnew'}
+    {i:'star',c:'#B5850B',t:L('ما الجديد','What is new'),s:L('الإصدار ','Version ')+VER.split(' · ')[1],open:'whatsnew'}
   ]));
   G.push(sGroup(L('البيانات','Data'),[
     {i:'cloud',c:'#2F6FA8',t:L('المزامنة والحفظ على Google Drive','Sync and Google Drive'),s:status,sec:'sync',k:'drive google sync شريك partner'},
@@ -2143,7 +2145,7 @@ function settingsBeit(){
     <label class="ssrch">${svgI('search')}<input id="setQ" type="search" placeholder="${L('ابحث: القفل، العملة، Drive','Search: lock, currency, Drive')}" autocomplete="off" aria-label="${L('ابحث في الإعدادات','Search settings')}"></label>
     <div id="setL">${G.join('')}<p class="sempty" id="setNone" hidden>${L('لا يوجد إعداد بهذا الاسم','No setting by that name')}</p></div>
     <div class="sg"><div class="gt">&nbsp;</div><div class="slist">${sRow({i:'trash',c:'#C0392B',t:L('حذف كل بياناتي','Delete all my data'),s:DRIVE.linked()?L('من هذا الهاتف ومن Google Drive','From this phone and your Google Drive'):L('من هذا الهاتف نهائيًا','From this phone, for good'),act:'deleteAll',danger:1})}</div></div>
-    <p class="vtag">${L('مصروفات البيت · الإصدار ','Home Expenses · version ')}${NEW_V} · <span class="num">${VER.split(' · ')[0]}</span></p>
+    <p class="vtag">${L('مصروفات البيت · الإصدار ','Home Expenses · version ')}${VER.split(' · ')[1]} · <span class="num">${VER.split(' · ')[0]}</span></p>
   </section>`}
 function setFilter(qs){const q=String(qs||'').trim().toLowerCase().split(/\s+/).filter(Boolean).map(x=>x.replace(/^ال(?=..)/,''));let any=false;
   document.querySelectorAll('#setL .sg').forEach(g=>{let gh=false;const gt=g.querySelector('.gt').textContent.toLowerCase();let first=true;
@@ -2384,7 +2386,7 @@ function openSheet(kind,o){
   const del=o&&o.id?`<button class="btn danger" data-act="delEdit" data-kind="${kind}">${L('حذف','Delete')}</button>`:'';
   let html='';
   if(kind==='daily'){
-    const sel=o?o.cat:(PRECAT&&S.cats.includes(PRECAT)?PRECAT:S.cats[0]);PRECAT=null;const preA=PREAMT;PREAMT=null;
+    const lastCat=(()=>{const q=P(),d=q&&q.daily;for(let i=(d||[]).length-1;i>=0;i--)if(S.cats.includes(d[i].cat))return d[i].cat;return S.cats[0]})();const sel=o?o.cat:(PRECAT&&S.cats.includes(PRECAT)?PRECAT:lastCat);PRECAT=null;const preA=PREAMT;PREAMT=null;
     if(SKIN()==='beit'){
     html=`<h3>${o?L('تعديل مصروف','Edit expense'):L('مصروف جديد','New expense')}</h3>
     <div class="bamt"><input id="fAmt" class="num" inputmode="decimal" autocomplete="off" placeholder="0" value="${o?o.amount:(preA||'')}" aria-label="${L(`المبلغ (${CUR()})`,`Amount (${CUR()})`)}"><small>${CUR()}</small></div>
@@ -3134,8 +3136,10 @@ function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف م�
     <button class="btn full" data-act="smsSave">${L('أضفه','Add it')}</button>
   </div>`}
 /* what's new, once per version */
-const NEW_V='53';
-function newSheet(){const it=[['🎨',L('جرّب الشكل قبل ما تختاره','Try a look before you choose it'),L('في «الشكل» اضغط على أي شكل، والبرنامج كله يتحوّل له تجرّبه كأنك بتستخدمه، وبعدين «اختار الشكل ده» أو «رجوع». وتحت «متقدم» تختار اللي يظهر في الرئيسية.','In «Look» tap any look and the whole app turns into it, so you can try it; then «Use this look» or «Back». Under «Advanced» you choose what shows on Home.')],
+const NEW_V='56';
+function newSheet(){const it=[['↩️',L('تراجع بعد المسح','Undo after deleting'),L('لو مسحت حاجة بالغلط، اضغط «تراجع» في الرسالة اللي بتظهر فوق، وترجع زي ما كانت.','Deleted something by mistake? Tap «Undo» in the message at the top and it comes back.')],
+  ['🏷️',L('النوع بيفتكر آخر اختيار','The type remembers your last pick'),L('المصروف الجديد بيبدأ بآخر نوع سجّلت عليه، وفي المصروفات الأساسية «ادفع الآن» تحت كل مصروف.','A new expense starts on the last type you used, and each bill has «Pay now» under it.')],
+  ['🎨',L('جرّب الشكل قبل ما تختاره','Try a look before you choose it'),L('في «الشكل» اضغط على أي شكل، والبرنامج كله يتحوّل له تجرّبه كأنك بتستخدمه، وبعدين «اختار الشكل ده» أو «رجوع». وتحت «متقدم» تختار اللي يظهر في الرئيسية.','In «Look» tap any look and the whole app turns into it, so you can try it; then «Use this look» or «Back». Under «Advanced» you choose what shows on Home.')],
   ['🔤',L('عربي وإنجليزي في نفس الجملة','Arabic and English in one sentence'),L('قل «صرفت 1250 تجديد كلود» وتتسجل «تجديد Claude». الكلمات اللي تتكتب إنجليزي تقدر تزوّدها من إعدادات الصوت.','Say «صرفت 1250 تجديد كلود» and it is saved as «تجديد Claude». Add your own words in the voice settings.')],
   ['🕌',L('سعر الذهب تلقائي','Gold price on its own'),L('حاسبة الزكاة تجيب سعر جرام الذهب عيار 21 بنفسها، ويمكنك كتابة سعر محل الذهب بدلًا منه.','The zakat calculator gets the price of a gram of 21-karat gold by itself; you can type a shop\'s price instead.')],
   ['🎙️',L('شاشة الصوت أبسط','A simpler voice screen'),L('الميكروفون واللغة والأمر و«نفّذ» فقط. الإعدادات خلف الترس الصغير فوق.','Just the microphone, the language, the command and "Do it". Settings sit behind the small gear at the top.')],
@@ -3309,7 +3313,7 @@ document.addEventListener('click',e=>{
     $('#smF').hidden=false;document.querySelectorAll('[data-smf]').forEach(x=>x.hidden=x.dataset.smf!==k);$('#smF').dataset.k=k;return}
   if(t.dataset.pick){t.parentNode.querySelectorAll('.chip').forEach(c=>{c.classList.toggle('on',c===t);if(c.getAttribute('role')==='radio')c.setAttribute('aria-checked',c===t)});if(t.parentNode.id==='pType')$('#pTurnF').hidden=t.dataset.pick!=='جمعية';if(t.parentNode.id==='nCur'||t.parentNode.id==='salCurChips'){curUI(t.parentNode.id)}if(t.parentNode.id==='fRep')repUI();if(t.parentNode.id==='dDir')$('#dOutF').hidden=t.dataset.pick!=='ليا';if(t.parentNode.id==='xFrom'||t.parentNode.id==='xTo')updX();if(t.parentNode.id==='wmFrom'){$('#wmSrcF').hidden=t.dataset.pick!=='ext';updWm()}return}
   if(t.dataset.delplan){S.plans=S.plans.filter(x=>x.id!==t.dataset.delplan);save();render();toast(L('تم الحذف','Deleted'));return}
-  if(t.dataset.del){const [list,id]=t.dataset.del.split(':');const p=P();{const yf=list==='fixed'&&p.fixed.find(x=>x.id===id);if(yf&&yf.yid)p.yskip=[...(p.yskip||[]),yf.yid]}p[list]=(p[list]||[]).filter(x=>x.id!==id);save();render();toast(L('تم الحذف','Deleted'));return}
+  if(t.dataset.del){const [list,id]=t.dataset.del.split(':');const p=P();delSnap();{const yf=list==='fixed'&&p.fixed.find(x=>x.id===id);if(yf&&yf.yid)p.yskip=[...(p.yskip||[]),yf.yid]}p[list]=(p[list]||[]).filter(x=>x.id!==id);save();render();delDone();return}
   const a=t.dataset.act;
   if(t.dataset.pin!==undefined){PIN.press(t.dataset.pin);return}
   if(a==='pinForgot'){PIN.forgot();return}
@@ -3391,10 +3395,10 @@ document.addEventListener('click',e=>{
     const to=(($('#dpTo .chip.on')||{}).dataset||{}).pick;let added='';
     if(d.dir!=='عليا'&&to&&to!=='none'){const tp=periodFor(date);if(tp&&!isRO(tp)){const eid=uid(),rec={id:eid,date,amount,src:L('سداد دين','Debt repaid'),note:L('من ','From ')+d.name};if(W(to))rec.to=to;(tp.extra=tp.extra||[]).push(rec);pay.extra=eid;added=W(to)?L(' · أُضيف إلى ',' · added to ')+W(to).name:L(' · أُضيف إلى مالك',' · added to your cash')}}
     d.payments.push(pay);save();render();openSheet('debtPay',d);const i=debtInfo(d);toast((i.left?L(`تم التسجيل · المتبقي ${fmt(i.left)} ${CUR()}`,`Saved · ${fmt(i.left)} ${CUR()} left`):L('تم سداد الدين كاملًا','Debt fully settled'))+added);return}
-  if(a==='delDebtPay'){const d=S.debts.find(x=>x.id===t.dataset.id);const pay=d.payments.find(x=>x.id===t.dataset.pid);
+  if(a==='delDebtPay'){delSnap();const d=S.debts.find(x=>x.id===t.dataset.id);const pay=d.payments.find(x=>x.id===t.dataset.pid);
     if(pay&&pay.daily)S.periods.forEach(p=>{p.daily=p.daily.filter(x=>x.id!==pay.daily)});
     if(pay&&pay.extra)S.periods.forEach(p=>{if(p.extra)p.extra=p.extra.filter(x=>x.id!==pay.extra)});
-    d.payments=d.payments.filter(x=>x.id!==t.dataset.pid);save();render();openSheet('debtPay',d);toast(L('تم حذف الدفعة','Payment deleted'));return}
+    d.payments=d.payments.filter(x=>x.id!==t.dataset.pid);save();render();openSheet('debtPay',d);if(UNDO){undoToast(L('تم حذف الدفعة','Payment deleted'),'undoDel');setTimeout(()=>{UNDO=null},7500)}else toast(L('تم حذف الدفعة','Payment deleted'));return}
   if(a==='savePeriod'){
     const date=$('#nDate').value, key=$('#nKey').value, amount=numv('#nAmt'), cur=pickedCur('nCur'), fx=FX({salary:{cur}});
     if(!date||!key){toast(L('اختر التاريخ والشهر','Pick the date and month'));return}
@@ -3461,10 +3465,10 @@ document.addEventListener('click',e=>{
     refreshCatsInSheet(list,v);$('#catBox').hidden=true;toast(CATMODE==='catAdd'?L('تمت إضافة «'+v+'»','Added "'+v+'"'):L('أصبح اسمه «'+v+'»','Renamed to "'+v+'"'));return}
   if(a==='catSave'){const v=$('#cName').value.trim();if(!v){toast(L('اكتب الاسم','Enter a name'));return}
     if(renameCat(t.dataset.list,t.dataset.old,v)){closeSheet();render();toast(L('أصبح اسمه «'+v+'»','Renamed to "'+v+'"'))}return}
-  if(a==='delEdit'){const k=t.dataset.kind;
+  if(a==='delEdit'){const k=t.dataset.kind;delSnap();
     if(k==='plan')S.plans=S.plans.filter(x=>x.id!==EDIT);
     else if(k==='debt')S.debts=S.debts.filter(x=>x.id!==EDIT); else {if(k==='fixed'){const p=P(),yf=p.fixed.find(x=>x.id===EDIT);if(yf&&yf.yid)p.yskip=[...(p.yskip||[]),yf.yid]}S.periods.forEach(p=>{if(p[k])p[k]=p[k].filter(x=>x.id!==EDIT)})}
-    save();closeSheet();render();toast(L('تم الحذف','Deleted'));return}
+    save();closeSheet();render();delDone();return}
   if(a==='delYearly'){const id=t.dataset.id,y=S.yearly.find(x=>x.id===id);if(!y)return;if(!confirm(L(`حذف «${y.name}» من المصروفات السنوية؟`,`Delete "${y.name}" from yearly bills?`)))return;
     S.yearly=S.yearly.filter(x=>x.id!==id);S.periods.forEach(q=>{if(!q.end)q.fixed=q.fixed.filter(f=>!(f.yid===id&&!f.paid))});save();closeSheet();render();toast(L('تم الحذف','Deleted'));return}
   if(a==='smsPaste'){navigator.clipboard.readText().then(x=>{$('#smsIn').value=x||''}).catch(()=>toast(L('الصق الرسالة بالضغط المطوّل في المربع','Long-press the box to paste the message')));return}
@@ -3615,6 +3619,7 @@ document.addEventListener('click',e=>{
   if(a==='voiceMic'){if(VOICE.on)VOICE.stop();else VOICE.listen();return}
   if(a==='voiceSaveAll'){VOICE.saveAll(VOICE.pending);return}
   if(a==='voiceRun'){VOICE.run(($('#vText')||{}).value);return}
+  if(a==='undoDel'){const x=t.closest('.toast');if(x)x.remove();if(!UNDO)return;try{const d=JSON.parse(UNDO);UNDO=null;const keep=curId;S=d;fill();if(!S.periods.find(p=>p.id===keep))curId=(S.periods[S.periods.length-1]||{}).id;if(sheetOpen())closeSheet();save();render();toast(L('رجع زي ما كان ✓','Restored ✓'))}catch(e){}return}
   if(a==='voiceUndo'){const x=t.closest('.toast');if(x)x.remove();VOICE.undo();return}
   if(a==='moreGo'){const k=t.dataset.t;closeSheet();setTimeout(()=>go(k),80);return}
   if(a==='restore'){$('#restoreFile').click();return}
