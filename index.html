@@ -799,6 +799,58 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"] .tx .ci svg{width:26px;height:26px;stroke-width:1.7}
 :root[data-skin="beit"] .bal:not(.late):not(.dnudge){border:1px solid var(--line)!important;box-shadow:none!important;background:var(--card)!important}
 
+/* ===== v59 purity pass, all pages (Beit) ===== */
+:root[data-skin="beit"] #app[data-tab]:not([data-tab="home"]) #sub,:root[data-skin="beit"] #app:not([data-tab="daily"]) #view h2 .sub,:root[data-skin="beit"] #app[data-tab="fixed"] #view p.note,:root[data-skin="beit"] .wc .deco{display:none}
+:root[data-skin="beit"] #app[data-tab]:not([data-tab="home"]) .brand{min-height:40px}
+:root[data-skin="beit"] .item .ci{background:none!important;border-radius:0}
+:root[data-skin="beit"] .item .ci svg{width:26px;height:26px;stroke-width:1.7}
+:root[data-skin="beit"] .si{background:none!important;color:var(--accent)!important}
+:root[data-skin="beit"] .srow.danger .si{color:var(--bad)!important}
+:root[data-skin="beit"] .si svg{width:22px;height:22px}
+:root[data-skin="beit"] .wc{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+:root[data-skin="beit"] .wc :is(.n,.hint,small,.tp){color:var(--muted)!important;opacity:1}
+:root[data-skin="beit"] .wc .n i{background:none;color:var(--accent)}
+:root[data-skin="beit"] .wc .tp svg{stroke:var(--accent)}
+:root[data-skin="beit"] #view .btn:not(.ghost):not(.danger){background:none;color:var(--accent-text);box-shadow:inset 0 0 0 1.5px var(--accent)}
+:root[data-skin="beit"] #view .btn.ghost{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+:root[data-skin="beit"] #view section+section,:root[data-skin="beit"] #view h2{margin-top:22px}
+
+:root[data-skin="beit"] .wc :is(b,.vv,.nm,.num){color:var(--ink)!important}
+
+/* ===== v59 signature (Beit): bold type, filled emerald icon tiles, faint house-seal motif on key cards ===== */
+:root[data-skin="beit"] :is(.bh,.bal:not(.dnudge),.wc){position:relative;overflow:hidden;isolation:isolate}
+:root[data-skin="beit"] :is(.bh,.bal:not(.dnudge),.wc)::after{content:"";position:absolute;z-index:-1;inset-inline-end:-46px;top:50%;width:210px;height:210px;margin-top:-105px;background:var(--accent);opacity:.09;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23000' stroke-width='6' stroke-linejoin='round'%3E%3Ccircle cx='100' cy='100' r='94'/%3E%3Ccircle cx='100' cy='100' r='70'/%3E%3Cpath d='M46 98 100 52l54 46M62 86v58h76V86'/%3E%3Ccircle cx='100' cy='118' r='14'/%3E%3C/svg%3E") no-repeat center/contain;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23000' stroke-width='6' stroke-linejoin='round'%3E%3Ccircle cx='100' cy='100' r='94'/%3E%3Ccircle cx='100' cy='100' r='70'/%3E%3Cpath d='M46 98 100 52l54 46M62 86v58h76V86'/%3E%3Ccircle cx='100' cy='118' r='14'/%3E%3C/svg%3E") no-repeat center/contain;pointer-events:none}
+:root[data-skin="beit"] .bal:not(.dnudge)::after{width:150px;height:150px;margin-top:-75px;inset-inline-end:-30px}
+:root[data-skin="beit"] .wc::after{width:150px;height:150px;margin-top:-75px;inset-inline-end:-36px}
+:root[data-skin="beit"] .bh::after{opacity:.08}
+:root[data-skin="beit"] :is(.qk,.tx,.item) .ci,:root[data-skin="beit"] .bal .bi{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:14px!important;display:grid;place-items:center}
+:root[data-skin="beit"] :is(.qk,.tx,.item,.bal) :is(.ci,.bi) svg{stroke:var(--accent-ink)!important;color:var(--accent-ink)}
+:root[data-skin="beit"] .qk .ci{width:52px!important;height:52px!important}
+:root[data-skin="beit"] .qk .ci svg,:root[data-skin="beit"] .qk .vo svg{width:28px!important;height:28px!important;stroke-width:1.8}
+:root[data-skin="beit"] .qk .vo svg{width:52px!important;height:52px!important;padding:12px;box-sizing:border-box;border-radius:14px;background:var(--accent);stroke:var(--accent-ink)!important}
+:root[data-skin="beit"] .qk button{gap:10px;padding:14px 4px 12px}
+:root[data-skin="beit"] .qk button>span:not(.ci){font-size:14px;font-weight:700;min-height:2.4em}
+:root[data-skin="beit"] :is(.tx,.item) .ci{width:44px!important;height:44px!important}
+:root[data-skin="beit"] :is(.tx,.item) .ci svg{width:22px!important;height:22px!important;stroke-width:1.8}
+:root[data-skin="beit"] .bal .bi{width:46px;height:46px}
+:root[data-skin="beit"] .bal .bi svg{width:24px;height:24px}
+:root[data-skin="beit"] .si{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:12px;width:40px;height:40px}
+:root[data-skin="beit"] .si svg{stroke:currentColor;width:21px;height:21px}
+:root[data-skin="beit"] .srow.danger .si{background:var(--bad-soft)!important;color:var(--bad)!important}
+:root[data-skin="beit"] .wc .n i{background:var(--accent);color:var(--accent-ink);width:30px;height:30px;border-radius:9px}
+:root[data-skin="beit"] .bal:not(.late):not(.dnudge){background:var(--accent-soft)!important;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)!important}
+:root[data-skin="beit"] .bal:not(.dnudge) .w small{color:var(--accent-text);font-weight:600}
+:root[data-skin="beit"] .bal:not(.dnudge) .w b{font-size:16px;font-weight:700}
+:root[data-skin="beit"] :is(#view h2,.bhd b,.wgh){font-size:18px!important;font-weight:700!important}
+:root[data-skin="beit"] #app[data-tab]:not([data-tab="home"]) .brand #title{font-size:22px!important;font-weight:700}
+:root[data-skin="beit"] .bh .bv{font-weight:700;font-size:64px}
+:root[data-skin="beit"] .bh .bl{font-size:15px;font-weight:500}
+:root[data-skin="beit"] :is(.tx,.item) .w b{font-size:15.5px;font-weight:600}
+:root[data-skin="beit"] :is(.tx .a,.item .amt){font-weight:700}
+:root[data-skin="beit"] .srow .w b{font-size:15.5px;font-weight:600}
+:root[data-skin="beit"] .srow{min-height:64px}
+:root[data-theme="dark"][data-skin="beit"]{--bg:#111113;--card:#1A1A1D;--card2:#222226;--line:#2A2A2F}
+
 </style>
 </head>
 <body>
