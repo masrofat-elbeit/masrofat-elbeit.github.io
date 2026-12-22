@@ -85,7 +85,7 @@ h2 .sub{font-family:var(--f-body);font-weight:400;font-size:12px;color:var(--mut
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 
 .hero{background:var(--hero);color:var(--hero-ink);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
-.hero .house{position:absolute;inset-inline-end:-14px;bottom:-10px;width:140px;height:auto;opacity:.16;pointer-events:none}
+.hero .house{position:absolute;inset-inline-end:-14px;bottom:-10px;width:120px;height:auto;opacity:.07;pointer-events:none}
 .hero .lbl{font-size:13px;color:var(--hero-muted)}
 .hero .big{font-size:36px;font-weight:800;line-height:1.1;color:var(--accent)}
 .hero .big small{font-size:15px;font-weight:500;color:var(--hero-ink)}
@@ -141,6 +141,7 @@ h2 .sub{font-family:var(--f-body);font-weight:400;font-size:12px;color:var(--mut
 .item.paid .amt{color:var(--muted)}
 .dayhead{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);padding-top:12px;font-weight:700}
 .dayhead:first-child{padding-top:0}
+.sdanger .gt{color:var(--bad)}.sdanger .slist{border-color:color-mix(in srgb,var(--bad) 35%,var(--line))}
 .grouphead{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;padding:12px 0 4px;border-bottom:1px solid var(--line)}
 .grouphead:first-child{padding-top:0}
 .grouphead.done{color:var(--good)}
@@ -769,7 +770,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-22 · 56';
+const VER='2026-12-22 · 57';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1805,7 +1806,7 @@ function home(){
   </section>`,
     recent:()=>`<section>
     <h2>${L('آخر ما سُجّل','Latest entries')} <button class="chip" data-go="daily">${L('الكل','All')}</button></h2>
-    <div class="card list">${recent.length?recent.map(dailyItem).join(''):`<div class="empty">${closed?L('لا توجد مصروفات','No expenses'):L('اضغط + لتسجيل أول مصروف','Tap + below to add your first expense')}</div>`}</div>
+    <div class="card list">${recent.length?recent.map(d=>dailyItem(d)).join(''):`<div class="empty">${closed?L('لا توجد مصروفات','No expenses'):L('اضغط + لتسجيل أول مصروف','Tap + below to add your first expense')}</div>`}</div>
   </section>`
   };
   const classicHero=()=>`    <div class="hero">
@@ -1886,8 +1887,8 @@ function planRow(x,withX){
    <div class="meter" style="height:6px;margin:6px 0 4px"><i style="width:${i.pct}%;background:var(${isJ?'--usd':'--accent'})"></i></div>
    <span>${extra}</span></div>${withX?`<button class="x" data-delplan="${x.id}" aria-label="${L('حذف','Delete')}">×</button>`:''}</div>`;
 }
-function dailyItem(d){
-  return `<div class="item">${SKIN()==='beit'?ciHtml(d.cat):`<div class="ic">${esc(initial(catN(d.cat)))}</div>`}<div class="txt tap" data-edit="daily:${d.id}"><b>${esc(d.note||catN(d.cat))}</b><span>${esc(catN(d.cat))}${W(d.from)?' · '+L('من ','from ')+esc(W(d.from).name):''}${d.by&&SHARED()?' · 👤 '+esc(d.by):''} · ${dayName(d.date)} ${dshort(d.date)}${isRO()?'':` · <span class="hint">${L('تعديل','Edit')}</span>`}</span></div><div class="amt">${fmt(d.amount)}<small>${CUR()}</small></div>${isRO()?'':`<button class="x" data-del="daily:${d.id}" aria-label="${L('حذف','Delete')}">×</button>`}</div>`;
+function dailyItem(d,grp){
+  return `<div class="item">${SKIN()==='beit'?ciHtml(d.cat):`<div class="ic">${esc(initial(catN(d.cat)))}</div>`}<div class="txt tap" data-edit="daily:${d.id}"><b>${esc(d.note||catN(d.cat))}</b><span>${[grp&&!d.note?'':esc(catN(d.cat)),W(d.from)?L('من ','from ')+esc(W(d.from).name):'',d.by&&SHARED()?'👤 '+esc(d.by):'',grp?'':`${dayName(d.date)} ${dshort(d.date)}`,isRO()||grp?'':`<span class="hint">${L('تعديل','Edit')}</span>`].filter(Boolean).join(' · ')}</span></div><div class="amt">${fmt(d.amount)}<small>${CUR()}</small></div>${isRO()||grp?'':`<button class="x" data-del="daily:${d.id}" aria-label="${L('حذف','Delete')}">×</button>`}</div>`;
 }
 function daily(){
   const c=calc(), p=c.p; const cats=['*',...S.cats];
@@ -1900,13 +1901,13 @@ function daily(){
     <input class="srch" id="dSearch" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔍 ${L('ابحث في كل الشهور (مثلًا: سبّاك، أو 250)','Search every month (e.g. plumber, or 250)')}" aria-label="${L('بحث','Search')}">
     <div id="dRes"></div>
     <div class="chips">${cats.map(x=>`<button class="chip ${x===filter?'on':''}" data-filter="${esc(x)}">${x==='*'?L('الكل','All'):esc(catN(x))}</button>`).join('')}</div>
-    <div class="card list" id="dList">${Object.keys(groups).length?Object.entries(groups).map(([dt,arr])=>`<div class="dayhead"><span>${dayName(dt)} ${dshort(dt)}</span><span class="num">${fmt(arr.reduce((a,d)=>a+d.amount,0))}</span></div>`+arr.map(dailyItem).join('')).join(''):`<div class="empty">${L('لا توجد مصروفات هنا','No expenses here')}</div>`}</div>
+    <div class="card list" id="dList">${Object.keys(groups).length?Object.entries(groups).map(([dt,arr])=>`<div class="dayhead"><span>${dayName(dt)} ${dshort(dt)}</span><span class="num">${fmt(arr.reduce((a,d)=>a+d.amount,0))}</span></div>`+arr.map(d=>dailyItem(d,1)).join('')).join(''):`<div class="empty">${L('لا توجد مصروفات هنا','No expenses here')}</div>`}</div>
     ${isRO()?'':`<button class="btn full" data-open="daily">${L('+ إضافة مصروف','+ Add expense')}</button>`}
   </section>`;
 }
 function fixedRow(f,ro){
   const amt=QUICK&&!ro?`<input class="num" inputmode="decimal" data-qa="${f.id}" value="${f.amount}" aria-label="${esc(f.name)}">`:`${fmt(f.amount)}<small>${CUR()}</small>`;
-  return `<div class="item ${f.paid?'paid':''}"><input type="checkbox" class="chk" data-paid="${f.id}" ${f.paid?'checked':''} ${ro?'disabled':''} aria-label="${L('مدفوع','Paid')}"><div class="txt tap" data-edit="fixed:${f.id}"><b>${esc(f.name)} ${!f.paid&&!ro?dueBadge(f):''}</b><span>${esc(catN(f.cat))}${repTxt(f)?' · '+repTxt(f):''}${f.due?' · '+L('يُستحق يوم ','due on day ')+f.due:''} · ${f.paid?L('مدفوع','Paid')+(f.paidOn?' '+dshort(f.paidOn):''):(ro?L('علّم عند الدفع','Tick when paid'):`<button type="button" class="lnk" data-act="payDue" data-id="${f.id}">${L('ادفع الآن','Pay now')}</button>`)}${ro?'':` · <span class="hint">${L('✎ تعديل','✎ Edit')}</span>`}</span></div><div class="amt">${amt}</div>${ro||QUICK?'':`<button class="x" data-del="fixed:${f.id}" aria-label="${L('حذف','Delete')}">×</button>`}</div>`;
+  return `<div class="item ${f.paid?'paid':''}"><input type="checkbox" class="chk" data-paid="${f.id}" ${f.paid?'checked':''} ${ro?'disabled':''} aria-label="${L('مدفوع','Paid')}"><div class="txt tap" data-edit="fixed:${f.id}"><b>${esc(f.name)} ${!f.paid&&!ro?dueBadge(f):''}</b><span>${esc(catN(f.cat))}${repTxt(f)?' · '+repTxt(f):''}${f.due?' · '+L('يُستحق يوم ','due on day ')+f.due:''} · ${f.paid?L('مدفوع','Paid')+(f.paidOn?' '+dshort(f.paidOn):''):(ro?L('علّم عند الدفع','Tick when paid'):`<button type="button" class="lnk" data-act="payDue" data-id="${f.id}">${L('ادفع الآن','Pay now')}</button>`)}${ro?'':` · <span class="hint">${L('✎ تعديل','✎ Edit')}</span>`}</span></div><div class="amt">${amt}</div></div>`;
 }
 function planItem(x,k,ro){
   const i=plan(x,k);
@@ -1928,7 +1929,7 @@ function fixed(){
   return `<section>
     ${lockBanner(c)}${fseg}${ytip}
     ${fs==='y'&&!upFixed.length&&!dnFixed.length?'<div hidden>':''}
-    <h2>${fs==='w'?L('المصروفات الأسبوعية هذا الشهر','Weekly bills this month'):fs==='y'?L('مصروفات سنوية مستحقة هذا الشهر','Yearly bills due this month'):fs==='all'&&bt?L('كل المصروفات المتكررة','All recurring bills'):L('المصروفات الأساسية','Monthly bills')}${fs==='w'?` <span class="sub">${L('تتكرر كل أسبوع','Repeat every week')}</span>`:fs==='m'||!bt?` <span class="sub">${L('تتكرر كل شهر','Repeat every month')}</span>`:''}</h2>
+    <h2>${fs==='w'?L('المصروفات الأسبوعية هذا الشهر','Weekly bills this month'):fs==='y'?L('مصروفات سنوية مستحقة هذا الشهر','Yearly bills due this month'):fs==='all'&&bt?L('كل المصروفات الأساسية','All bills'):L('المصروفات الأساسية','Monthly bills')}${fs==='w'?` <span class="sub">${L('تتكرر كل أسبوع','Repeat every week')}</span>`:fs==='m'||!bt?` <span class="sub">${L('تتكرر كل شهر','Repeat every month')}</span>`:''}</h2>
     <div class="stats">
       <div class="stat"><span>${L('الإجمالي','Total')}</span><b>${egp(fs==='all'?c.fixedAll:upSum+dnSum)}</b></div>
       <div class="stat"><span>${L('لم يُدفع بعد','Not paid yet')}</span><b class="${upSum?'bad':'good'}">${egp(upSum)}</b></div>
@@ -2133,20 +2134,22 @@ function settingsBeit(){
     {i:'cloud',c:'#2F6FA8',t:L('المزامنة والحفظ على Google Drive','Sync and Google Drive'),s:status,sec:'sync',k:'drive google sync شريك partner'},
     {i:'down',c:'#0F8A73',t:L('تصدير كل الشهور إلى Excel','Export all months to Excel'),act:'csvAll',k:'excel csv'},
     {i:'save',c:'#637570',t:L('نسخة احتياطية','Backup'),s:L('تنزيل نسخة أو استعادتها','Download or restore a copy'),sec:'backup',k:'backup restore'},
-    {i:'refresh',c:'#C0392B',t:L('البدء من اليوم','Start from today'),s:L('يحذف الشهور والأقساط والديون','Deletes months, installments and debts'),act:'fresh',danger:1},
-    {i:'flask',c:'#637570',t:L('جرّب ببيانات تجريبية','Try sample numbers'),s:L('ستُحذف بياناتك','Your numbers will be deleted'),act:'reset'}
   ]));
   G.push(sGroup(L('عن التطبيق','About'),[
     {i:'refresh',c:'#0F5C4D',t:L('التحديث إلى أحدث إصدار','Update to the latest version'),s:L('لا يحذف أي بيانات','Deletes nothing'),v:VER.split(' · ')[0],act:'refresh',k:'update'},
     {i:'share',c:'#B5850B',t:L('شارك التطبيق','Share the app'),s:L('رمز QR ورابط','QR code and link'),open:'share'},
     {i:'shield',c:'#637570',t:L('سياسة الخصوصية','Privacy policy'),href:'privacy.html'}
   ]));
+  G.push(sGroup(L('حاجات بتمسح بياناتك','Things that delete your numbers'),[
+    {i:'refresh',c:'#C0392B',t:L('البدء من اليوم','Start from today'),s:L('يحذف الشهور والأقساط والديون','Deletes months, installments and debts'),act:'fresh',danger:1,k:'delete حذف'},
+    {i:'flask',c:'#C0392B',t:L('جرّب ببيانات تجريبية','Try sample numbers'),s:L('ستُحذف بياناتك','Your numbers will be deleted'),act:'reset',danger:1,k:'delete حذف sample'},
+    {i:'trash',c:'#C0392B',t:L('حذف كل بياناتي','Delete all my data'),s:DRIVE.linked()?L('من هذا الهاتف ومن Google Drive','From this phone and your Google Drive'):L('من هذا الهاتف نهائيًا','From this phone, for good'),act:'deleteAll',danger:1,k:'delete حذف'}
+  ]).replace('class="sg"','class="sg sdanger"'));
   return `<section class="setb">
     <button class="prof" data-act="profile"><span class="av">${avatar()}</span><span class="w"><b>${esc(pf.name)||L('اكتب اسمك','Add your name')}</b><small>${pf.home?L('بيت '+esc(pf.home),'The '+esc(pf.home)+' home')+' · ':''}${status}</small></span><span class="ed">${L('تعديل','Edit')}</span></button>
     <div class="sq">${q.map(x=>`<button type="button" data-act="${x[0]}" class="${x[3]?'on':''}" role="switch" aria-checked="${!!x[3]}">${svgI(x[1])}${x[2]}</button>`).join('')}</div>
     <label class="ssrch">${svgI('search')}<input id="setQ" type="search" placeholder="${L('ابحث: القفل، العملة، Drive','Search: lock, currency, Drive')}" autocomplete="off" aria-label="${L('ابحث في الإعدادات','Search settings')}"></label>
     <div id="setL">${G.join('')}<p class="sempty" id="setNone" hidden>${L('لا يوجد إعداد بهذا الاسم','No setting by that name')}</p></div>
-    <div class="sg"><div class="gt">&nbsp;</div><div class="slist">${sRow({i:'trash',c:'#C0392B',t:L('حذف كل بياناتي','Delete all my data'),s:DRIVE.linked()?L('من هذا الهاتف ومن Google Drive','From this phone and your Google Drive'):L('من هذا الهاتف نهائيًا','From this phone, for good'),act:'deleteAll',danger:1})}</div></div>
     <p class="vtag">${L('مصروفات البيت · الإصدار ','Home Expenses · version ')}${VER.split(' · ')[1]} · <span class="num">${VER.split(' · ')[0]}</span></p>
   </section>`}
 function setFilter(qs){const q=String(qs||'').trim().toLowerCase().split(/\s+/).filter(Boolean).map(x=>x.replace(/^ال(?=..)/,''));let any=false;
@@ -3138,8 +3141,10 @@ function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف م�
     <button class="btn full" data-act="smsSave">${L('أضفه','Add it')}</button>
   </div>`}
 /* what's new, once per version */
-const NEW_V='56';
-function newSheet(){const it=[['↩️',L('تراجع بعد المسح','Undo after deleting'),L('لو مسحت حاجة بالغلط، اضغط «تراجع» في الرسالة اللي بتظهر فوق، وترجع زي ما كانت.','Deleted something by mistake? Tap «Undo» in the message at the top and it comes back.')],
+const NEW_V='57';
+function newSheet(){const it=[['🗑️',L('المسح من جوه المصروف','Delete from inside the expense'),L('علامة × اتشالت من جنب المبلغ علشان محدش يمسح بالغلط. اضغط على المصروف وبعدين «حذف»، ولو غلطت اضغط «تراجع».','The × next to the amount is gone, so nothing is deleted by mistake. Tap the expense, then «Delete»; tap «Undo» if it was a mistake.')],
+  ['📋',L('صفحات أبسط','Simpler pages'),L('اليومي: التاريخ مرة واحدة فوق كل يوم. والإعدادات: كل حاجة بتمسح بياناتك بقت تحت خالص بالأحمر.','Daily: the date once above each day. Settings: everything that deletes your numbers is now at the very bottom, in red.')],
+  ['↩️',L('تراجع بعد المسح','Undo after deleting'),L('لو مسحت حاجة بالغلط، اضغط «تراجع» في الرسالة اللي بتظهر فوق، وترجع زي ما كانت.','Deleted something by mistake? Tap «Undo» in the message at the top and it comes back.')],
   ['🏷️',L('النوع بيفتكر آخر اختيار','The type remembers your last pick'),L('المصروف الجديد بيبدأ بآخر نوع سجّلت عليه، وفي المصروفات الأساسية «ادفع الآن» تحت كل مصروف.','A new expense starts on the last type you used, and each bill has «Pay now» under it.')],
   ['🎨',L('جرّب الشكل قبل ما تختاره','Try a look before you choose it'),L('في «الشكل» اضغط على أي شكل، والبرنامج كله يتحوّل له تجرّبه كأنك بتستخدمه، وبعدين «اختار الشكل ده» أو «رجوع». وتحت «متقدم» تختار اللي يظهر في الرئيسية.','In «Look» tap any look and the whole app turns into it, so you can try it; then «Use this look» or «Back». Under «Advanced» you choose what shows on Home.')],
   ['🔤',L('عربي وإنجليزي في نفس الجملة','Arabic and English in one sentence'),L('قل «صرفت 1250 تجديد كلود» وتتسجل «تجديد Claude». الكلمات اللي تتكتب إنجليزي تقدر تزوّدها من إعدادات الصوت.','Say «صرفت 1250 تجديد كلود» and it is saved as «تجديد Claude». Add your own words in the voice settings.')],
@@ -3211,7 +3216,7 @@ function render(){
   $('#title').textContent=pf.home?L('مصروفات ','Expenses · ')+pf.home:L('مصروفات البيت','Home Expenses');
   $('#sub').textContent=pf.name?L('مرحبًا، ','Hi, ')+pf.name:L('حساب البيت شهرًا بشهر','Your home, month by month');
   if(SKIN()==='beit'){const h=new Date().getHours(),gr=h>=4&&h<12?L('صباح الخير','Good morning'):L('مساء الخير','Good evening');$('#title').textContent=pf.name?gr+L('، ',', ')+pf.name:gr;$('#sub').textContent=pf.home?L('مصروفات ','Expenses · ')+pf.home:L('مصروفات البيت','Home Expenses');
-    const PT={wallets:[L('المحافظ','Wallets'),L('أموالك في كل مكان','Your money, everywhere')],reports:[L('التقارير','Reports'),L('أين ذهب المال','Where the money went')],settings:[L('الإعدادات','Settings'),L('حسابك وتطبيقك','Your account and app')],daily:[L('المصروفات اليومية','Daily spending'),L('كل ما صرفته يومًا بيوم','Everything you spent, day by day')],fixed:[L('المصروفات المتكررة','Recurring'),L('أسبوعية وشهرية وسنوية','Weekly, monthly and yearly')],money:[L('الدخل','Income'),L('الراتب والدخل الإضافي','Salary and extra money')]}[tab];
+    const PT={wallets:[L('المحافظ','Wallets'),L('أموالك في كل مكان','Your money, everywhere')],reports:[L('التقارير','Reports'),L('أين ذهب المال','Where the money went')],settings:[L('الإعدادات','Settings'),L('حسابك وتطبيقك','Your account and app')],daily:[L('المصروفات اليومية','Daily spending'),L('كل ما صرفته يومًا بيوم','Everything you spent, day by day')],fixed:[L('المصروفات الأساسية','Bills'),L('أسبوعية وشهرية وسنوية','Weekly, monthly and yearly')],money:[L('الدخل','Income'),L('الراتب والدخل الإضافي','Salary and extra money')]}[tab];
     if(PT){$('#title').textContent=PT[0];$('#sub').textContent=PT[1]}}
   $('#app').dataset.tab=tab;
   {const bb=$('#bellBtn'),op=openP(),n=op?dueList(op).filter(x=>x.left<=3).length+(zDueItem()?1:0):0;bb.hidden=SKIN()!=='beit'||!P();bb.setAttribute('aria-label',L('المواعيد والتذكير','Due dates and reminders')+(n?' ('+n+')':''));if(n)bb.dataset.n=n;else delete bb.dataset.n}
