@@ -581,3 +581,13 @@
 - Tested at 390: try Mizan → whole app Mizan, nothing saved; next → Raseed; changing tab keeps the bar; Back → Beit again and the sheet; try Hassala + choose → saved, still Hassala after reload. No errors.
 
 - Dec 22 2026: the owner postponed the in-app message to all users until he decides on Google Play. Do not build it before then.
+
+## v56 (published 22 Dec 2026, backup-v55) — phase 1 of the consultants' plan «حماية من الغلط»
+- The owner got a full vision canvas (Claude artifact «تصور مصروفات البيت الجديد»): phase 1 protection (v56), phase 2 page layout, phase 3 looks (maybe trim to 3), graphics/icon only at Google Play time. Owner: keep the current icon as is (the $ on it does not matter).
+- Undo after any delete: `delSnap()` keeps a JSON copy of S before a delete (`data-del`, `delEdit`, `delDebtPay`); `delDone()` shows a toast with «تراجع» (`undoToast(t,'undoDel')`); `undoDel` puts S back, `fill()`, save, render. The copy is dropped after 7.5 s.
+- New expense starts on the type of the last expense added in the month (was always `S.cats[0]`).
+- Same-day expenses: the newest is listed first (`.reverse()` before the date sort) in the daily list, beit recent and classic recent.
+- Quick-add tiles show «آخر مرة N».
+- Bills: «علّم عند الدفع» became a «ادفع الآن» link (`payDue`) that opens the pay sheet.
+- Version label in Settings/«ما الجديد» now uses the number in `VER` (was `NEW_V`). `NEW_V`='56' with 2 new what's-new items.
+- Beit only: the home bill «سجّل الدفع» is now a dark «ادفع» button, and the + FAB is a rounded square (was a circle).
