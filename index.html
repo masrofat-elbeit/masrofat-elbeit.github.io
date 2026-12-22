@@ -773,6 +773,32 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"] #app[data-tab]:not([data-tab="home"]) .brand #title{color:var(--accent-text);font-weight:700}
 :root[data-skin="beit"] .dayhead span:last-child,:root[data-skin="beit"] .grouphead .num{color:var(--accent-text)}
 
+/* ===== v59 purity pass (Beit): fewer things per screen, more air, line icons without boxes ===== */
+:root[data-skin="beit"] #app[data-tab="home"] #sub,:root[data-skin="beit"] .month small,:root[data-skin="beit"] .bh .bl svg,:root[data-skin="beit"] .bh .mrow,:root[data-skin="beit"] .mtrack>u,:root[data-skin="beit"] .bhd em,:root[data-skin="beit"] .bal .more,:root[data-skin="beit"] .qk small{display:none}
+:root[data-skin="beit"] .bh{padding:22px 20px 18px;gap:8px;border-radius:22px}
+:root[data-skin="beit"] .bh .bl{font-size:14px;color:var(--muted)}
+:root[data-skin="beit"] .bh .bv{font-size:60px;line-height:1;margin:4px 0 2px}
+:root[data-skin="beit"] .bh .bv small{font-size:16px;color:var(--muted);opacity:1}
+:root[data-skin="beit"] .bh .bs{font-size:13.5px;color:var(--muted)}
+:root[data-skin="beit"] .mtrack{height:4px;margin-top:10px}
+:root[data-skin="beit"] .hst{gap:0;margin-top:12px;border-top:1px solid var(--line);padding-top:14px}
+:root[data-skin="beit"] .hst>div{border:0!important;padding:0 2px;background:none}
+:root[data-skin="beit"] .hst>div+div{border-inline-start:1px solid var(--line)!important;padding-inline-start:16px}
+:root[data-skin="beit"] .hst small{font-size:12.5px;color:var(--muted)}
+:root[data-skin="beit"] .hst b{font-size:19px}
+:root[data-skin="beit"] #app[data-tab="home"] section{margin-top:26px}
+:root[data-skin="beit"] #app[data-tab="home"] .bhd{margin-top:26px}
+:root[data-skin="beit"] .qk button{min-height:0;padding:14px 4px;gap:8px;border-radius:18px}
+:root[data-skin="beit"] .qk button>span:not(.ci){min-height:2.6em}
+:root[data-skin="beit"] :is(.qk,.tx,.bal) .ci,:root[data-skin="beit"] .bal .bi{background:none!important;border-radius:0}
+:root[data-skin="beit"] .qk .ci{width:40px;height:40px;padding:0}
+:root[data-skin="beit"] .tx{padding-block:14px}
+:root[data-skin="beit"] .tx .ci{width:28px;height:28px}
+
+:root[data-skin="beit"] .qk .ci svg,:root[data-skin="beit"] .qk button>svg,:root[data-skin="beit"] .qk .vo svg{width:34px!important;height:34px!important;stroke-width:1.6}
+:root[data-skin="beit"] .tx .ci svg{width:26px;height:26px;stroke-width:1.7}
+:root[data-skin="beit"] .bal:not(.late):not(.dnudge){border:1px solid var(--line)!important;box-shadow:none!important;background:var(--card)!important}
+
 </style>
 </head>
 <body>
