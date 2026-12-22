@@ -1,6 +1,6 @@
 # تسليم «مصروفات البيت» (Handover)
 
-آخر تحديث: 22 ديسمبر 2026 (نسخة 59 على `main`، `CACHE='masrofat-v81'`، شوف `## v59` في الآخر)
+آخر تحديث: 22 ديسمبر 2026 (نسخة 60 على `main`، `CACHE='masrofat-v82'`، شوف `## v60` في الآخر)
 
 ## 📋 قايمة تنفيذ جوجل بلاي (المالك قال «احفظلي ده كله لوقت التنفيذ»، 13 ديسمبر 2026)
 لما المالك يقول «يلا نعمل جوجل بلاي»، ابدأ من هنا. التفاصيل في قسم «💰 قرار السعر» تحت.
@@ -626,3 +626,8 @@ The owner asked for a "pure" brand like a work app he admires (one accent, bold 
 - What's new (`NEW_V='59'`): three items about the look.
 - CSS note: `:is(.bh,.bal:not(.dnudge),.wc)::after` has high specificity; size the wallet seal with `.wc.wc::after`.
 - Design canvas (owner's artifact) has the identity board and real screenshots.
+
+## v60 (published 22 Dec 2026, backup-v59, CACHE masrofat-v82)
+- Owner: home felt empty after v59 (his bills were all paid, so the bills section was a bare title). Brought back, quietly: bills status beside the title, «آخر مرة» + amount under quick tiles, the month range under the month, dates under the bar.
+- When every bill is paid, beit home shows the same gold bill card: «المصروفات الأساسية - تم الدفع», count and total, button «عرض» (goes to bills); the section title is hidden then (`.bhd:has(+ .bal.done)`), owner said it repeated.
+- Open question from the owner after v60: beit (light) now looks too much like the «ميزان» look (both green hero). He asked for a new proposal for beit; not decided yet.
