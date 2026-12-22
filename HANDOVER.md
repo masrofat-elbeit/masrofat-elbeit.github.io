@@ -605,3 +605,4 @@
   - Beit dark `--muted` #C4B7AB.
   - Contrast check script: scratchpad `audit.js` (not in repo). The tiny counts in the bills segment are still a little faint.
 - Ask the owner to confirm with battery saver on after publishing; it was not reproducible here.
+- Publishing tip: push the backup branch, wait a few seconds, then push main. Pushed together, Pages once built the backup commit instead of main and needed another push.
