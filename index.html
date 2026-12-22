@@ -774,7 +774,7 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"] .dayhead span:last-child,:root[data-skin="beit"] .grouphead .num{color:var(--accent-text)}
 
 /* ===== v59 purity pass (Beit): fewer things per screen, more air, line icons without boxes ===== */
-:root[data-skin="beit"] #app[data-tab="home"] #sub,:root[data-skin="beit"] .month small,:root[data-skin="beit"] .bh .bl svg,:root[data-skin="beit"] .bh .mrow,:root[data-skin="beit"] .mtrack>u,:root[data-skin="beit"] .bhd em,:root[data-skin="beit"] .bal .more,:root[data-skin="beit"] .qk small{display:none}
+:root[data-skin="beit"] #app[data-tab="home"] #sub,:root[data-skin="beit"] .bh .bl svg,:root[data-skin="beit"] .mtrack>u,:root[data-skin="beit"] .bal .more{display:none}
 :root[data-skin="beit"] .bh{padding:22px 20px 18px;gap:8px;border-radius:22px}
 :root[data-skin="beit"] .bh .bl{font-size:14px;color:var(--muted)}
 :root[data-skin="beit"] .bh .bv{font-size:60px;line-height:1;margin:4px 0 2px}
@@ -786,8 +786,8 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"] .hst>div+div{border-inline-start:1px solid var(--line)!important;padding-inline-start:16px}
 :root[data-skin="beit"] .hst small{font-size:12.5px;color:var(--muted)}
 :root[data-skin="beit"] .hst b{font-size:19px}
-:root[data-skin="beit"] #app[data-tab="home"] section{margin-top:26px}
-:root[data-skin="beit"] #app[data-tab="home"] .bhd{margin-top:26px}
+:root[data-skin="beit"] #app[data-tab="home"] section{margin-top:20px}
+:root[data-skin="beit"] #app[data-tab="home"] .bhd{margin-top:20px}
 :root[data-skin="beit"] .qk button{min-height:0;padding:14px 4px;gap:8px;border-radius:18px}
 :root[data-skin="beit"] .qk button>span:not(.ci){min-height:2.6em}
 :root[data-skin="beit"] :is(.qk,.tx,.bal) .ci,:root[data-skin="beit"] .bal .bi{background:none!important;border-radius:0}
@@ -910,6 +910,13 @@ body.pvon #app{padding-bottom:150px}
 .tl.mon em{font-style:normal;font-size:12.5px;color:var(--muted)}
 :root[data-skin="beit"]:not([data-theme="dark"]) .av{background:#EFE7DC!important;color:#2B2420!important}
 
+/* v60: home not empty: bills status line back, «آخر مرة» back under quick tiles (quiet) */
+:root[data-skin="beit"] .bhd em{font-size:13px;color:var(--muted);font-style:normal}
+:root[data-skin="beit"] .qk small{display:block;font-size:11.5px;line-height:1.35;color:var(--muted)}
+:root[data-skin="beit"] .qk small .num{color:var(--ink);font-weight:600}
+:root[data-skin="beit"] .bh .mrow{font-size:12.5px;margin-top:2px}
+:root[data-skin="beit"]:not([data-theme="dark"]) .bh .mrow{color:rgba(255,255,255,.72)}
+
 </style>
 </head>
 <body>
@@ -939,7 +946,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-22 · 59';
+const VER='2026-12-22 · 60';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
