@@ -1,6 +1,6 @@
 # تسليم «مصروفات البيت» (Handover)
 
-آخر تحديث: 20 ديسمبر 2026 (نسخة 55 على `main`، `CACHE='masrofat-v77'`، شوف `## v55` في الآخر)
+آخر تحديث: 22 ديسمبر 2026 (نسخة 59 على `main`، `CACHE='masrofat-v81'`، شوف `## v59` في الآخر)
 
 ## 📋 قايمة تنفيذ جوجل بلاي (المالك قال «احفظلي ده كله لوقت التنفيذ»، 13 ديسمبر 2026)
 لما المالك يقول «يلا نعمل جوجل بلاي»، ابدأ من هنا. التفاصيل في قسم «💰 قرار السعر» تحت.
@@ -613,3 +613,16 @@
   - Now `--bg:#0F0F10`, `--card:#1A1A1C`, `--ink:#FAFAFA`, `--muted:#ABABB0`, hero `#1A5C46`, gold `#F2C14E`.
   - Type icons are brighter in dark: `.ci` 24% tint and a lighter stroke.
 - The owner's v56 screenshot looked force-darkened by the phone: the gold bar showed brown and the cream FAB grey. Confirm on his phone that v58 shows the real colours.
+
+## v59 (published 22 Dec 2026, backup-v58, CACHE masrofat-v81): the Beit identity
+The owner asked for a "pure" brand like a work app he admires (one accent, bold type, a signature motif), but his own. Settled with him screen by screen; all rules are in the v59 CSS blocks at the end of the `<style>` (search `v59`). The logo/icon did NOT change: he wants to keep it.
+- Font stays Readex Pro (beit); titles and numbers bolder and bigger. Less text everywhere: page subtitles, dates under the bar, «آخر مرة» under quick tiles, the bills summary line are hidden in beit.
+- House seal (house inside two circles + coin, a CSS mask SVG) is the signature, faint, only on money cards: the big card, the bill card (gold, behind «ادفع»), and wallet cards (large watermark, owner chose option 3).
+- Dark (owner said keep as agreed): near-black `#111113`, cards `#1A1A1D`, emerald accent `#1FCB93` for buttons, + and the bill card; type icons filled in their own colour with white icon.
+- Light (owner's picks): original cream page `#F8F4ED`; big card deep emerald gradient with gold bar, gold «ج.م» and gold hairline; «ادفع», + and the mic tile in dark ink `#2B2420` (rule: buttons take the colour opposite the big card); bill card gold border + gold icon tile; type icons soft tint in their own colour; wallet cards keep their colours; transfer button soft beige.
+- Category icons were briefly all green; the owner rejected that (away from the logo's spirit). Keep each type's own colour.
+- Big card opening moment (home, once per launch, skipped with reduced motion): number counts up, bar fills, one light sweep. Code: the `HERO_DONE` wrapper around `render` just before the first `render()` call.
+- «ملخص الشهر»: when it would only show income, it is one wide card with income / spent / left (left = `c.cash`, same as «المتاح معك») and a bar.
+- What's new (`NEW_V='59'`): three items about the look.
+- CSS note: `:is(.bh,.bal:not(.dnudge),.wc)::after` has high specificity; size the wallet seal with `.wc.wc::after`.
+- Design canvas (owner's artifact) has the identity board and real screenshots.
