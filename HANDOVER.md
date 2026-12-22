@@ -591,3 +591,17 @@
 - Bills: «علّم عند الدفع» became a «ادفع الآن» link (`payDue`) that opens the pay sheet.
 - Version label in Settings/«ما الجديد» now uses the number in `VER` (was `NEW_V`). `NEW_V`='56' with 2 new what's-new items.
 - Beit only: the home bill «سجّل الدفع» is now a dark «ادفع» button, and the + FAB is a rounded square (was a circle).
+
+## v57 (published 22 Dec 2026, backup-v56) — phase 2 «ترتيب الصفحات» + night mode
+- Daily list (grouped by day): rows don't repeat the date or «تعديل», and show the type under the name only when there is a note. `dailyItem(d,grp)`; other callers pass one arg only (careful: `.map(dailyItem)` would pass the index).
+- No × next to amounts in the daily list and bills; delete from the item's sheet («حذف»), which has undo (v56).
+- One name: «المصروفات الأساسية» (page title and «كل المصروفات الأساسية»).
+- Settings: «البدء من اليوم», «جرّب ببيانات تجريبية», «حذف كل بياناتي» together in a last red group «حاجات بتمسح بياناتك» (`.sdanger`).
+- Classic hero house drawing fainter (opacity .07).
+- Night mode. The owner said: when battery saver turns the phone dark, the app looks worse than in normal mode.
+  - Added `<meta name="color-scheme" content="light dark">` so phones/browsers don't force-darken the page.
+  - «مثل الهاتف» now sets `data-theme="dark"` itself (early script + `applyTheme`, plus a matchMedia change listener), so it gets exactly the same dark colours as choosing «غامق».
+  - Beit `.btn.usd` text uses `--accent-ink` (was white on a light button in dark).
+  - Beit dark `--muted` #C4B7AB.
+  - Contrast check script: scratchpad `audit.js` (not in repo). The tiny counts in the bills segment are still a little faint.
+- Ask the owner to confirm with battery saver on after publishing; it was not reproducible here.
