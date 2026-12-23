@@ -638,3 +638,5 @@ The owner asked for a "pure" brand like a work app he admires (one accent, bold 
 - Quick tiles: «آخر مرة» and amount removed again (owner).
 - Owner rejected two rounds of whole-new home concepts (roof/rooms, month strip, ledger, bento, card stack, bank card): he prefers the current layout. Don't propose a redesign again unless he asks.
 - Owner "fired" the CEO/COO advisor roles: no more sub-agent advisor rounds; show one picture and a short honest opinion.
+- 23 Dec: owner confirmed the new look shows with its real colours on his phone (the force-dark worry from v56 is closed).
+- Google Play (and the in-app message to users that goes with it) is postponed until the user counter shows more than 14 people using the app. Remind him only when he asks about users or Google Play.
