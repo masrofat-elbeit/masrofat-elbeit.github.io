@@ -1,6 +1,6 @@
 // Offline support. The app opens straight from the phone's copy, with or without internet,
 // and quietly fetches the newest version in the background for the next time it opens.
-const CACHE='masrofat-v83';
+const CACHE='masrofat-v84';
 const FONTS='masrofat-fonts'; // Google Fonts, kept across versions so the app looks the same offline
 const REM='masrofat-remind'; // reminder names and dates, written by the app on this phone (never sent anywhere)
 const FILES=['./','./index.html','./manifest.webmanifest','./icon2-192.png','./icon2-512.png','./icon3-180.png','./qr.png','./icon3-maskable-512.png','./logo.png','./privacy.html'];
@@ -32,7 +32,7 @@ async function remind(){
   const now=new Date(),t=dstr(now),tm=dstr(new Date(now.getTime()+864e5)),ar=j.lang!=='en',sent=new Set(j.sent||[]);
   for(const x of j.items||[]){const when=x.date===t?'d':x.date===tm?'t':null;if(!when)continue;const key=x.id+'|'+x.date+'|'+when;if(sent.has(key))continue;
     await self.registration.showNotification(ar?(when==='d'?'اليوم موعد: ':'غدًا موعد: ')+x.name:(when==='d'?'Due today: ':'Due tomorrow: ')+x.name,
-      {body:ar?'افتح «مصروفات البيت» لتسجّله مدفوعًا.':'Open Home Expenses to mark it paid.',icon:'icon2-192.png',tag:key,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',data:{url:'./index.html'}});
+      {body:ar?'افتح «مصروفاتي» لتسجّله مدفوعًا.':'Open Masrofati to mark it paid.',icon:'icon2-192.png',tag:key,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',data:{url:'./index.html'}});
     sent.add(key)}
   // evening reminder to record the day, only if nothing was recorded today (the app keeps the date of the last expense here)
   if(j.daily&&now.getHours()>=20&&j.daily.last!==t&&!sent.has('daily|'+t)){
