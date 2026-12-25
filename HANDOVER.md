@@ -706,3 +706,11 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - features.html dark: privacy box and main button readable. stats.html has a dark mode.
 - Second review fixes: more standard-Arabic wording; greeting also when the installed app is opened again after more than a minute in the background (visibilitychange); voice sheet says «لحظة…» during the greeting; listen() cancels any speech still playing and say() cancels a stuck voice after its limit; «·» kept with «دفعت X من Y»; internet colour brown (#8A5A3C); fallback wallet colours teal/plum instead of black/usd; greeting says «مساء الخير» before 4 am like the header; fingerprint prompt name «مصروفاتي»; colour-scheme meta on the public pages.
 - Third review: closing the voice sheet during the greeting no longer starts the mic (VOICE.sid; stale recognition events ignored); «أنفقت» label translated in English mode; voice example «بنزين 700 أمس».
+
+## v69 (Dec 25) — dark look: big card dark ink with gold
+- Owner's pick (after three design advisers compared v67 and v68 dark): in the dark look the big home card is dark ink with gold, same as the light look (rules copied from the light .bh rules to `:root[data-theme="dark"][data-skin="beit"] .bh`, placed last so they win over the older green dark rules).
+- Dark wallet card «راتب لم يُحوَّل» is a clear amber (tint base #E09A1A); wallet card small text 92% white.
+- Dark chart/icon colours (DKC map in chartCol): fuel #E3C44A, outings #4C8DF0, gifts #FF9EAD, transport #A0D8EF, kids #B19FD1, custom-category grey #7C867C; donut «أخرى» #C9C9C9 in dark. Picked by ΔE2000 incl. Machado deutan/protan and ≥3:1 on the dark card.
+- Solid icon tiles in dark use `--ci-ink` from inkOn(): dark glyph #16181A on light tiles, white on dark ones.
+- Over-budget bars are striped (both looks), next to «⚠️ تجاوزت بـ».
+- VER 69, CACHE masrofat-v91. Reviewed by four independent review passes until READY; upgrade.js, pm.js strict, vt3.js pass.
