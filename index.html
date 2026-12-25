@@ -2317,7 +2317,7 @@ const RMD=()=>DEV('masrofat_rm_daily','0')==='1';     // evening reminder to rec
 function applyTheme(){const t=THEME()||(isDark()?'dark':''),r=document.documentElement;if(t)r.setAttribute('data-theme',t);else r.removeAttribute('data-theme')} // «like the phone» gets the same dark colours as choosing dark
 const phoneDark=()=>!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
 function setTheme(t){setDEV('masrofat_theme',t);setDEV('masrofat_theme_sys',t?(phoneDark()?'dark':'light'):null)} // a choice in the app holds until the phone itself changes mode
-try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(THEME())setTheme(null);applyTheme();try{applyLook()}catch(e){}try{render()}catch(e){}})}catch(e){}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(THEME())setTheme(null);applyTheme();try{applyLook()}catch(e){}try{if(!typing())render()}catch(e){}})}catch(e){}
 const isDark=()=>THEME()?THEME()==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
 let ACX=null;
 function buzz(){if(!SND())return;try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}
@@ -4432,7 +4432,8 @@ setTimeout(()=>{try{if(location.hostname!=='masrofat-elbeit.github.io'||!navigat
   // Wait while a sheet is open so nothing the user is typing is lost.
   const had=!!navigator.serviceWorker.controller;let done=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||done)return;done=true;
-    const ov=document.getElementById('overlay'),go=()=>location.reload();
+    const ov=document.getElementById('overlay'),busy=()=>{const a=document.activeElement;return !!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))};
+    const go=()=>{if(busy()){document.addEventListener('focusout',()=>setTimeout(go,300),{once:true});return}location.reload()}; // never while something is being typed
     if(!ov||!ov.innerHTML.trim())return go();
     new MutationObserver((m,o)=>{if(!ov.innerHTML.trim()){o.disconnect();go()}}).observe(ov,{childList:true})});
   navigator.serviceWorker.register('sw.js').catch(()=>{});
