@@ -684,7 +684,7 @@ Voice greeting on open was unreliable: sometimes silent with the mic starting at
 - NOT done: a pre-recorded greeting clip (would avoid TTS engine start-up on Android entirely, since installed home-screen apps may autoplay audio). Needs an Arabic voice recording; this environment has no Arabic TTS and cannot reach one.
 - Test: tools/vt2.js (normal, blocked, silent).
 
-## v67 (prepared 25 Dec 2026, waiting for the owner's «انشر»; sw CACHE masrofat-v89, VER 67, NEW_V stays 64)
+## v67 (published 25 Dec 2026 on the owner's «انشر», backup-v66; sw CACHE masrofat-v89, VER 67, NEW_V stays 64)
 - privacy.html rewritten in standard Arabic under the name «مصروفاتي», dated 25 Dec 2026, with a new section on allowances recorded from the person's own phone (what the WhatsApp link carries; file masrofati-….json in the person's Drive shared with the owner's email). English part updated the same way. Drive file name unchanged: masrofat-elbeit-data.json.
 - stats.html: name «مصروفاتي», standard Arabic, says it counts phones and started Dec 20.
 - New features.html: public features page (Readex Pro, «بيت» colours, logo, Open Graph tags), install button → ./?install=1, «أرسل هذه الصفحة». Cached by sw.
