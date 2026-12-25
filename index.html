@@ -1717,13 +1717,13 @@ function addExpense(c){const target=periodFor(c.date);if(!target||isRO(target))r
   const rec={id:uid(),date:c.date,cat:c.cat,amount:c.amount,note:c.note||''};if(bkTag())rec.bk=bkTag();if(W(c.from)){rec.from=c.from;if(W(c.from).cur)rec.fxr=RATEOF(W(c.from).cur)||undefined}if(SHARED()&&myName())rec.by=myName();target.daily.push(rec);return rec}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const VL=()=>S.voiceLang||LANG; // the language the microphone listens for (Arabic or English), whatever the app's language
-const VOICE={rec:null,on:false,last:null,
+const VOICE={rec:null,on:false,last:null,sid:0,
   greet(spoken){const h0=new Date().getHours(),h=h0<4?20:h0,n0=(S.profile.name||'').trim(),n=LANG==='en'?n0:(arName(n0)||(spoken?'':n0));return (h<12?L('صباح الخير','Good morning'):L('مساء الخير','Good evening'))+(n?(LANG==='en'?', ':' يا ')+n:'')+L('، كيف أساعدك؟',', how can I help?')},
   /* speak, then call then() only after the voice has really finished, so the microphone never hears the greeting.
      Android can take a few seconds to start its voice engine the first time, and its onstart event is not reliable,
      so we watch speechSynthesis.speaking/pending instead of cutting the greeting off. If the phone refuses to speak,
      we go straight on (then), so the app still listens without a tap, for hands-free use. */
-  say(text,then){const go=()=>{then&&then()};if(!('speechSynthesis' in window)){go();return}
+  say(text,then){const id=++VOICE.sid,go=()=>{if(id===VOICE.sid&&then)then()};if(!('speechSynthesis' in window)){go();return}
     try{const ss=speechSynthesis;if(ss.speaking||ss.pending)ss.cancel();const u=new SpeechSynthesisUtterance(text),ar=LANG!=='en';u.lang=ar?'ar-EG':'en-US';
       const v=VOICE.voice(ar);if(v)u.voice=v;u.rate=1.02;let done=false,heard=false,iv=0;const t0=Date.now(),lim=2500+text.length*130;
       const fin=()=>{if(done)return;done=true;clearInterval(iv);setTimeout(go,250)};
@@ -1733,19 +1733,19 @@ const VOICE={rec:null,on:false,last:null,
       ss.speak(u)}catch(e){go()}},
   voice(ar){try{const vs=speechSynthesis.getVoices()||[];return ar?(vs.find(x=>/^ar[-_]EG/i.test(x.lang))||vs.find(x=>/^ar/i.test(x.lang))):null}catch(e){return null}},
   status(t){const el=$('#vStatus');if(el)el.textContent=t},
-  listen(){
+  listen(){VOICE.sid++;
     try{if('speechSynthesis' in window&&speechSynthesis.speaking)speechSynthesis.cancel()}catch(e){}
     if(!SR){this.status(L('اكتب الأمر أو استخدم ميكروفون لوحة المفاتيح، ثم اضغط «نفّذ».','Type the command or use your keyboard\'s microphone, then tap "Do it".'));const i=$('#vText');if(i)i.focus();return}
     try{if(this.rec)this.rec.abort()}catch(e){}
     const r=new SR();this.rec=r;r.lang=VL()==='en'?'en-US':'ar-EG';r.interimResults=true;r.maxAlternatives=1;r.continuous=false;
-    r.onstart=()=>{this.on=true;const m=$('#vMic');if(m)m.classList.add('live');this.status(L('أستمع إليك…','Listening…'))};
-    r.onresult=e=>{let txt='',fin=false;for(const x of e.results){txt+=x[0].transcript;if(x.isFinal)fin=true}const i=$('#vText');if(i)i.value=txt;if(fin)this.run(txt)};
-    r.onerror=e=>{this.on=false;const m=$('#vMic');if(m)m.classList.remove('live');
+    r.onstart=()=>{if(this.rec!==r)return;this.on=true;const m=$('#vMic');if(m)m.classList.add('live');this.status(L('أستمع إليك…','Listening…'))};
+    r.onresult=e=>{if(this.rec!==r)return;let txt='',fin=false;for(const x of e.results){txt+=x[0].transcript;if(x.isFinal)fin=true}const i=$('#vText');if(i)i.value=txt;if(fin)this.run(txt)};
+    r.onerror=e=>{if(this.rec!==r)return;this.on=false;const m=$('#vMic');if(m)m.classList.remove('live');
       this.status(e.error==='not-allowed'||e.error==='service-not-allowed'?L('اضغط على الميكروفون للتحدث. إذا لم يعمل، اسمح للتطبيق باستخدام الميكروفون من إعدادات المتصفح.','Tap the microphone to talk. If it does not work, allow the microphone in your browser settings.'):e.error==='no-speech'?L('لم أسمع شيئًا. اضغط على الميكروفون وتحدث.','I heard nothing. Tap the microphone and talk.'):L('تعذّر الاستماع. اكتب الأمر بدلًا من ذلك.','Could not listen. Type the command instead.'))};
-    r.onend=()=>{this.on=false;const m=$('#vMic');if(m)m.classList.remove('live')};
+    r.onend=()=>{if(this.rec!==r)return;this.on=false;const m=$('#vMic');if(m)m.classList.remove('live')};
     try{r.start()}catch(e){this.status(L('اضغط على الميكروفون للتحدث.','Tap the microphone to talk.'))}
   },
-  stop(){try{this.rec&&this.rec.abort()}catch(e){}this.on=false;try{speechSynthesis.cancel()}catch(e){}},
+  stop(){VOICE.sid++;try{this.rec&&this.rec.abort()}catch(e){}this.on=false;try{speechSynthesis.cancel()}catch(e){}},
   run(text){
     text=String(text||'').trim();if(!text)return;
     const list=parseCmd(text);
@@ -1801,7 +1801,7 @@ function voiceSheet(){
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vSaveNow" class="chk" ${S.voiceSave==='auto'?'checked':''}> ${L('احفظ المصروف مباشرة دون الضغط على «حفظ»','Save the expense right away, without tapping "Save"')}</label>
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vListenOpen" class="chk" ${S.voiceAuto?'checked':''}> ${L('استمع إليّ مباشرة عند فتح التطبيق','Listen to me as soon as the app opens')}</label>
     <button class="btn ghost full" data-act="venOpen">🔤 ${L('كلمات تُكتب بالإنجليزية','Words written in English')} · <span class="num">${VENL().length}</span></button>
-    <p class="note" style="margin:0" ${VL()==='en'?'dir="ltr"':''}>${VL()==='en'?'Examples: "Spent 250 on vegetables" · "Fuel 500 and groceries 300" · "Taxi 120 yesterday" · "Paid 150 for medicine from Cash wallet" · "Got my salary 1400 dollars".':L('أمثلة: «صرفت 250 على خضار» · «بنزين 500 وخضار 300 وعصير 150» · «بنزين 700 امبارح» · «دفعت 150 مواصلات من فودافون كاش» · «استلمت الراتب 1400 دولار».','Examples: "Spent 250 on vegetables" · "Fuel 700 yesterday" · "Got my salary 1400 dollars".')+L(' ويمكنك التحدث بالإنجليزية أيضًا.',' You can also speak Arabic.')}</p></div>`;
+    <p class="note" style="margin:0" ${VL()==='en'?'dir="ltr"':''}>${VL()==='en'?'Examples: "Spent 250 on vegetables" · "Fuel 500 and groceries 300" · "Taxi 120 yesterday" · "Paid 150 for medicine from Cash wallet" · "Got my salary 1400 dollars".':L('أمثلة: «صرفت 250 على خضار» · «بنزين 500 وخضار 300 وعصير 150» · «بنزين 700 أمس» · «دفعت 150 مواصلات من فودافون كاش» · «استلمت الراتب 1400 دولار».','Examples: "Spent 250 on vegetables" · "Fuel 700 yesterday" · "Got my salary 1400 dollars".')+L(' ويمكنك التحدث بالإنجليزية أيضًا.',' You can also speak Arabic.')}</p></div>`;
 }
 /* the Arabic voice cannot read a name written in Latin letters (Ahmed was read as «عم»): use the Arabic spelling of common names, otherwise say no name */
 const AR_NAMES={ahmed:'أحمد',ahmad:'أحمد',ahmd:'أحمد',mohamed:'محمد',mohammed:'محمد',mohamad:'محمد',mohammad:'محمد',muhammad:'محمد',muhammed:'محمد',mahmoud:'محمود',mahmud:'محمود',mostafa:'مصطفى',mustafa:'مصطفى',moustafa:'مصطفى',ali:'علي',omar:'عمر',omer:'عمر',amr:'عمرو',khaled:'خالد',khalid:'خالد',hassan:'حسن',hasan:'حسن',hussein:'حسين',hussain:'حسين',hossam:'حسام',ibrahim:'إبراهيم',ebrahim:'إبراهيم',youssef:'يوسف',yousef:'يوسف',yousif:'يوسف',yusuf:'يوسف',abdallah:'عبد الله',abdullah:'عبد الله',abdelrahman:'عبد الرحمن',abdulrahman:'عبد الرحمن',tarek:'طارق',tariq:'طارق',karim:'كريم',kareem:'كريم',hany:'هاني',hani:'هاني',sameh:'سامح',samy:'سامي',sami:'سامي',waleed:'وليد',walid:'وليد',yasser:'ياسر',ayman:'أيمن',ashraf:'أشرف',osama:'أسامة',usama:'أسامة',sherif:'شريف',sharif:'شريف',emad:'عماد',adel:'عادل',essam:'عصام',islam:'إسلام',eslam:'إسلام',hamza:'حمزة',ziad:'زياد',zeyad:'زياد',saad:'سعد',said:'سعيد',saeed:'سعيد',salah:'صلاح',magdy:'مجدي',nader:'نادر',nabil:'نبيل',fady:'فادي',fadi:'فادي',mina:'مينا',george:'جورج',peter:'بيتر',john:'جون',bassem:'باسم',haytham:'هيثم',haitham:'هيثم',marwan:'مروان',mazen:'مازن',adham:'أدهم',yehia:'يحيى',yahia:'يحيى',yahya:'يحيى',seif:'سيف',saif:'سيف',belal:'بلال',bilal:'بلال',anas:'أنس',ammar:'عمار',moaz:'معاذ',fathy:'فتحي',gamal:'جمال',jamal:'جمال',kamal:'كمال',
@@ -3595,7 +3595,7 @@ function pSheet(kind,o){
   if(kind==='pView'){const x=o,s=pStat(x),me=(S.profile&&S.profile.name)||L('صاحب الحساب','the account owner');
     return `<h3>${L('ما ','What ')}${pG(x,'تراه','يراه')} ${esc(x.name)}</h3>
     <p class="note" style="margin:0">${L('هكذا يظهر التطبيق على هاتف ','How the app looks on the phone of ')}${esc(x.name)}${L(' بعد أن يفتح الرابط.',' after opening the link.')}</p>
-    <div class="wtot"><small>${L('مصروف من ','Allowance from ')}${esc(me)}</small><b><span class="num">${fmt(s.left)}</span> <small>${CUR()} ${L('متبقية','left')}</small></b><small>${L('وصلك ','You got ')}${fmt(s.avail)} · ${pG(x,'أنفقتِ','أنفقت')} ${fmt(s.spent)}</small></div>
+    <div class="wtot"><small>${L('مصروف من ','Allowance from ')}${esc(me)}</small><b><span class="num">${fmt(s.left)}</span> <small>${CUR()} ${L('متبقية','left')}</small></b><small>${L('وصلك ','You got ')}${fmt(s.avail)} · ${L(pG(x,'أنفقتِ','أنفقت'),'spent')} ${fmt(s.spent)}</small></div>
     <button class="btn full" data-act="pLog" data-id="${x.id}">${pG(x,'سجّلي مصروف','سجّل مصروف')}</button>
     <div class="card list">${[...x.entries].sort((m,n)=>n.date.localeCompare(m.date)).map(e=>`<div class="item"><div class="txt"><b>${esc(e.note||L('مصروف','Spending'))}</b><span>${dshort(e.date)}</span></div><div class="amt">${fmt(e.amount)}</div></div>`).join('')}</div>
     <p class="note" style="margin:0">${pG(x,'ما تسجّلينه','ما تسجّله')} ${L('هنا يراه ','here is seen by ')}${esc(me)}. ${L('أما أموالك الخاصة','Your own money')}${x.role==='الزوجة'?L(' ودخلك من عملك',' and income from your job'):''} ${L('فتبقى لك، ولا يراها أحد.','stay with you; nobody sees them.')}</p>`}
@@ -3790,7 +3790,7 @@ function pmBody(){const st=PM.st,me=st.ownerName||st.owner,f=st.g==='f',left=PM.
     <button class="btn ghost full" data-act="pmLeave">${L('ليس الآن','Not now')}</button></div>`;
   const ents=[...(st.entries||[])].sort((a,b)=>b.date.localeCompare(a.date));
   return `<div class="pmbox" style="display:flex;flex-direction:column;gap:10px">
-    <div class="wtot"><small>${L('مصروف من ','Allowance from ')}${esc(me)}</small><b><span class="num">${fmt(left)}</span> <small>${esc(st.cur||CUR())} ${L('متبقية','left')}</small></b><small>${L('وصلك ','You got ')}${fmt((st.given||[]).reduce((a,g)=>a+(+g.amount||0),0))} · ${f?'أنفقتِ':'أنفقت'} ${fmt((st.entries||[]).reduce((a,e)=>a+(+e.amount||0),0))}</small></div>
+    <div class="wtot"><small>${L('مصروف من ','Allowance from ')}${esc(me)}</small><b><span class="num">${fmt(left)}</span> <small>${esc(st.cur||CUR())} ${L('متبقية','left')}</small></b><small>${L('وصلك ','You got ')}${fmt((st.given||[]).reduce((a,g)=>a+(+g.amount||0),0))} · ${L(f?'أنفقتِ':'أنفقت','spent')} ${fmt((st.entries||[]).reduce((a,e)=>a+(+e.amount||0),0))}</small></div>
     <div class="field"><label for="pmAmt">${f?L('سجّلي مصروفًا','Record spending'):L('سجّل مصروفًا','Record spending')}</label><div class="btnrow"><input id="pmAmt" class="num" inputmode="decimal" placeholder="0" style="flex:1"><input id="pmNote" placeholder="${L('على ماذا؟','On what?')}" style="flex:2"></div></div>
     <button class="btn full" data-act="pmLog">${L('احفظ','Save')}</button>
     ${PM.status?`<p class="note" style="margin:0">${esc(PM.status)}</p>`:''}${PM.busy?'':`<button class="btn ghost full" data-act="pmGo">${un?L('حدّث وأرسل','Refresh and send'):L('حدّث','Refresh')}</button>`}
