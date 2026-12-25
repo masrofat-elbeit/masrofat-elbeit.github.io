@@ -714,3 +714,10 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - Solid icon tiles in dark use `--ci-ink` from inkOn(): dark glyph #16181A on light tiles, white on dark ones.
 - Over-budget bars are striped (both looks), next to «⚠️ تجاوزت بـ».
 - VER 69, CACHE masrofat-v91. Reviewed by four independent review passes until READY; upgrade.js, pm.js strict, vt3.js pass.
+
+## v70 (Dec 25) — phone dark mode and updates on return
+- Problem in v69: with a saved in-app choice «فاتح», when the phone itself turned dark (night mode / battery saver) Chrome painted its own dark colours over the light look, which looked like an old, muddy dark.
+- Light look now declares `color-scheme: only light`, so Chrome never repaints it.
+- An in-app dark/light choice stores the phone's mode at that moment (`masrofat_theme_sys`). When the phone later changes mode (on open, or live through the prefers-color-scheme listener), the in-app choice is dropped and the app follows the phone. An older saved «فاتح» with no stored phone mode is dropped when the phone is dark.
+- The app looks for a new version each time it comes back to the front (registration.update() on visibilitychange, at most every 30 s). The reload after an update waits for open sheets and for any field being typed in.
+- VER 70, CACHE masrofat-v92. Independent review READY; upgrade.js, pm.js strict, vt3.js, rd.js pass.
