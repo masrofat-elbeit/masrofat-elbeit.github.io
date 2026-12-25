@@ -670,7 +670,7 @@ Each person records their allowance from their own phone. No server; each side u
 - Person sheet: chips «هي/هو، من هاتفه» / «أنا أسجّل» (pMode), «أرسل الرابط مرة أخرى», entry labels «سجّلتها من هاتفها/سجّلها من هاتفه» vs «سجّلتها أنت». Row: يسجّل من هاتفه / لم يصل رابطه بعد / لم يُرسَل الرابط بعد.
 - Tests: tools/pm.js = two phones end to end over a fake Drive (also `strict` mode where Google refuses → alert, nothing breaks); upgrade.js (v61 data unchanged).
 
-## v65 (prepared 25 Dec 2026, waiting for the owner's «انشر»; sw CACHE masrofat-v87, VER 65, NEW_V stays 64)
+## v65 (published 25 Dec 2026 on the owner's «انشر», backup-v64; sw CACHE masrofat-v87, VER 65, NEW_V stays 64)
 - Home title is always «مصروفاتي» (no longer «مصروفات » + the household name), also the line under the greeting in the «بيت» look. The household name still appears in the PDF report subtitle.
 - Title weight 700 (was 800) like the section titles.
 - Classic look: the faded logo in the big card is centred on its side (top:50%) instead of the bottom corner.
