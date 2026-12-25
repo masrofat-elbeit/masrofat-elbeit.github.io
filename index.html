@@ -863,7 +863,7 @@ body.pvon #app{padding-bottom:150px}
 :root[data-skin="beit"] .bh::after{opacity:.08}
 :root[data-skin="beit"] :is(.qk,.tx,.item) .ci{background:color-mix(in srgb,var(--c) 14%,var(--card))!important;color:var(--c)!important;border-radius:14px!important;display:grid;place-items:center}
 :root[data-skin="beit"] :is(.qk,.tx,.item) .ci svg{stroke:currentColor!important}
-:root[data-theme="dark"][data-skin="beit"] :is(.qk,.tx,.item) .ci{background:var(--c)!important;color:#fff!important}
+:root[data-theme="dark"][data-skin="beit"] :is(.qk,.tx,.item) .ci{background:var(--c)!important;color:var(--ci-ink,#fff)!important}
 :root[data-skin="beit"] .bal .bi{background:var(--accent)!important;color:var(--accent-ink)!important;border-radius:14px!important;display:grid;place-items:center}
 :root[data-skin="beit"] .bal .bi svg{stroke:var(--accent-ink)!important}
 :root[data-skin="beit"] .qk .ci{width:52px!important;height:52px!important}
@@ -1866,11 +1866,12 @@ const earth=col=>SKIN()!=='beit'?col:EARTH[col]||EARTHL[[...col].reduce((a,ch)=>
 function vivid(col){if(!isDark()||!/^#[0-9a-f]{6}$/i.test(col))return col;const n=parseInt(col.slice(1),16),m=(v)=>Math.round(v+(255-v)*.22);return '#'+[n>>16,n>>8&255,n&255].map(v=>m(v).toString(16).padStart(2,'0')).join('')}
 /* the category colour before the soft «بيت» toning, for charts in the dark look */
 function catRaw(c){const n=String(c||'')+' '+catN(c);for(const [r,col] of CATC)if(r.test(n))return col;let h=0;for(const ch of n)h=(h*31+ch.codePointAt(0))>>>0;return CATP[h%CATP.length]}
-const DKC={'#6E7F1F':'#E3C44A','#1E8FA0':'#4C8DF0','#B5850B':'#FF9EAD','#2F6FA8':'#A0D8EF','#637570':'#55606A'};
+const DKC={'#6E7F1F':'#E3C44A','#1E8FA0':'#4C8DF0','#B5850B':'#FF9EAD','#2F6FA8':'#A0D8EF','#637570':'#55606A','#7457C9':'#5E35B1'};
+const inkOn=h=>{if(!/^#[0-9a-f]{6}$/i.test(h))return '#fff';const l=c=>{c=parseInt(c,16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4},L=.2126*l(h.slice(1,3))+.7152*l(h.slice(3,5))+.0722*l(h.slice(5,7));return 1.05/(L+.05)>=(L+.05)/.0619?'#fff':'#16181A'};
 const chartCol=c=>{if(!isDark())return catCol(c).col;const r=catRaw(c);return DKC[r]||vivid(r)};
 function catCol(c){const n=String(c||'')+' '+catN(c);for(const [r,col,e] of CATC)if(r.test(n))return {col:earth(col),e};let h=0;for(const ch of n)h=(h*31+ch.codePointAt(0))>>>0;return {col:earth(CATP[h%CATP.length]),e:esc(initial(catN(c)))}}
 const CIS={'📶':'<path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5h.01"/>','🍽️':'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 005 0V3M7 11v10M17.5 21V3c-2.2 0-3.5 2.6-3.5 6.5S15.3 14 17.5 14"/>','⛽':'<path d="M4 21V5a2 2 0 012-2h6a2 2 0 012 2v16M3 21h12M6.5 8.5h5M14 10h2a2 2 0 012 2v4.5a1.5 1.5 0 003 0V8l-3-3"/>','🚕':'<path d="M3.5 13l1.9-5.1A2 2 0 017.3 6.5h9.4a2 2 0 011.9 1.4l1.9 5.1v4.5h-17zM3.5 13h17M6.5 17.5v2M17.5 17.5v2M7.5 15h.01M16.5 15h.01"/>','🧸':'<path d="M12 21a8.5 8.5 0 100-17 8.5 8.5 0 000 17zM9 11h.01M15 11h.01M8.8 14.6a4.5 4.5 0 006.4 0"/>','💊':'<path d="M12 20.5s-7.5-4.4-7.5-10.2A4.3 4.3 0 0112 7.6a4.3 4.3 0 017.5 2.7c0 5.8-7.5 10.2-7.5 10.2zM12 10.5v5M9.5 13h5"/>','🎈':'<path d="M12 3a5.5 5.5 0 015.5 5.5c0 3.4-2.7 6.5-5.5 6.5s-5.5-3.1-5.5-6.5A5.5 5.5 0 0112 3zM11 15l-.8 1.6h3.6L13 15M12 16.6c0 2-1.8 2.6-1.8 4.4"/>','👕':'<path d="M8.5 3.5L3.5 6l1.8 4 2.2-1v11.5h9V9l2.2 1 1.8-4-5-2.5a3.5 3.5 0 01-7 0z"/>','🎁':'<path d="M3.5 8.5h17v4h-17zM5 12.5v8h14v-8M12 8.5v12M12 8.5C10.5 5 6.5 4.5 6.5 6.8 6.5 8.5 12 8.5 12 8.5zM12 8.5c1.5-3.5 5.5-4 5.5-1.7 0 1.7-5.5 1.7-5.5 1.7z"/>','🏠':'<path d="M3 11l9-7 9 7M5.5 9.5v11h13v-11M10 20.5V15h4v5.5"/>'};
-const ciHtml=c=>{const k={...catCol(c)};if(isDark()&&SKIN()==='beit')k.col=chartCol(c);const s=SKIN()==='beit'&&CIS[k.e];return `<span class="ci${s?' ln':''}" style="--c:${k.col}" aria-hidden="true">${s?'<svg viewBox="0 0 24 24">'+s+'</svg>':k.e}</span>`};
+const ciHtml=c=>{const k={...catCol(c)};if(isDark()&&SKIN()==='beit')k.col=chartCol(c);const s=SKIN()==='beit'&&CIS[k.e];return `<span class="ci${s?' ln':''}" style="--c:${k.col}${isDark()&&SKIN()==='beit'?';--ci-ink:'+inkOn(k.col):''}" aria-hidden="true">${s?'<svg viewBox="0 0 24 24">'+s+'</svg>':k.e}</span>`};
 const IC_SPARK='<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>';
 const IC_BILL='<svg viewBox="0 0 24 24"><path d="M5 4h14v17l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 9h6M9 13h6"/></svg>';
 const IC_MIC='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
