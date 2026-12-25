@@ -695,7 +695,7 @@ Voice greeting on open was unreliable: sometimes silent with the mic starting at
 - Not built: a combined view of all books together (each book shows its own totals).
 
 
-## v68 (prepared 25 Dec 2026, waiting for the owner's «انشر»; sw CACHE masrofat-v90, VER 68, NEW_V stays 64)
+## v68 (published 25 Dec 2026 on the owner's «انشر», backup-v67; sw CACHE masrofat-v90, VER 68, NEW_V stays 64)
 Dark-look review of every screen (screenshots with headless Chromium, tools in /home/user/shot/shots.js) plus an independent reviewer.
 - Reports (dark): circle, legend dots, comparison bars and type icons use one brighter colour per type (catRaw/chartCol/vivid); thin gap between slices. Fuel now olive (#6E7F1F, was close to food), internet indigo (#4A5FC1, was the same as transport).
 - Wallet cards (dark): each keeps a tint of its own colour (--wc from wCardHtml, 55% mix); plain cash uses a cooler grey so it differs from «المال الذي معك».
