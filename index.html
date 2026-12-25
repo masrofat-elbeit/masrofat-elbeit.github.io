@@ -985,7 +985,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-25 · 65';
+const VER='2026-12-25 · 66';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1702,7 +1702,20 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const VL=()=>S.voiceLang||LANG; // the language the microphone listens for (Arabic or English), whatever the app's language
 const VOICE={rec:null,on:false,last:null,
   greet(spoken){const h=new Date().getHours(),n0=(S.profile.name||'').trim(),n=LANG==='en'?n0:(arName(n0)||(spoken?'':n0));return (h<12?L('صباح الخير','Good morning'):L('مساء الخير','Good evening'))+(n?(LANG==='en'?', ':' يا ')+n:'')+L('، كيف أساعدك؟',', how can I help?')},
-  say(text,then){try{if(!('speechSynthesis' in window))throw 0;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=LANG==='en'?'en-US':'ar-EG';u.rate=1.02;let done=false;const go=()=>{if(!done){done=true;then&&then()}};u.onend=go;u.onerror=go;speechSynthesis.speak(u);setTimeout(go,4500)}catch(e){then&&then()}},
+  /* speak, then call then() only after the voice has really finished. If the phone does not let the page speak
+     (Chrome blocks speech before the first tap, or the voice never starts), call blocked() instead, so the
+     microphone does not start silently without the greeting. */
+  say(text,then,blocked){if(!('speechSynthesis' in window)){then&&then();return}
+    try{const ss=speechSynthesis;ss.cancel();const u=new SpeechSynthesisUtterance(text),ar=LANG!=='en';u.lang=ar?'ar-EG':'en-US';
+      const v=VOICE.voice(ar);if(v)u.voice=v;u.rate=1.02;let done=false,started=false,t1=0,t2=0;
+      const fin=ok=>{if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);if(ok||!blocked)then&&then();else blocked()};
+      u.onstart=()=>{started=true;clearTimeout(t1);t2=setTimeout(()=>fin(1),2500+text.length*110)};
+      u.onend=()=>fin(1);u.onerror=e=>fin(started&&!(e&&e.error==='not-allowed'));
+      t1=setTimeout(()=>{if(!started){try{ss.cancel()}catch(e){}fin(0)}},3500);
+      ss.speak(u)}catch(e){blocked?blocked():then&&then()}},
+  voice(ar){try{const vs=speechSynthesis.getVoices()||[];return ar?(vs.find(x=>/^ar[-_]EG/i.test(x.lang))||vs.find(x=>/^ar/i.test(x.lang))):null}catch(e){return null}},
+  /* speech was blocked: wait for the first tap on the microphone, then greet and listen */
+  hold(){this.waitTap=1;this.status(L('اضغط على الميكروفون وتحدث.','Tap the microphone and talk.'))},
   status(t){const el=$('#vStatus');if(el)el.textContent=t},
   listen(){
     if(!SR){this.status(L('اكتب الأمر أو استخدم ميكروفون لوحة المفاتيح، ثم اضغط «نفّذ».','Type the command or use your keyboard\'s microphone, then tap "Do it".'));const i=$('#vText');if(i)i.focus();return}
@@ -1777,7 +1790,9 @@ function voiceSheet(){
 const AR_NAMES={ahmed:'أحمد',ahmad:'أحمد',ahmd:'أحمد',mohamed:'محمد',mohammed:'محمد',mohamad:'محمد',mohammad:'محمد',muhammad:'محمد',muhammed:'محمد',mahmoud:'محمود',mahmud:'محمود',mostafa:'مصطفى',mustafa:'مصطفى',moustafa:'مصطفى',ali:'علي',omar:'عمر',omer:'عمر',amr:'عمرو',khaled:'خالد',khalid:'خالد',hassan:'حسن',hasan:'حسن',hussein:'حسين',hussain:'حسين',hossam:'حسام',ibrahim:'إبراهيم',ebrahim:'إبراهيم',youssef:'يوسف',yousef:'يوسف',yousif:'يوسف',yusuf:'يوسف',abdallah:'عبد الله',abdullah:'عبد الله',abdelrahman:'عبد الرحمن',abdulrahman:'عبد الرحمن',tarek:'طارق',tariq:'طارق',karim:'كريم',kareem:'كريم',hany:'هاني',hani:'هاني',sameh:'سامح',samy:'سامي',sami:'سامي',waleed:'وليد',walid:'وليد',yasser:'ياسر',ayman:'أيمن',ashraf:'أشرف',osama:'أسامة',usama:'أسامة',sherif:'شريف',sharif:'شريف',emad:'عماد',adel:'عادل',essam:'عصام',islam:'إسلام',eslam:'إسلام',hamza:'حمزة',ziad:'زياد',zeyad:'زياد',saad:'سعد',said:'سعيد',saeed:'سعيد',salah:'صلاح',magdy:'مجدي',nader:'نادر',nabil:'نبيل',fady:'فادي',fadi:'فادي',mina:'مينا',george:'جورج',peter:'بيتر',john:'جون',bassem:'باسم',haytham:'هيثم',haitham:'هيثم',marwan:'مروان',mazen:'مازن',adham:'أدهم',yehia:'يحيى',yahia:'يحيى',yahya:'يحيى',seif:'سيف',saif:'سيف',belal:'بلال',bilal:'بلال',anas:'أنس',ammar:'عمار',moaz:'معاذ',fathy:'فتحي',gamal:'جمال',jamal:'جمال',kamal:'كمال',
   sara:'سارة',sarah:'سارة',mona:'منى',muna:'منى',fatma:'فاطمة',fatima:'فاطمة',aya:'آية',nour:'نور',noor:'نور',mariam:'مريم',maryam:'مريم',heba:'هبة',rana:'رنا',salma:'سلمى',yasmin:'ياسمين',yasmine:'ياسمين',hana:'هنا',dina:'دينا',reem:'ريم',laila:'ليلى',layla:'ليلى',nada:'ندى',mai:'مي',may:'مي',amira:'أميرة',asmaa:'أسماء',esraa:'إسراء',israa:'إسراء',doaa:'دعاء',shaimaa:'شيماء',eman:'إيمان',iman:'إيمان',marwa:'مروة',noha:'نهى',nesma:'نسمة',hala:'هالة',ghada:'غادة',samar:'سمر',amal:'أمل',hoda:'هدى',huda:'هدى',zeinab:'زينب',zainab:'زينب',khadija:'خديجة',aisha:'عائشة',nadia:'نادية',rania:'رانيا',radwa:'رضوى',habiba:'حبيبة',malak:'ملك',jana:'جنى',farida:'فريدة',lina:'لينا',roqaya:'رقية',walaa:'ولاء',abeer:'عبير',manar:'منار',rehab:'رحاب',nermeen:'نرمين',nermin:'نرمين'};
 function arName(n){n=(n||'').trim();if(!n)return '';if(/[\u0600-\u06FF]/.test(n))return n;const k=n.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g,'');return AR_NAMES[k]||''}
-function openVoice(auto){openSheet('voice');if(auto)VOICE.say(VOICE.greet(1),()=>VOICE.listen())}
+function openVoice(auto){openSheet('voice');if(!auto)return;VOICE.say(VOICE.greet(1),()=>VOICE.listen(),()=>VOICE.hold())}
+/* load the phone's voices early, so the first greeting is not late */
+try{if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',()=>{})}}catch(e){}
 /* ---------- look: six shapes, the user's colour, and which home cards show in what order ---------- */
 const SKINS=[
   ['beit',()=>L('البيت (الجديد)','Home (new)'),['#0F5C4D','#B4472F','#FBF5EC']],
@@ -4245,7 +4260,7 @@ document.addEventListener('click',e=>{
   if(a==='lookPvBack'){const o=LOOKPV&&LOOKPV.snap;LOOKPV=null;pvBar();if(o){['skin','tint','nav','cards'].forEach(k=>{if(o[k]===undefined)delete S[k];else S[k]=o[k]});save();render()}openSheet('look');return}
   if(a==='lookAdv'){LOOKADV=!LOOKADV;openSheet('look');return}
   if(a==='voiceOpen'){openVoice(true);return}
-  if(a==='voiceMic'){if(VOICE.on)VOICE.stop();else VOICE.listen();return}
+  if(a==='voiceMic'){if(VOICE.on)VOICE.stop();else if(VOICE.waitTap){VOICE.waitTap=0;VOICE.say(VOICE.greet(1),()=>VOICE.listen())}else VOICE.listen();return}
   if(a==='voiceSaveAll'){VOICE.saveAll(VOICE.pending);return}
   if(a==='voiceRun'){VOICE.run(($('#vText')||{}).value);return}
   if(a==='undoDel'){const x=t.closest('.toast');if(x)x.remove();if(!UNDO)return;try{const d=JSON.parse(UNDO);UNDO=null;const keep=curId;S=d;fill();if(!S.periods.find(p=>p.id===keep))curId=(S.periods[S.periods.length-1]||{}).id;if(sheetOpen())closeSheet();save();render();toast(L('رجع زي ما كان ✓','Restored ✓'))}catch(e){}return}
@@ -4312,7 +4327,7 @@ PIN.show();
 /* v42: "listen when the app opens" means when it is opened, not on a reload of the page (owner's request) */
 (function(){const v=/[?&]voice=1/.test(location.search);if(v)history.replaceState(null,'',location.pathname);
   let opened=false;try{opened=!!sessionStorage.getItem('masrofat_voiced');sessionStorage.setItem('masrofat_voiced','1')}catch(e){}
-  if((v||(S.voiceAuto&&!opened))&&P()&&!isRO())PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openVoice(true)},v?500:900))})();
+  if((v||(S.voiceAuto&&!opened))&&P()&&!isRO())PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openVoice(true)},v?300:400))})();
 setTimeout(()=>{try{rmPush()}catch(e){}},2500); // keep the reminder dates on the phone up to date
 (function(){const q=new URLSearchParams(location.search),x=[q.get('st'),q.get('sx'),q.get('su')].filter(Boolean).join(' ');if(!q.has('sx')&&!q.has('st'))return;history.replaceState(null,'',location.pathname);
   if(P())PIN.whenOpen(()=>setTimeout(()=>openSheet('sms',{text:x}),400));else toast(L('ابدأ أول شهر أولًا، ثم شارك الرسالة مرة أخرى','Start your first month, then share the message again'))})();
