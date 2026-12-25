@@ -689,3 +689,8 @@ Voice greeting on open was unreliable: sometimes silent with the mic starting at
 - stats.html: name «مصروفاتي», standard Arabic, says it counts phones and started Dec 20.
 - New features.html: public features page (Readex Pro, «بيت» colours, logo, Open Graph tags), install button → ./?install=1, «أرسل هذه الصفحة». Cached by sw.
 - App: share-app sheet has «أرسل صفحة مميزات التطبيق» (featSend) and a link to view it; the share-app message now includes the features link (FEAT_URL).
+- features.html top section «للبيت وللعمل معًا»: custody/allowance for driver, secretary etc., income from several sources, several books (move entries between them), transfers between wallets and banks. People roles now also include السائق، السكرتير، السكرتيرة (PROLES; السكرتيرة in PFEM).
+- First-time visitors: an inline script in <head> sends a browser visitor with no masrofat* localStorage key (not installed, no task link like ?join/?pm/?pf/?add/?voice/?st/?su/?sx) to features.html. Its «افتح التطبيق وثبّته» opens ./?app=1&install=1, which sets masrofat_feat_seen so the app opens normally afterwards. Existing users and the installed app never see the redirect. tools/rd.js tests it.
+- Share message: the app link (?install=1) now shows the features page first to new people, so the message has one link. FEAT_URL = https://masrofat-elbeit.github.io/features (GitHub Pages serves .html without the extension).
+- Not built: a combined view of all books together (each book shows its own totals).
+

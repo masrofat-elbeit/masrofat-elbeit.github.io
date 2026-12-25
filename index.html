@@ -9,6 +9,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مصروفاتي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>/* v67: a first-time visitor in the browser sees the features page first. Never for the installed app,
+   anyone who already has anything of the app on this phone, or the links that open a task (join, allowance, connect, add). */
+(function(){try{var q=location.search,ls=localStorage,i,old=false;
+  if(/[?&]app=1/.test(q)){ls.setItem('masrofat_feat_seen','1');return}
+  if(/[?&](join|pm|pf|pid|add|voice|st|su|sx|share|sms|v)=/.test(q))return;
+  if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)return;
+  for(i=0;i<ls.length;i++){if(/^masrofat/.test(ls.key(i))){old=true;break}}
+  if(!old)location.replace('features.html'+(/[?&]install=1/.test(q)?'?from=link':''));
+}catch(e){}})();</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="mic-192.png">
 <link rel="apple-touch-icon" href="mic-180.png">
@@ -1444,7 +1453,7 @@ function rateBox(){
 }
 
 /* install & share */
-const APP_URL='https://masrofat-elbeit.github.io/?install=1',FEAT_URL='https://masrofat-elbeit.github.io/features.html';
+const APP_URL='https://masrofat-elbeit.github.io/?install=1',FEAT_URL='https://masrofat-elbeit.github.io/features';
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let INSTALL_EVT=null, INSTALL_HIDE=false;
 try{INSTALL_HIDE=localStorage.getItem('masrofat_install_hide')==='1'}catch(e){}
@@ -3503,8 +3512,8 @@ function breakdownSheet(){
 
 /* ---------- v62 preview: people and allowances (المصروف) ---------- */
 const PCAT='مصروف الأشخاص';
-const PFEM=['الزوجة','ابنة','الأم'];
-const PROLES=['الزوجة','ابن','ابنة','الأب أو الأم','عامل في البيت','آخر'];
+const PFEM=['الزوجة','ابنة','الأم','السكرتيرة'];
+const PROLES=['الزوجة','ابن','ابنة','الأب أو الأم','عامل في البيت','السائق','السكرتير','السكرتيرة','آخر'];
 const PCOL=[['#F3E3EE','#7A2E5C'],['#E3ECF6','#234E7A'],['#E5F1E6','#2D5E33'],['#F6EAD9','#7A4B12'],['#ECE6F6','#4D3A7A'],['#F1E4E1','#7A3A2E']];
 const peopleOn=()=>(S.people||[]).length>0||S.dist==='people';
 const PP=id=>(S.people||[]).find(x=>x.id===id);
@@ -4252,9 +4261,7 @@ document.addEventListener('click',e=>{
   if(a==='install'){if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.finally(()=>{INSTALL_EVT=null;render()});return}openSheet('install');return}
   if(a==='installNow'){if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.finally(()=>{INSTALL_EVT=null;closeSheet();render()})}return}
   if(a==='installHide'){INSTALL_HIDE=true;try{localStorage.setItem('masrofat_install_hide','1')}catch(e){}render();return}
-  if(a==='shareSend'){const d={title:L('مصروفاتي','Masrofati'),text:L(`تطبيق «مصروفاتي» لحساب الدخل والمصروفات. مميزاته: ${FEAT_URL}
-افتح الرابط وثبّته على هاتفك:`,`"Masrofati" app for income and spending. Features: ${FEAT_URL}
-Open the link and install it:`),url:APP_URL};
+  if(a==='shareSend'){const d={title:L('مصروفاتي','Masrofati'),text:L('تطبيق «مصروفاتي» لحساب الدخل والمصروفات، مجاني وبلا إعلانات. افتح الرابط لترى مميزاته وتثبّته على هاتفك:','"Masrofati": a free app for income and spending, no ads. Open the link to see what it does and install it:'),url:APP_URL};
     if(navigator.share)navigator.share(d).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(d.text+' '+APP_URL);return}
   if(a==='featSend'){const t=L('مميزات تطبيق «مصروفاتي» لحساب المصروفات والدخل:','Masrofati app features:');if(navigator.share)navigator.share({title:L('مصروفاتي','Masrofati'),text:t,url:FEAT_URL}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(t+' '+FEAT_URL);return}
   if(a==='shareCopy'){const done=()=>toast(L('تم نسخ الرابط','Link copied'));(navigator.clipboard?navigator.clipboard.writeText(APP_URL).then(done):Promise.reject()).catch(()=>{prompt(L('انسخ الرابط:','Copy the link:'),APP_URL)});return}
