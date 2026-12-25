@@ -3,7 +3,7 @@
 const CACHE='masrofat-v85';
 const FONTS='masrofat-fonts'; // Google Fonts, kept across versions so the app looks the same offline
 const REM='masrofat-remind'; // reminder names and dates, written by the app on this phone (never sent anywhere)
-const FILES=['./','./index.html','./manifest.webmanifest','./icon2-192.png','./icon2-512.png','./icon3-180.png','./qr.png','./icon3-maskable-512.png','./logo.png','./privacy.html'];
+const FILES=['./','./index.html','./manifest.webmanifest','./mic-192.png','./mic-512.png','./mic-180.png','./qr.png','./mic-maskable-512.png','./logo.png','./privacy.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>fetch(f,{cache:'reload'}).then(r=>r.ok&&c.put(f,r)).catch(()=>{})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!==FONTS&&k!==REM).map(k=>caches.delete(k)))));self.clients.claim()});
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),ms))]);
@@ -32,11 +32,11 @@ async function remind(){
   const now=new Date(),t=dstr(now),tm=dstr(new Date(now.getTime()+864e5)),ar=j.lang!=='en',sent=new Set(j.sent||[]);
   for(const x of j.items||[]){const when=x.date===t?'d':x.date===tm?'t':null;if(!when)continue;const key=x.id+'|'+x.date+'|'+when;if(sent.has(key))continue;
     await self.registration.showNotification(ar?(when==='d'?'اليوم موعد: ':'غدًا موعد: ')+x.name:(when==='d'?'Due today: ':'Due tomorrow: ')+x.name,
-      {body:ar?'افتح «مصروفاتي» لتسجّله مدفوعًا.':'Open Masrofati to mark it paid.',icon:'icon2-192.png',tag:key,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',data:{url:'./index.html'}});
+      {body:ar?'افتح «مصروفاتي» لتسجّله مدفوعًا.':'Open Masrofati to mark it paid.',icon:'mic-192.png',tag:key,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',data:{url:'./index.html'}});
     sent.add(key)}
   // evening reminder to record the day, only if nothing was recorded today (the app keeps the date of the last expense here)
   if(j.daily&&now.getHours()>=20&&j.daily.last!==t&&!sent.has('daily|'+t)){
-    await self.registration.showNotification(ar?'سجّلت مصروفات اليوم؟':'Recorded today\'s spending?',{body:ar?'لم تسجّل شيئًا اليوم. اضغط هنا لتضيف ما صرفته.':'Nothing recorded today. Tap to add what you spent.',icon:'icon2-192.png',tag:'daily|'+t,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',data:{url:'./index.html'}});
+    await self.registration.showNotification(ar?'سجّلت مصروفات اليوم؟':'Recorded today\'s spending?',{body:ar?'لم تسجّل شيئًا اليوم. اضغط هنا لتضيف ما صرفته.':'Nothing recorded today. Tap to add what you spent.',icon:'mic-192.png',tag:'daily|'+t,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',data:{url:'./index.html'}});
     sent.add('daily|'+t)}
   j.sent=[...sent].slice(-200);await c.put(url,new Response(JSON.stringify(j),{headers:{'Content-Type':'application/json'}}))}
 self.addEventListener('periodicsync',e=>{if(e.tag==='masrofat-due')e.waitUntil(remind())});

@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="مصروفاتي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon2-192.png">
-<link rel="apple-touch-icon" href="icon3-180.png">
+<link rel="icon" href="mic-192.png">
+<link rel="apple-touch-icon" href="mic-180.png">
 <title>مصروفاتي</title>
 <meta name="description" content="مصروفاتي: تطبيق عربي مجاني لحساب الدخل والمرتب ومصروف البيت شهرًا بشهر، مع المحافظ والأقساط والديون، ومصروف الزوجة والأبناء.">
 <meta name="keywords" content="مصروفاتي، مصروفات البيت، مصروف البيت، حساب المصروفات، المرتب، الراتب، الدخل، الميزانية، حسابات البيت، مصروف الزوجة، مصروف الأبناء، تطبيق مصروفات">
@@ -1452,7 +1452,7 @@ addEventListener('appinstalled',()=>{INSTALL_EVT=null;closeSheet();render();toas
 function deviceKind(){const u=navigator.userAgent;if(/iPhone|iPad|iPod/.test(u))return 'ios';if(/SamsungBrowser/.test(u))return 'samsung';if(/Android/.test(u))return 'android';return 'pc'}
 function installBanner(){
   if(isStandalone()||INSTALL_HIDE)return '';
-  return `<div class="install"><img src="icon2-192.png" alt=""><div><b>${L('ثبّت التطبيق على هاتفك','Install the app on your phone')}</b>${L('يفتح من أيقونة على الشاشة مثل أي تطبيق','Opens from a home-screen icon like any app')}</div><button class="btn" data-act="install">${L('تثبيت','Install')}</button><button class="x" data-act="installHide" aria-label="${L('إغلاق','Close')}">×</button></div>`;
+  return `<div class="install"><img src="mic-192.png" alt=""><div><b>${L('ثبّت التطبيق على هاتفك','Install the app on your phone')}</b>${L('يفتح من أيقونة على الشاشة مثل أي تطبيق','Opens from a home-screen icon like any app')}</div><button class="btn" data-act="install">${L('تثبيت','Install')}</button><button class="x" data-act="installHide" aria-label="${L('إغلاق','Close')}">×</button></div>`;
 }
 function installSteps(){
   const k=deviceKind();
@@ -2888,7 +2888,7 @@ function openSheet0(kind,o){
     <button class="btn ghost full" data-act="joinLater">${L('ليس الآن','Not now')}</button>`;
   } else if(kind==='install'){
     html=`<h3>${L('ثبّت «مصروفاتي»','Install Masrofati')}</h3>
-    <div style="display:flex;gap:12px;align-items:center"><img src="icon2-192.png" alt="" style="width:56px;height:56px;border-radius:14px"><p class="note" style="margin:0">${L('ستجد له أيقونة على شاشة الهاتف، ويفتح بملء الشاشة، ويعمل حتى دون إنترنت.','You get a home-screen icon; it opens full screen and works offline.')}</p></div>
+    <div style="display:flex;gap:12px;align-items:center"><img src="mic-192.png" alt="" style="width:56px;height:56px;border-radius:14px"><p class="note" style="margin:0">${L('ستجد له أيقونة على شاشة الهاتف، ويفتح بملء الشاشة، ويعمل حتى دون إنترنت.','You get a home-screen icon; it opens full screen and works offline.')}</p></div>
     ${INSTALL_EVT?`<button class="btn full" data-act="installNow">${L('ثبّت الآن','Install now')}</button>`:installSteps()}`;
     EDIT=null;
   } else if(kind==='plan'){
@@ -3364,7 +3364,7 @@ async function rmEnable(stay){if(!('Notification' in window)){toast(L('هذا ا
   try{const reg=await swReady();if('periodicSync' in reg){let ok=true;try{ok=(await navigator.permissions.query({name:'periodic-background-sync'})).state==='granted'}catch(e){}if(ok){await reg.periodicSync.register('masrofat-due',{minInterval:12*3600e3});bg=true}}}catch(e){}
   localStorage.setItem('masrofat_remind_bg',bg?'1':'0');if(stay)reS();else openSheet('reminders');toast(L('تم تفعيل التذكير','Reminders are on'))}
 async function rmOff(stay){localStorage.removeItem('masrofat_remind');localStorage.removeItem('masrofat_remind_bg');try{await caches.delete('masrofat-remind')}catch(e){}try{const reg=await swReady();if(reg.periodicSync)await reg.periodicSync.unregister('masrofat-due')}catch(e){}if(stay)reS();else openSheet('reminders');toast(L('تم إيقاف التذكير','Reminders are off'))}
-async function rmTest(){try{const reg=await swReady();await reg.showNotification(L('تجربة: تذكير «مصروفاتي»','Test: a Masrofati reminder'),{body:L('هكذا يصلك التذكير قبل الموعد بيوم وفي يومه.','This is how a reminder reaches you the day before and on the day.'),icon:'icon2-192.png',lang:LANG,dir:DIR(),tag:'test'})}catch(e){try{new Notification(L('تجربة: تذكير «مصروفاتي»','Test: a Masrofati reminder'))}catch(x){toast(L('تعذّر عرض الإشعار هنا','Could not show a notification here'))}}}
+async function rmTest(){try{const reg=await swReady();await reg.showNotification(L('تجربة: تذكير «مصروفاتي»','Test: a Masrofati reminder'),{body:L('هكذا يصلك التذكير قبل الموعد بيوم وفي يومه.','This is how a reminder reaches you the day before and on the day.'),icon:'mic-192.png',lang:LANG,dir:DIR(),tag:'test'})}catch(e){try{new Notification(L('تجربة: تذكير «مصروفاتي»','Test: a Masrofati reminder'))}catch(x){toast(L('تعذّر عرض الإشعار هنا','Could not show a notification here'))}}}
 const reS=()=>{render();if(document.querySelector('#overlay .rmsheet'))openSheet('reminders')};
 function remindersBeit(){const on=RM_LIVE(),bg=localStorage.getItem('masrofat_remind_bg')==='1',l=rmList(45),f=l[0],blocked='Notification' in window&&Notification.permission==='denied';
   const ago=x=>dueTxt(ddiff(TODAY,x.date));

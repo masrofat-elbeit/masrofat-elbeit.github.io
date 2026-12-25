@@ -653,3 +653,9 @@ The owner asked for a "pure" brand like a work app he admires (one accent, bold 
 - Home (beit): bills merged into one gold card: «المصروفات الأساسية · دفعت X من Y», «لم يُدفع بعد: names», «أقرب موعد», «ادفع» when something is due else «عرض»; no remaining amount. Even spacing (18px) between blocks. «تسجيل سريع» (was «سجّل بسرعة»); new text in standard Arabic.
 - Tested in jsdom only (no browser here): v61 data opens unchanged (no keys changed or lost), add expense, every settings sheet, share, what's new, setup flows, books, people. Ask the owner to check on his phone.
 - iPhone: home-screen icon/name change needs removing and re-adding the icon (take a backup first if not on Drive). Android usually updates the icon by itself after a while.
+
+## v63 (published 25 Dec 2026 on the owner's «انشر»; sw CACHE masrofat-v85, VER 63, NEW_V stays 62)
+- Backup of the previous live version: branch `backup-v62` (1642a46). Roll back only on the owner's word: `git push -f origin backup-v62:main`.
+- Home-screen icon: same pictures under new file names (`mic-192.png`, `mic-512.png`, `mic-180.png`, `mic-maskable-512.png`) so Chrome sees the manifest icons changed and refreshes the installed app's icon/name. Manifest `id` and `start_url` unchanged. Old `icon2-*`/`icon3-*` files kept (unused) for old caches.
+- Name «مصروفاتي» at the end of Settings, PDF header and English texts (Welcome/Share/Install/New in/notifications…).
+- People: add-person message by gender («ستسجّل أنت عنها»); two v62 messages that still spoke of the preview fixed; a new person shows «لم يُصرف له مصروف بعد» instead of «0 من 0». Recording from the person's own phone is still «قريبًا»: it is only in the preview (Google account + Drive per-person file design, owner chose it Dec 25), not built here.
