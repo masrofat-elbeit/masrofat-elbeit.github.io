@@ -28,7 +28,7 @@
 <script>/* look: apply the chosen shape before first paint, and load only that shape's font */
 (function(){var F={beit:'Readex+Pro:wght@400;500;600;700',classic:'Tajawal:wght@400;500;700;800',mizan:'Readex+Pro:wght@400;500;600;700',raseed:'IBM+Plex+Sans+Arabic:wght@400;500;700',daftar:'Noto+Kufi+Arabic:wght@500;700;800&family=Noto+Naskh+Arabic:wght@400;600;700',hassala:'Baloo+Bhaijaan+2:wght@500;600;700;800',lamsa:'Alexandria:wght@400;500;600;800'},k='classic',t='';
 try{k=localStorage.getItem('masrofat_look48')?(localStorage.getItem('masrofat_skin')||'beit'):'beit';t=localStorage.getItem('masrofat_tint')||''}catch(e){}if(!F[k])k='classic';
-var r=document.documentElement;r.setAttribute('data-skin',k);try{var th=localStorage.getItem('masrofat_theme');if(th==='dark'||th==='light')r.setAttribute('data-theme',th);else if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)r.setAttribute('data-theme','dark')}catch(e){}if(t){r.setAttribute('data-tint','');r.style.setProperty('--tint',t)}
+var r=document.documentElement;r.setAttribute('data-skin',k);try{var ph=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light',th=localStorage.getItem('masrofat_theme'),sy=localStorage.getItem('masrofat_theme_sys');if(th==='dark'||th==='light'){if(sy?sy!==ph:(th==='light'&&ph==='dark')){localStorage.removeItem('masrofat_theme');localStorage.removeItem('masrofat_theme_sys');th=null}else if(!sy)localStorage.setItem('masrofat_theme_sys',ph)}if(th==='dark'||th==='light')r.setAttribute('data-theme',th);else if(ph==='dark')r.setAttribute('data-theme','dark')}catch(e){}if(t){r.setAttribute('data-tint','');r.style.setProperty('--tint',t)}
 var l=document.createElement('link');l.rel='stylesheet';l.id='skinFont';l.media='print';l.onload=function(){this.media='all'};l.href='https://fonts.googleapis.com/css2?family='+F[k]+'&display=swap';document.head.appendChild(l);window.SKIN_FONTS=F})()</script>
 <style>
 /* VOICE: calm household ledger, plain Modern Standard Arabic first, English on demand
@@ -45,7 +45,7 @@ var l=document.createElement('link');l.rel='stylesheet';l.id='skinFont';l.media=
   --shadow:0 1px 2px rgba(31,29,25,.06),0 6px 18px rgba(31,29,25,.08);
   --f-body:"Tajawal",system-ui,"Segoe UI",Tahoma,sans-serif;
   --f-num:"Tajawal",system-ui,sans-serif;
-  color-scheme:light;
+  color-scheme:only light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14130F; --card:#1C1A15; --ink:#F1ECDF; --muted:#9A968C; --line:#35302A;
@@ -1017,7 +1017,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-25 · 69';
+const VER='2026-12-25 · 70';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -2315,7 +2315,9 @@ const SND=()=>DEV('masrofat_snd','1')==='1';          // short tone and vibratio
 const BUDAL=()=>DEV('masrofat_budalert','1')==='1';   // the note when a type reaches 80% of its budget
 const RMD=()=>DEV('masrofat_rm_daily','0')==='1';     // evening reminder to record the day
 function applyTheme(){const t=THEME()||(isDark()?'dark':''),r=document.documentElement;if(t)r.setAttribute('data-theme',t);else r.removeAttribute('data-theme')} // «like the phone» gets the same dark colours as choosing dark
-try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!THEME()){applyTheme();try{applyLook()}catch(e){}}})}catch(e){}
+const phoneDark=()=>!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+function setTheme(t){setDEV('masrofat_theme',t);setDEV('masrofat_theme_sys',t?(phoneDark()?'dark':'light'):null)} // a choice in the app holds until the phone itself changes mode
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(THEME())setTheme(null);applyTheme();try{applyLook()}catch(e){}try{render()}catch(e){}})}catch(e){}
 const isDark=()=>THEME()?THEME()==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
 let ACX=null;
 function buzz(){if(!SND())return;try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}
@@ -4009,8 +4011,8 @@ document.addEventListener('click',e=>{
   if(a==='cvAll'){const c=calc(),i=$('#cvUsd');if(i){i.value=Math.round(c.usdLeft*100)/100;updConv()}return}
   if(a==='goFixedAll'){FSEG='all';go('fixed');return}
   if(a==='goDebts'){FSEG='all';go('fixed');setTimeout(()=>{const d=$('#debtsSec');if(d)d.scrollIntoView({block:'start'})},60);return}
-  if(a==='themeDark'){setDEV('masrofat_theme',isDark()?'light':'dark');render();return}
-  if(a==='themeCycle'){const t=THEME();setDEV('masrofat_theme',t===''?'light':t==='light'?'dark':null);render();return}
+  if(a==='themeDark'){setTheme(isDark()?'light':'dark');render();return}
+  if(a==='themeCycle'){const t=THEME();setTheme(t===''?'light':t==='light'?'dark':null);render();return}
   if(a==='tgSnd'){setDEV('masrofat_snd',SND()?'0':'1');reS();if(SND())buzz();return}
   if(a==='tgBud'){setDEV('masrofat_budalert',BUDAL()?'0':'1');reS();return}
   if(a==='tgRmd'){setDEV('masrofat_rm_daily',RMD()?'0':'1');reS();rmPush();toast(RMD()?L('سيذكّرك مساءً إذا لم تسجّل شيئًا في يومك','You will be reminded in the evening if you recorded nothing'):L('أُوقف التذكير اليومي','Daily reminder off'));return}
@@ -4434,6 +4436,9 @@ setTimeout(()=>{try{if(location.hostname!=='masrofat-elbeit.github.io'||!navigat
     if(!ov||!ov.innerHTML.trim())return go();
     new MutationObserver((m,o)=>{if(!ov.innerHTML.trim()){o.disconnect();go()}}).observe(ov,{childList:true})});
   navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // also look for a new version each time the app comes back to the front (Android often keeps it open in the background)
+  let lastChk=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||Date.now()-lastChk<30000)return;lastChk=Date.now();
+    navigator.serviceWorker.getRegistration().then(g=>g&&g.update()).catch(()=>{})});
 }</script>
 </body>
 </html>
