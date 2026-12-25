@@ -985,7 +985,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-25 · 66';
+const VER='2026-12-25 · 67';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1444,7 +1444,7 @@ function rateBox(){
 }
 
 /* install & share */
-const APP_URL='https://masrofat-elbeit.github.io/?install=1';
+const APP_URL='https://masrofat-elbeit.github.io/?install=1',FEAT_URL='https://masrofat-elbeit.github.io/features.html';
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let INSTALL_EVT=null, INSTALL_HIDE=false;
 try{INSTALL_HIDE=localStorage.getItem('masrofat_install_hide')==='1'}catch(e){}
@@ -2853,7 +2853,9 @@ function openSheet0(kind,o){
     html=`<h3>${L('شارك «مصروفاتي»','Share Masrofati')}</h3>
     <p class="note" style="margin:0">${L('اطلب ممن تريد مشاركته أن يصوّر الرمز بكاميرا هاتفه، فيفتح له التطبيق ويطلب منه تثبيته. بيانات كل شخص على هاتفه ولا يراها غيره.','Let them scan the code with their phone camera; the app opens and offers to install. Everyone keeps their own numbers.')}</p>
     <div class="qrbox"><img src="qr.png" alt="QR"></div>
-    <div class="btnrow"><button class="btn" data-act="shareSend">${L('أرسله (واتساب وغيره)','Send (WhatsApp etc.)')}</button><button class="btn ghost" data-act="shareCopy">${L('نسخ الرابط','Copy link')}</button></div>`;
+    <div class="btnrow"><button class="btn" data-act="shareSend">${L('أرسله (واتساب وغيره)','Send (WhatsApp etc.)')}</button><button class="btn ghost" data-act="shareCopy">${L('نسخ الرابط','Copy link')}</button></div>
+    <button class="btn ghost full" data-act="featSend">${L('أرسل صفحة مميزات التطبيق','Send the features page')}</button>
+    <a class="note" style="text-align:center;display:block" href="features.html" target="_blank" rel="noopener">${L('اعرض صفحة المميزات','View the features page')}</a>`;
     EDIT=null;
   } else if(kind==='voiceList'){
     html=voiceListSheet();EDIT=null;
@@ -4250,8 +4252,11 @@ document.addEventListener('click',e=>{
   if(a==='install'){if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.finally(()=>{INSTALL_EVT=null;render()});return}openSheet('install');return}
   if(a==='installNow'){if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.finally(()=>{INSTALL_EVT=null;closeSheet();render()})}return}
   if(a==='installHide'){INSTALL_HIDE=true;try{localStorage.setItem('masrofat_install_hide','1')}catch(e){}render();return}
-  if(a==='shareSend'){const d={title:L('مصروفاتي','Masrofati'),text:L('تطبيق «مصروفاتي» لحساب مصروفات البيت. افتح الرابط وثبّته على هاتفك:','"Masrofati" app for household spending. Open the link and install it:'),url:APP_URL};
+  if(a==='shareSend'){const d={title:L('مصروفاتي','Masrofati'),text:L(`تطبيق «مصروفاتي» لحساب الدخل والمصروفات. مميزاته: ${FEAT_URL}
+افتح الرابط وثبّته على هاتفك:`,`"Masrofati" app for income and spending. Features: ${FEAT_URL}
+Open the link and install it:`),url:APP_URL};
     if(navigator.share)navigator.share(d).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(d.text+' '+APP_URL);return}
+  if(a==='featSend'){const t=L('مميزات تطبيق «مصروفاتي» لحساب المصروفات والدخل:','Masrofati app features:');if(navigator.share)navigator.share({title:L('مصروفاتي','Masrofati'),text:t,url:FEAT_URL}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(t+' '+FEAT_URL);return}
   if(a==='shareCopy'){const done=()=>toast(L('تم نسخ الرابط','Link copied'));(navigator.clipboard?navigator.clipboard.writeText(APP_URL).then(done):Promise.reject()).catch(()=>{prompt(L('انسخ الرابط:','Copy the link:'),APP_URL)});return}
   if(a==='backup'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='masrofat-elbeit-backup-'+TODAY+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(L('تم تنزيل النسخة الاحتياطية','Backup downloaded'));return}
   if(a==='lookDone'){LOOK0=null;closeSheet();toast(L('تم اعتماد الشكل','Look applied'));return}

@@ -1,9 +1,9 @@
 // Offline support. The app opens straight from the phone's copy, with or without internet,
 // and quietly fetches the newest version in the background for the next time it opens.
-const CACHE='masrofat-v88';
+const CACHE='masrofat-v89';
 const FONTS='masrofat-fonts'; // Google Fonts, kept across versions so the app looks the same offline
 const REM='masrofat-remind'; // reminder names and dates, written by the app on this phone (never sent anywhere)
-const FILES=['./','./index.html','./manifest.webmanifest','./mic-192.png','./mic-512.png','./mic-180.png','./qr.png','./mic-maskable-512.png','./logo.png','./privacy.html'];
+const FILES=['./','./index.html','./manifest.webmanifest','./mic-192.png','./mic-512.png','./mic-180.png','./qr.png','./mic-maskable-512.png','./logo.png','./privacy.html','./features.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>fetch(f,{cache:'reload'}).then(r=>r.ok&&c.put(f,r)).catch(()=>{})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!==FONTS&&k!==REM).map(k=>caches.delete(k)))));self.clients.claim()});
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),ms))]);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>عدد المستخدمين · مصروفات البيت</title>
+<title>عدد المستخدمين · مصروفاتي</title>
 <style>
 body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#F8F4ED;color:#231C18}
 main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
@@ -23,20 +23,20 @@ button{margin-top:14px;width:100%;min-height:46px;border:0;border-radius:14px;ba
 </head>
 <body>
 <main>
-<h1>عدد مستخدمي «مصروفات البيت»</h1>
-<div class="muted" id="at">جاري التحميل…</div>
+<h1>عدد مستخدمي «مصروفاتي»</h1>
+<div class="muted" id="at">جارٍ التحميل…</div>
 <div class="grid">
-  <div class="box big"><span>بيستخدموه (بدأوا شهر)</span><b id="users">…</b></div>
-  <div class="box"><span>النهارده</span><b id="today">…</b></div>
-  <div class="box"><span>امبارح</span><b id="yday">…</b></div>
-  <div class="box"><span>الشهر ده</span><b id="month">…</b></div>
-  <div class="box"><span>الشهر اللي فات</span><b id="lmonth">…</b></div>
-  <div class="box" style="grid-column:1/-1"><span>فتحوا البرنامج ولو مرة</span><b id="visitors">…</b></div>
+  <div class="box big"><span>يستخدمونه (بدؤوا شهرًا)</span><b id="users">…</b></div>
+  <div class="box"><span>اليوم</span><b id="today">…</b></div>
+  <div class="box"><span>أمس</span><b id="yday">…</b></div>
+  <div class="box"><span>هذا الشهر</span><b id="month">…</b></div>
+  <div class="box"><span>الشهر الماضي</span><b id="lmonth">…</b></div>
+  <div class="box" style="grid-column:1/-1"><span>فتحوا التطبيق ولو مرة</span><b id="visitors">…</b></div>
 </div>
 <h2 style="font-size:16px;margin:18px 0 8px">آخر 7 أيام</h2>
 <table id="days"></table>
 <button onclick="load()">تحديث</button>
-<p class="muted" style="margin-top:14px">كل موبايل بيتحسب مرة واحدة في كل خانة. مفيش أي أرقام أو أسامي بتوصل، العدد بس. اللي مسح البرنامج ونزّله تاني بيتحسب تاني.</p>
+<p class="muted" style="margin-top:14px">العدد هنا عدد الهواتف لا الأشخاص، وكل هاتف يُحسب مرة واحدة في كل خانة. لا تصل أي أرقام أو أسماء، بل العدد فقط. ومن حذف التطبيق ثم ثبّته من جديد يُحسب مرة أخرى. بدأ العدّ في 20 ديسمبر 2026.</p>
 </main>
 <script>
 const C='https://abacus.jasoncameron.dev/get/masrofat-elbeit/';
