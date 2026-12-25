@@ -1718,10 +1718,7 @@ function addExpense(c){const target=periodFor(c.date);if(!target||isRO(target))r
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const VL=()=>S.voiceLang||LANG; // the language the microphone listens for (Arabic or English), whatever the app's language
 const VOICE={rec:null,on:false,last:null,
-  greet(spoken){const h=new Date().getHours(),n0=(S.profile.name||'').trim(),n=LANG==='en'?n0:(arName(n0)||(spoken?'':n0));return (h<12?L('صباح الخير','Good morning'):L('مساء الخير','Good evening'))+(n?(LANG==='en'?', ':' يا ')+n:'')+L('، كيف أساعدك؟',', how can I help?')},
-  /* speak, then call then() only after the voice has really finished. If the phone does not let the page speak
-     (Chrome blocks speech before the first tap, or the voice never starts), call blocked() instead, so the
-     microphone does not start silently without the greeting. */
+  greet(spoken){const h0=new Date().getHours(),h=h0<4?20:h0,n0=(S.profile.name||'').trim(),n=LANG==='en'?n0:(arName(n0)||(spoken?'':n0));return (h<12?L('صباح الخير','Good morning'):L('مساء الخير','Good evening'))+(n?(LANG==='en'?', ':' يا ')+n:'')+L('، كيف أساعدك؟',', how can I help?')},
   /* speak, then call then() only after the voice has really finished, so the microphone never hears the greeting.
      Android can take a few seconds to start its voice engine the first time, and its onstart event is not reliable,
      so we watch speechSynthesis.speaking/pending instead of cutting the greeting off. If the phone refuses to speak,
@@ -1732,13 +1729,12 @@ const VOICE={rec:null,on:false,last:null,
       const fin=()=>{if(done)return;done=true;clearInterval(iv);setTimeout(go,250)};
       u.onstart=()=>{heard=true};u.onend=fin;u.onerror=fin;
       iv=setInterval(()=>{const el=Date.now()-t0;if(ss.speaking&&!ss.pending)heard=true;
-        if(heard&&!ss.speaking&&!ss.pending)fin();else if(!heard&&!ss.speaking&&!ss.pending&&el>1500)fin();else if(el>(heard?lim+4000:9000))fin()},250);
+        if(heard&&!ss.speaking&&!ss.pending)fin();else if(!heard&&!ss.speaking&&!ss.pending&&el>1500)fin();else if(el>(heard?lim+8000:12000)){try{ss.cancel()}catch(e){}fin()}},250);
       ss.speak(u)}catch(e){go()}},
   voice(ar){try{const vs=speechSynthesis.getVoices()||[];return ar?(vs.find(x=>/^ar[-_]EG/i.test(x.lang))||vs.find(x=>/^ar/i.test(x.lang))):null}catch(e){return null}},
-  /* speech was blocked: wait for the first tap on the microphone, then greet and listen */
-  hold(){this.waitTap=1;this.status(L('اضغط على الميكروفون وتحدث.','Tap the microphone and talk.'))},
   status(t){const el=$('#vStatus');if(el)el.textContent=t},
   listen(){
+    try{if('speechSynthesis' in window&&speechSynthesis.speaking)speechSynthesis.cancel()}catch(e){}
     if(!SR){this.status(L('اكتب الأمر أو استخدم ميكروفون لوحة المفاتيح، ثم اضغط «نفّذ».','Type the command or use your keyboard\'s microphone, then tap "Do it".'));const i=$('#vText');if(i)i.focus();return}
     try{if(this.rec)this.rec.abort()}catch(e){}
     const r=new SR();this.rec=r;r.lang=VL()==='en'?'en-US':'ar-EG';r.interimResults=true;r.maxAlternatives=1;r.continuous=false;
@@ -1804,14 +1800,14 @@ function voiceSheet(){
     <div class="vset" id="vSet" hidden><b>${L('إعدادات الصوت','Voice settings')}</b>
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vSaveNow" class="chk" ${S.voiceSave==='auto'?'checked':''}> ${L('احفظ المصروف مباشرة دون الضغط على «حفظ»','Save the expense right away, without tapping "Save"')}</label>
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vListenOpen" class="chk" ${S.voiceAuto?'checked':''}> ${L('استمع إليّ مباشرة عند فتح التطبيق','Listen to me as soon as the app opens')}</label>
-    <button class="btn ghost full" data-act="venOpen">🔤 ${L('كلمات تُكتب بالإنجليزي','Words written in English')} · <span class="num">${VENL().length}</span></button>
+    <button class="btn ghost full" data-act="venOpen">🔤 ${L('كلمات تُكتب بالإنجليزية','Words written in English')} · <span class="num">${VENL().length}</span></button>
     <p class="note" style="margin:0" ${VL()==='en'?'dir="ltr"':''}>${VL()==='en'?'Examples: "Spent 250 on vegetables" · "Fuel 500 and groceries 300" · "Taxi 120 yesterday" · "Paid 150 for medicine from Cash wallet" · "Got my salary 1400 dollars".':L('أمثلة: «صرفت 250 على خضار» · «بنزين 500 وخضار 300 وعصير 150» · «بنزين 700 امبارح» · «دفعت 150 مواصلات من فودافون كاش» · «استلمت الراتب 1400 دولار».','Examples: "Spent 250 on vegetables" · "Fuel 700 yesterday" · "Got my salary 1400 dollars".')+L(' ويمكنك التحدث بالإنجليزية أيضًا.',' You can also speak Arabic.')}</p></div>`;
 }
 /* the Arabic voice cannot read a name written in Latin letters (Ahmed was read as «عم»): use the Arabic spelling of common names, otherwise say no name */
 const AR_NAMES={ahmed:'أحمد',ahmad:'أحمد',ahmd:'أحمد',mohamed:'محمد',mohammed:'محمد',mohamad:'محمد',mohammad:'محمد',muhammad:'محمد',muhammed:'محمد',mahmoud:'محمود',mahmud:'محمود',mostafa:'مصطفى',mustafa:'مصطفى',moustafa:'مصطفى',ali:'علي',omar:'عمر',omer:'عمر',amr:'عمرو',khaled:'خالد',khalid:'خالد',hassan:'حسن',hasan:'حسن',hussein:'حسين',hussain:'حسين',hossam:'حسام',ibrahim:'إبراهيم',ebrahim:'إبراهيم',youssef:'يوسف',yousef:'يوسف',yousif:'يوسف',yusuf:'يوسف',abdallah:'عبد الله',abdullah:'عبد الله',abdelrahman:'عبد الرحمن',abdulrahman:'عبد الرحمن',tarek:'طارق',tariq:'طارق',karim:'كريم',kareem:'كريم',hany:'هاني',hani:'هاني',sameh:'سامح',samy:'سامي',sami:'سامي',waleed:'وليد',walid:'وليد',yasser:'ياسر',ayman:'أيمن',ashraf:'أشرف',osama:'أسامة',usama:'أسامة',sherif:'شريف',sharif:'شريف',emad:'عماد',adel:'عادل',essam:'عصام',islam:'إسلام',eslam:'إسلام',hamza:'حمزة',ziad:'زياد',zeyad:'زياد',saad:'سعد',said:'سعيد',saeed:'سعيد',salah:'صلاح',magdy:'مجدي',nader:'نادر',nabil:'نبيل',fady:'فادي',fadi:'فادي',mina:'مينا',george:'جورج',peter:'بيتر',john:'جون',bassem:'باسم',haytham:'هيثم',haitham:'هيثم',marwan:'مروان',mazen:'مازن',adham:'أدهم',yehia:'يحيى',yahia:'يحيى',yahya:'يحيى',seif:'سيف',saif:'سيف',belal:'بلال',bilal:'بلال',anas:'أنس',ammar:'عمار',moaz:'معاذ',fathy:'فتحي',gamal:'جمال',jamal:'جمال',kamal:'كمال',
   sara:'سارة',sarah:'سارة',mona:'منى',muna:'منى',fatma:'فاطمة',fatima:'فاطمة',aya:'آية',nour:'نور',noor:'نور',mariam:'مريم',maryam:'مريم',heba:'هبة',rana:'رنا',salma:'سلمى',yasmin:'ياسمين',yasmine:'ياسمين',hana:'هنا',dina:'دينا',reem:'ريم',laila:'ليلى',layla:'ليلى',nada:'ندى',mai:'مي',may:'مي',amira:'أميرة',asmaa:'أسماء',esraa:'إسراء',israa:'إسراء',doaa:'دعاء',shaimaa:'شيماء',eman:'إيمان',iman:'إيمان',marwa:'مروة',noha:'نهى',nesma:'نسمة',hala:'هالة',ghada:'غادة',samar:'سمر',amal:'أمل',hoda:'هدى',huda:'هدى',zeinab:'زينب',zainab:'زينب',khadija:'خديجة',aisha:'عائشة',nadia:'نادية',rania:'رانيا',radwa:'رضوى',habiba:'حبيبة',malak:'ملك',jana:'جنى',farida:'فريدة',lina:'لينا',roqaya:'رقية',walaa:'ولاء',abeer:'عبير',manar:'منار',rehab:'رحاب',nermeen:'نرمين',nermin:'نرمين'};
 function arName(n){n=(n||'').trim();if(!n)return '';if(/[\u0600-\u06FF]/.test(n))return n;const k=n.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g,'');return AR_NAMES[k]||''}
-function openVoice(auto){openSheet('voice');if(auto)VOICE.say(VOICE.greet(1),()=>VOICE.listen())}
+function openVoice(auto){openSheet('voice');if(auto){VOICE.status(L('لحظة…','One moment…'));VOICE.say(VOICE.greet(1),()=>VOICE.listen())}}
 /* load the phone's voices early, so the first greeting is not late */
 try{if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',()=>{})}}catch(e){}
 /* ---------- look: six shapes, the user's colour, and which home cards show in what order ---------- */
@@ -1847,9 +1843,9 @@ function walletsCard(){
 /* the top of Home in each new shape: same numbers, different picture */
 
 /* v48 final look: a colour and a small sign for each type, from its name */
-const CATC=[[/إنترنت|انترنت|اتصالات|موبايل|محمول|internet|phone|mobile/i,'#4A5FC1','📶'],[/طعام|أكل|اكل|مطعم|خضار|بقال|سوبر|مشتريات|food|grocer|restaurant|meal|lunch|dinner/i,'#E0702A','🍽️'],[/وقود|بنزين|سولار|fuel|petrol|gas station/i,'#6E7F1F','⛽'],[/مواصل|أجرة|اجرة|أوبر|اوبر|تاكسي|transport|taxi|uber|bus|metro/i,'#2F6FA8','🚕'],[/أطفال|اطفال|مدرس|دراس|حضان|kid|child|school/i,'#7457C9','🧸'],[/صح|دواء|علاج|طبيب|صيدل|health|medic|doctor|pharm/i,'#C93C5B','💊'],[/خروج|ترفيه|نزه|سفر|out|fun|entertain|travel|trip/i,'#1E8FA0','🎈'],[/ملابس|لبس|cloth/i,'#A6448E','👕'],[/هدي|هدايا|مناسب|صدق|gift|charity/i,'#B5850B','🎁'],[/بيت|منزل|إيجار|ايجار|كهرباء|مياه|غاز|نظاف|home|rent|house|electric|water|clean/i,'#0F8A73','🏠']];
+const CATC=[[/إنترنت|انترنت|اتصالات|موبايل|محمول|internet|phone|mobile/i,'#8A5A3C','📶'],[/طعام|أكل|اكل|مطعم|خضار|بقال|سوبر|مشتريات|food|grocer|restaurant|meal|lunch|dinner/i,'#E0702A','🍽️'],[/وقود|بنزين|سولار|fuel|petrol|gas station/i,'#6E7F1F','⛽'],[/مواصل|أجرة|اجرة|أوبر|اوبر|تاكسي|transport|taxi|uber|bus|metro/i,'#2F6FA8','🚕'],[/أطفال|اطفال|مدرس|دراس|حضان|kid|child|school/i,'#7457C9','🧸'],[/صح|دواء|علاج|طبيب|صيدل|health|medic|doctor|pharm/i,'#C93C5B','💊'],[/خروج|ترفيه|نزه|سفر|out|fun|entertain|travel|trip/i,'#1E8FA0','🎈'],[/ملابس|لبس|cloth/i,'#A6448E','👕'],[/هدي|هدايا|مناسب|صدق|gift|charity/i,'#B5850B','🎁'],[/بيت|منزل|إيجار|ايجار|كهرباء|مياه|غاز|نظاف|home|rent|house|electric|water|clean/i,'#0F8A73','🏠']];
 const CATP=['#E0702A','#2F6FA8','#0F8A73','#7457C9','#C93C5B','#1E8FA0','#A6448E','#B5850B','#637570'];
-const EARTH={'#6E7F1F':'#7A7A3A','#4A5FC1':'#5E6596','#E0702A':'#B0644A','#B4532A':'#A8603E','#2F6FA8':'#4F6B8A','#0F8A73':'#5B7F6E','#0E7C86':'#557F86','#1E8FA0':'#5F8A8B','#7457C9':'#7E6A96','#C93C5B':'#A05A62','#A6448E':'#8E5F80','#B5850B':'#A9822F','#D9AA28':'#B08A3A','#637570':'#7A7268','#2B2B33':'#5B514A','#E0564B':'#A85A4C'},EARTHL=['#B0644A','#4F6B8A','#5B7F6E','#A9822F','#7E6A96','#A05A62','#5F8A8B','#7A7268'];
+const EARTH={'#6E7F1F':'#7A7A3A','#8A5A3C':'#8E6A55','#E0702A':'#B0644A','#B4532A':'#A8603E','#2F6FA8':'#4F6B8A','#0F8A73':'#5B7F6E','#0E7C86':'#557F86','#1E8FA0':'#5F8A8B','#7457C9':'#7E6A96','#C93C5B':'#A05A62','#A6448E':'#8E5F80','#B5850B':'#A9822F','#D9AA28':'#B08A3A','#637570':'#7A7268','#2B2B33':'#5B514A','#E0564B':'#A85A4C'},EARTHL=['#B0644A','#4F6B8A','#5B7F6E','#A9822F','#7E6A96','#A05A62','#5F8A8B','#7A7268'];
 const earth=col=>SKIN()!=='beit'?col:EARTH[col]||EARTHL[[...col].reduce((a,ch)=>a+ch.charCodeAt(0),0)%EARTHL.length];
 /* v68: on the dark background the soft «بيت» colours are too dark; charts use a lighter version of the same colour */
 function vivid(col){if(!isDark()||!/^#[0-9a-f]{6}$/i.test(col))return col;const n=parseInt(col.slice(1),16),m=(v)=>Math.round(v+(255-v)*.22);return '#'+[n>>16,n>>8&255,n&255].map(v=>m(v).toString(16).padStart(2,'0')).join('')}
@@ -1858,7 +1854,7 @@ function catRaw(c){const n=String(c||'')+' '+catN(c);for(const [r,col] of CATC)i
 const chartCol=c=>isDark()?vivid(catRaw(c)):catCol(c).col;
 function catCol(c){const n=String(c||'')+' '+catN(c);for(const [r,col,e] of CATC)if(r.test(n))return {col:earth(col),e};let h=0;for(const ch of n)h=(h*31+ch.codePointAt(0))>>>0;return {col:earth(CATP[h%CATP.length]),e:esc(initial(catN(c)))}}
 const CIS={'📶':'<path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5h.01"/>','🍽️':'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 005 0V3M7 11v10M17.5 21V3c-2.2 0-3.5 2.6-3.5 6.5S15.3 14 17.5 14"/>','⛽':'<path d="M4 21V5a2 2 0 012-2h6a2 2 0 012 2v16M3 21h12M6.5 8.5h5M14 10h2a2 2 0 012 2v4.5a1.5 1.5 0 003 0V8l-3-3"/>','🚕':'<path d="M3.5 13l1.9-5.1A2 2 0 017.3 6.5h9.4a2 2 0 011.9 1.4l1.9 5.1v4.5h-17zM3.5 13h17M6.5 17.5v2M17.5 17.5v2M7.5 15h.01M16.5 15h.01"/>','🧸':'<path d="M12 21a8.5 8.5 0 100-17 8.5 8.5 0 000 17zM9 11h.01M15 11h.01M8.8 14.6a4.5 4.5 0 006.4 0"/>','💊':'<path d="M12 20.5s-7.5-4.4-7.5-10.2A4.3 4.3 0 0112 7.6a4.3 4.3 0 017.5 2.7c0 5.8-7.5 10.2-7.5 10.2zM12 10.5v5M9.5 13h5"/>','🎈':'<path d="M12 3a5.5 5.5 0 015.5 5.5c0 3.4-2.7 6.5-5.5 6.5s-5.5-3.1-5.5-6.5A5.5 5.5 0 0112 3zM11 15l-.8 1.6h3.6L13 15M12 16.6c0 2-1.8 2.6-1.8 4.4"/>','👕':'<path d="M8.5 3.5L3.5 6l1.8 4 2.2-1v11.5h9V9l2.2 1 1.8-4-5-2.5a3.5 3.5 0 01-7 0z"/>','🎁':'<path d="M3.5 8.5h17v4h-17zM5 12.5v8h14v-8M12 8.5v12M12 8.5C10.5 5 6.5 4.5 6.5 6.8 6.5 8.5 12 8.5 12 8.5zM12 8.5c1.5-3.5 5.5-4 5.5-1.7 0 1.7-5.5 1.7-5.5 1.7z"/>','🏠':'<path d="M3 11l9-7 9 7M5.5 9.5v11h13v-11M10 20.5V15h4v5.5"/>'};
-const ciHtml=c=>{const k={...catCol(c)};if(isDark()&&SKIN()==='beit')k.col=chartCol(c);s=SKIN()==='beit'&&CIS[k.e];return `<span class="ci${s?' ln':''}" style="--c:${k.col}" aria-hidden="true">${s?'<svg viewBox="0 0 24 24">'+s+'</svg>':k.e}</span>`};
+const ciHtml=c=>{const k={...catCol(c)};if(isDark()&&SKIN()==='beit')k.col=chartCol(c);const s=SKIN()==='beit'&&CIS[k.e];return `<span class="ci${s?' ln':''}" style="--c:${k.col}" aria-hidden="true">${s?'<svg viewBox="0 0 24 24">'+s+'</svg>':k.e}</span>`};
 const IC_SPARK='<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>';
 const IC_BILL='<svg viewBox="0 0 24 24"><path d="M5 4h14v17l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 9h6M9 13h6"/></svg>';
 const IC_MIC='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
@@ -1889,7 +1885,7 @@ function beitAlert(p){if(!p||p.end)return '';const l=dueList(p),ro=isRO(),n=p.fi
   const pd=p.fixed.filter(f=>f.paid).length,lf=p.fixed.filter(f=>!f.paid).reduce((a,f)=>a+f.amount,0);
   const hd=`<button class="bhd" type="button" data-go="fixed"><b>${L('المصروفات الأساسية','Bills')}</b><em>${n?(pd===n?L('كلها مدفوعة ✓','All paid ✓'):L(`دفعت ${pd} من ${n}`,`${pd} of ${n} paid`)):''}</em><i>›</i></button>`;
   if(SKIN()==='beit'&&n&&!(pd===n&&!l.length)){const un=p.fixed.filter(f=>!f.paid),x=l[0];
-    return `<div class="bal ${x&&x.left<0?'late':''}"><span class="bi">${IC_BILL}</span><div class="w"><b>${L('المصروفات الأساسية','Bills')} · <span style="white-space:nowrap">${L(`دفعت ${pd} من ${n}`,`${pd} of ${n} paid`)}</span></b>${un.length?`<small>${L('لم يُدفع بعد: ','Not paid yet: ')}${un.map(f=>esc(f.name)).join('، ')}</small>`:''}${x?`<small>${L('أقرب موعد: ','Next due: ')}${esc(x.name)} · ${dayName(x.date)} ${dshort(x.date)}</small>`:''}</div>${x&&!ro?`<button class="pay" data-act="${x.k==='p'?'payPlan':'payDue'}" data-id="${x.id}">${L('ادفع','Pay')}</button>`:`<button class="pay" data-go="fixed">${L('عرض','View')}</button>`}</div>`}
+    return `<div class="bal ${x&&x.left<0?'late':''}"><span class="bi">${IC_BILL}</span><div class="w"><b>${L('المصروفات الأساسية','Bills')} <span style="white-space:nowrap">· ${L(`دفعت ${pd} من ${n}`,`${pd} of ${n} paid`)}</span></b>${un.length?`<small>${L('لم يُدفع بعد: ','Not paid yet: ')}${un.map(f=>esc(f.name)).join('، ')}</small>`:''}${x?`<small>${L('أقرب موعد: ','Next due: ')}${esc(x.name)} · ${dayName(x.date)} ${dshort(x.date)}</small>`:''}</div>${x&&!ro?`<button class="pay" data-act="${x.k==='p'?'payPlan':'payDue'}" data-id="${x.id}">${L('ادفع','Pay')}</button>`:`<button class="pay" data-go="fixed">${L('عرض','View')}</button>`}</div>`}
   if(SKIN()==='beit')return beitAlert0(p,l,ro);
   return hd+beitAlert0(p,l,ro)}
 function beitAlert0(p,l,ro){
@@ -1927,7 +1923,7 @@ function beitTiles(c,p){const T=[],cs=homeCards();
     if(k==='salary'){const fx=FX(p);if(fx&&!p.end)return;
       if(fx&&c.usdLeft>0)t('dollar','#1E7A4C',L('من الراتب لم يُحوَّل','Salary not converted yet'),fxAmt(c.usdLeft,fx),L('من ','of ')+fxAmt(p.salary.amount,fx)+(RATEOF(fx)>0?` · ≈ <span class="num">${fmt(c.usdLeft*RATEOF(fx))}</span> ${CUR()}`:''),'data-act="goMoney"');
       else{const lf=c.cash,sp=c.budget-lf,r=c.budget>0?Math.max(0,Math.min(100,Math.round(sp/c.budget*100))):0;
-        T.push(`<button class="tl mon" type="button" data-act="goMoney"><span class="m3"><span><small>${L('دخل الشهر','Income')}</small><b class="num">${fmt(c.budget)}</b></span><span><small>${L('صرفت','Spent')}</small><b class="num">${fmt(sp)}</b></span><span><small>${L('فاضل','Left')}</small><b class="num ${lf<0?'bad':''}">${fmt(lf)}</b></span></span><span class="mbar" role="img" aria-label="${L(`صرفت ${r}% من دخل الشهر`,`Spent ${r}% of this month's income`)}"><i style="width:${r}%"></i></span><em>${L(`صرفت ${r}% من دخل الشهر`,`${r}% of this month's income spent`)}${fx?' · '+L('حُوِّل الراتب كله','All salary converted'):''}</em></button>`)}}
+        T.push(`<button class="tl mon" type="button" data-act="goMoney"><span class="m3"><span><small>${L('دخل الشهر','Income')}</small><b class="num">${fmt(c.budget)}</b></span><span><small>${L('صرفت','Spent')}</small><b class="num">${fmt(sp)}</b></span><span><small>${L('المتبقي','Left')}</small><b class="num ${lf<0?'bad':''}">${fmt(lf)}</b></span></span><span class="mbar" role="img" aria-label="${L(`صرفت ${r}% من دخل الشهر`,`Spent ${r}% of this month's income`)}"><i style="width:${r}%"></i></span><em>${L(`صرفت ${r}% من دخل الشهر`,`${r}% of this month's income spent`)}${fx?' · '+L('حُوِّل الراتب كله','All salary converted'):''}</em></button>`)}}
     if(k==='report'&&!p.end){const pl=prevSame(c);if(pl){const was=pl.reduce((a,d)=>a+d.amount,0),now=c.daily;if(was){const d=was?Math.round((now-was)/was*100):100,same=Math.abs(d)<5;
       t('chart','#2F6FA8',L('مقارنة بالشهر الماضي','Compared with last month'),same?L('مثله تقريبًا','About the same'):`${d>0?'▲':'▼'} <span class="num">${Math.abs(d)}%</span>`,same?L(`في أول ${daysGen(c.el)}`,`in the first ${daysGen(c.el)}`):d>0?L(`صرفت أكثر في أول ${daysGen(c.el)}`,`More spent in the first ${daysGen(c.el)}`):L(`صرفت أقل في أول ${daysGen(c.el)}`,`Less spent in the first ${daysGen(c.el)}`),'data-act="goReports"',same?'':d>0?'bad':'good')}}}
     if(k==='budgets'){const rows=budRows(p);if(rows.length){const over=rows.filter(r=>r.s>r.b);
@@ -2015,7 +2011,7 @@ function lookSheet(){
   const cards=homeCards();
   return `<h3>${L('الشكل والرئيسية','Look and home')}</h3>
     <div class="lkl">${SKINS.map(([k,n,c])=>`<button class="lkr ${SKIN()===k?'on':''}" data-act="lookTry" data-k="${k}"><i>${c.map(x=>`<u style="background:${x}"></u>`).join('')}</i><b>${n()}</b><span>${SKIN()===k?L('المستخدم الآن','In use'):L('جرّبه ‹','Try it ›')}</span></button>`).join('')}</div>
-    <p class="note" style="margin:0">${L('اضغط على أي شكل، والبرنامج كله يتحوّل له وتجرّبه كأنك بتستخدمه. أرقامك لا تتغير بتغيير الشكل.','Tap a look and the whole app turns into it, so you can try it as if you use it. Changing the look never changes your numbers.')}</p>
+    <p class="note" style="margin:0">${L('اضغط على أي شكل، والبرنامج كله يتحوّل له وتجرّبه كأنك تستخدمه. أرقامك لا تتغير بتغيير الشكل.','Tap a look and the whole app turns into it, so you can try it as if you use it. Changing the look never changes your numbers.')}</p>
     <div class="field"><label>${L('اللون','Colour')}</label><div class="tints"><button class="def ${S.tint?'':'on'}" data-tint="" aria-label="${L('لون الشكل الأصلي','Shape colour')}"></button>${TINTS.map(t=>`<button class="${S.tint===t?'on':''}" data-tint="${t}" style="background:${t}" aria-label="${t}"></button>`).join('')}</div></div>
     <button class="btn ghost full" data-act="lookAdv" aria-expanded="${LOOKADV}">${L('متقدم','Advanced')} ${LOOKADV?'▴':'▾'}</button>
     <div ${LOOKADV?'':'hidden'}>
@@ -2491,10 +2487,10 @@ function setSheet(sec){
     <div class="field"><label>${L('لغة الميكروفون','Microphone language')}</label><div class="seg"><button class="${VL()==='ar'?'on':''}" data-act="vlangSet" data-v="ar">العربية</button><button class="${VL()==='en'?'on':''}" data-act="vlangSet" data-v="en">English</button></div></div>
     <div class="field"><label>${L('بعد الأمر الصوتي','After a voice command')}</label><div class="seg"><button class="${S.voiceSave==='auto'?'':'on'}" data-vsave="confirm">${L('اعرض للتأكيد','Show to confirm')}</button><button class="${S.voiceSave==='auto'?'on':''}" data-vsave="auto">${L('احفظ مباشرة','Save right away')}</button></div></div>
     <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="voiceAuto" class="chk" ${S.voiceAuto?'checked':''}> ${L('استمع تلقائيًا عند فتح التطبيق','Listen automatically when the app opens')}</label>
-    <div class="field"><label>${L('كلمات تُكتب بالإنجليزي','Words written in English')}</label>
+    <div class="field"><label>${L('كلمات تُكتب بالإنجليزية','Words written in English')}</label>
     <p class="note" style="margin:0">${L('تكلّم بالعربية كالمعتاد، وهذه الكلمات تُكتب بالإنجليزية في المصروف. مثلًا «صرفت 1250 تجديد كلود» تُسجَّل «تجديد Claude». وما تكتبه بنفسك بالإنجليزية يُحفظ كما هو.','Talk in Arabic as usual, and these words are written in English in the expense. E.g. «صرفت 1250 تجديد كلود» is saved as «تجديد Claude». What you type in English is kept as it is.')}</p>
     <div class="venl">${VENL().map((x,i)=>`<span class="chip">${esc(x.a)} ← <b dir="ltr">${esc(x.e)}</b><button class="x" data-act="venDel" data-i="${i}" aria-label="${L('حذف','Remove')}">×</button></span>`).join('')}</div>
-    <div class="grid2"><div class="field"><input id="venA" placeholder="${L('لما أقول: كلود','When I say: كلود')}"></div><div class="field"><input id="venE" dir="ltr" placeholder="${L('اكتبها: Claude','Write: Claude')}"></div></div>
+    <div class="grid2"><div class="field"><input id="venA" placeholder="${L('عندما أقول: كلود','When I say: كلود')}"></div><div class="field"><input id="venE" dir="ltr" placeholder="${L('اكتبها: Claude','Write: Claude')}"></div></div>
     <button class="btn ghost full" data-act="venAdd">${L('+ إضافة كلمة','+ Add a word')}</button></div>
     <p class="note" style="margin:0">${L('بدء شهر جديد يحتاج دائمًا إلى تأكيدك. في Chrome يُرسَل الصوت إلى Google لتحويله إلى نص، مثل ميكروفون لوحة المفاتيح.','Starting a new month always needs your confirmation. In Chrome, speech goes to Google to become text, like the keyboard microphone.')}</p>`;
   if(sec==='sync')return `<h3>${L('المزامنة والحفظ','Sync and saving')}</h3>${DRIVE.on?driveCard():''}${!DRIVE.on||SYNC.user||STORE==='account'?syncCard():''}`;
@@ -2515,7 +2511,7 @@ const WC={cash:'linear-gradient(135deg,#3F2B20,#6A4733)',usd:'linear-gradient(13
 function wBg(w){const n=(w.name||'').toLowerCase();if(w.goal&&+w.goal.target>0)return WC.gold;
   if(/فودافون|ڤودافون|vodafone/.test(n))return WC.red;if(/اتصالات|etisalat|e&/.test(n))return WC.lgreen;if(/أورنج|اورنج|orange/.test(n))return WC.orange;
   if(/انستا|إنستا|insta/.test(n))return WC.purple;if(/cib|بنك|bank|nbe|qnb|hsbc|الأهلي|مصر|حساب/.test(n))return WC.navy;if(/نقد|كاش|cash/.test(n))return WC.black;
-  return [WC.slate,WC.black,WC.usd,WC.purple][S.wallets.indexOf(w)%4]}
+  return [WC.slate,WC.purple,'linear-gradient(135deg,#0E5E66,#178590)','linear-gradient(135deg,#5A2448,#7E3566)'][S.wallets.indexOf(w)%4]}
 function wCardHtml(attr,ic,bg,name,val,sub,extra,cls){let hx=(String(bg).match(/#[0-9a-f]{6}/gi)||[]).pop()||'#637570';if(hx==='#4A3F38')hx='#5A5A66';return `<button type="button" class="wc ${cls||''}" ${attr} style="background:${bg};--wc:${hx}"><svg class="deco" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" fill="none" stroke="#fff" stroke-width="22"/></svg><span class="n"><i>${svgI(ic)}</i>${name}</span><b class="num">${val}</b>${sub?`<small>${sub}</small>`:''}${extra||''}</button>`}
 function beitWMini(){if(!S.wallets.length)return '';const ws=wSorted();
   return `<section><h2>${L('محافظك','Your wallets')} <button class="chip" data-tab="wallets">${L('الكل','All')}</button></h2><div class="wmini">${ws.map(w=>{const b=wBal(w);return wCardHtml(`data-wallet="${w.id}"`,w.goal&&+w.goal.target>0?'target':w.cur?'dollar':wKind(w)==='bank'?'bank':'wallet',wBg(w),esc(w.name),HIDE?'••••':w.cur?fxAmt(b,w.cur):`${fmt(b)}<small>${CUR()}</small>`,'','','sm')}).join('')}</div></section>`}
@@ -3225,7 +3221,7 @@ const BIO={K:'masrofat_bio',
   rnd:n=>crypto.getRandomValues(new Uint8Array(n)),
   b64:u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
   unb64:s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),
-  async add(){try{const c=await navigator.credentials.create({publicKey:{challenge:this.rnd(32),rp:{name:'مصروفات البيت',id:location.hostname},
+  async add(){try{const c=await navigator.credentials.create({publicKey:{challenge:this.rnd(32),rp:{name:'مصروفاتي',id:location.hostname},
       user:{id:this.rnd(16),name:'masrofat-elbeit',displayName:L('مصروفاتي','Masrofati')},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
       authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
     if(!c)return false;localStorage.setItem(this.K,this.b64(c.rawId));return true}catch(e){return false}},
@@ -3470,7 +3466,7 @@ function newSheet(){const it=[['📱',L('كل شخص يسجّل من هاتفه'
   ['💼',L('الدخل من أكثر من مصدر','Income from several sources'),L('اختر «من أكثر من مصدر» في الإعدادات ← العملة والدخل، وسجّل ما يصلك من كل مصدر باسمه.','Pick «Several sources» in Settings → Currency and income and record each source by name.')],
   ['👨‍👩‍👧',L('مصروف الأشخاص','Allowances'),L('من «المشاركة» أضف من تعطيهم مصروفًا، مثل الزوجة أو الأبناء، واعرف ما صرفه كل شخص.','From «Sharing», add who gets an allowance and see what each one spent.')],
   ['📒',L('الدفاتر','Books'),L('افصل مصروف البيت عن مالك الخاص أو مشروعك. أضف الدفاتر من الإعدادات ← الدفاتر، واختر الدفتر من أعلى الرئيسية.','Keep home, personal and project money apart from Settings → Books.')],
-  ['⚙️',L('إعدادات أقل','Fewer settings'),L('الإعدادات أصبحت 12 سطرًا فقط، والمشاركة أولها.','Settings are now 12 rows, with Sharing first.')],['✨',L('شكل جديد أبسط','A cleaner new look'),L('كلام أقل ومسافات أوسع، والرقم المهم «يمكنك صرفه اليوم» أصبح أكبر وأوضح، ويعدّ حتى قيمته عند فتح التطبيق.','Less text, more space. «You can spend today» is bigger and clearer, and it counts up when you open the app.')],['🌙',L('الليلي والعادي أوضح','Clearer in dark and light'),L('الليلي داكن بأرقام بيضاء، والعادي فاتح بشريط ذهبي، ولكل نوع مصروف لونه وأيقونته.','Dark mode is clean black with white numbers; light mode is cream with a green card and a gold bar. Each expense type has its own colour and icon.')],['📊',L('ملخص الشهر في كارت واحد','The month in one card'),L('تحت في الرئيسية: الدخل، وصرفت، وفاضل، جنب بعض بشريط واحد.','At the bottom of the home page: income, spent and left side by side with one bar.')],['🗑️',L('المسح من جوه المصروف','Delete from inside the expense'),L('أُزيلت علامة × من جانب المبلغ حتى لا يُحذف شيء بالخطأ. اضغط على المصروف ثم «حذف»، وإذا أخطأت اضغط «تراجع».','The × next to the amount is gone, so nothing is deleted by mistake. Tap the expense, then «Delete»; tap «Undo» if it was a mistake.')],
+  ['⚙️',L('إعدادات أقل','Fewer settings'),L('الإعدادات أصبحت 12 سطرًا فقط، والمشاركة أولها.','Settings are now 12 rows, with Sharing first.')],['✨',L('شكل جديد أبسط','A cleaner new look'),L('كلام أقل ومسافات أوسع، والرقم المهم «يمكنك صرفه اليوم» أصبح أكبر وأوضح، ويعدّ حتى قيمته عند فتح التطبيق.','Less text, more space. «You can spend today» is bigger and clearer, and it counts up when you open the app.')],['🌙',L('الليلي والعادي أوضح','Clearer in dark and light'),L('الليلي داكن بأرقام بيضاء، والعادي فاتح بشريط ذهبي، ولكل نوع مصروف لونه وأيقونته.','Dark mode is clean black with white numbers; light mode is cream with a green card and a gold bar. Each expense type has its own colour and icon.')],['📊',L('ملخص الشهر في بطاقة واحدة','The month in one card'),L('في أسفل الرئيسية: الدخل والمصروف والمتبقي متجاورة بشريط واحد.','At the bottom of the home page: income, spent and left side by side with one bar.')],['🗑️',L('الحذف من داخل المصروف','Delete from inside the expense'),L('أُزيلت علامة × من جانب المبلغ حتى لا يُحذف شيء بالخطأ. اضغط على المصروف ثم «حذف»، وإذا أخطأت اضغط «تراجع».','The × next to the amount is gone, so nothing is deleted by mistake. Tap the expense, then «Delete»; tap «Undo» if it was a mistake.')],
   ['📋',L('صفحات أبسط','Simpler pages'),L('اليومي: التاريخ مرة واحدة فوق كل يوم. والإعدادات: كل ما يحذف بياناتك أصبح في الأسفل باللون الأحمر.','Daily: the date once above each day. Settings: everything that deletes your numbers is now at the very bottom, in red.')],
   ['↩️',L('تراجع بعد المسح','Undo after deleting'),L('إذا حذفت شيئًا بالخطأ، اضغط «تراجع» في الرسالة التي تظهر في الأعلى، فيعود كما كان.','Deleted something by mistake? Tap «Undo» in the message at the top and it comes back.')],
   ['🏷️',L('النوع يتذكر آخر اختيار','The type remembers your last pick'),L('يبدأ المصروف الجديد بآخر نوع سجّلت عليه، وفي المصروفات الأساسية زر «ادفع الآن» تحت كل مصروف.','A new expense starts on the last type you used, and each bill has «Pay now» under it.')],
@@ -3660,9 +3656,9 @@ function pAddDaily(amount,note,from){const op=openP();if(!op)return;if(!S.cats.i
   const rec={id:uid(),date:TODAY<op.start?op.start:TODAY,cat:PCAT,amount,note};if(W(from)){rec.from=from;if(W(from).cur)rec.fxr=RATEOF(W(from).cur)||undefined}op.daily.push(rec)}
 function pExample(){const op=openP();if(!op){toast(L('ابدأ شهرك أولًا','Start your month first'));return}
   const d=k=>{const x=addDays(TODAY,-k);return x<op.start?op.start:x};
-  const mk=(name,role,g,amount,mode,ents)=>({id:uid(),name,role,g,amount,mode,given:[{id:uid(),date:op.start,amount}],entries:ents.map(e=>({id:uid(),date:d(e[0]),note:e[1],amount:e[2],by:mode==='owner'?((S.profile&&S.profile.name)||L('انت','You')):name}))});
+  const mk=(name,role,g,amount,mode,ents)=>({id:uid(),name,role,g,amount,mode,given:[{id:uid(),date:op.start,amount}],entries:ents.map(e=>({id:uid(),date:d(e[0]),note:e[1],amount:e[2],by:mode==='owner'?((S.profile&&S.profile.name)||L('أنت','You')):name}))});
   S.people=[mk('سارة','الزوجة','f',12000,'self',[[2,'سوبر ماركت',1850],[4,'صيدلية',420],[7,'ملابس الأولاد',3200],[12,'خضار وفاكهة',640],[18,'رحلة المدرسة',900]]),
-    mk('يوسف','ابن','m',1500,'self',[[3,'كتب',350],[8,'خروجة مع صحابه',400],[15,'كارت شحن',100]]),
+    mk('يوسف','ابن','m',1500,'self',[[3,'كتب',350],[8,'نزهة مع أصدقائه',400],[15,'كارت شحن',100]]),
     mk('ملك','ابنة','f',1000,'owner',[[4,'أدوات رسم',280],[13,'حلويات المدرسة',150]]),
     mk('فاطمة','عاملة في البيت','f',5000,'self',[[5,'منظفات',650],[16,'مواصلات',300]])];
   if(!S.cats.includes(PCAT))S.cats.push(PCAT);
@@ -3697,7 +3693,7 @@ function pAct(a,t){const id=t.dataset.id,x=id&&PP(id);
     if(!tot){toast(L('اكتب المبلغ','Enter the amount'));return true}
     save();closeSheet();render();toast(L(`صُرف ${fmt(tot)} ${CUR()} وسُجّل في مصروفاتك.`,`${fmt(tot)} ${CUR()} paid and added to your spending.`));return true}
   if(a==='pLogGo'&&x){const v=numv('#plAmt');if(!(v>0)){toast(L('اكتب المبلغ','Enter the amount'));return true}
-    x.entries.push({id:uid(),date:TODAY,amount:v,note:$('#plNote').value.trim(),by:(S.profile&&S.profile.name)||L('انت','You')});save();openSheet('person',x);render();toast(L('تم التسجيل','Saved'));return true}
+    x.entries.push({id:uid(),date:TODAY,amount:v,note:$('#plNote').value.trim(),by:(S.profile&&S.profile.name)||L('أنت','You')});save();openSheet('person',x);render();toast(L('تم التسجيل','Saved'));return true}
   if(a==='pDel'&&x){if(arm(t,L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Tap again')))return true;S.people=S.people.filter(p=>p!==x);save();closeSheet();render();toast(L('تم الحذف','Removed'));return true}
   if(a==='betaRestart'){ONBSTEP=null;S=blank();S.lang='ar';fill();LANG='ar';curId=undefined;tab='home';save();closeSheet();render();scrollTo(0,0);toast(L('رجعت إلى البداية','Back to the start'));return true}
   if(a==='obEdit'){ONBSTEP=t.dataset.v;render();scrollTo(0,0);return true}
@@ -4004,7 +4000,7 @@ document.addEventListener('click',e=>{
   if(a==='tgRm'){if(RM_LIVE())rmOff(true);else rmEnable(true);return}
   if(a==='tgVAuto'){S.voiceAuto=!S.voiceAuto;save();render();toast(S.voiceAuto?L('سيستمع إليك التطبيق عند فتحه','The app will listen when it opens'):L('لن يستمع التطبيق تلقائيًا','The app will not listen automatically'));return}
   if(a==='vsaveCycle'){S.voiceSave=S.voiceSave==='auto'?'confirm':'auto';save();render();return}
-  if(a==='venAdd'){const x=$('#venA').value.trim(),y=$('#venE').value.trim();if(!x||!y){toast(L('اكتب الكلمة بالعربي وبالإنجليزي','Write the word in Arabic and in English'));return}
+  if(a==='venAdd'){const x=$('#venA').value.trim(),y=$('#venE').value.trim();if(!x||!y){toast(L('اكتب الكلمة بالعربية وبالإنجليزية','Write the word in Arabic and in English'));return}
     const l=VENL().filter(v=>VNORM(v.a)!==VNORM(x));l.unshift({a:x,e:y});S.vEn=l;save();openSheet('set',{sec:'voice'});toast(L(`«${x}» ستُكتب ${y}`,`"${x}" will be written ${y}`));return}
   if(a==='venOpen'){VOICE.stop();openSheet('set',{sec:'voice'});setTimeout(()=>{const e=$('#venA');if(e)e.scrollIntoView({block:'center'})},60);return}
   if(a==='venDel'){const l=VENL().slice();l.splice(+t.dataset.i,1);S.vEn=l;save();openSheet('set',{sec:'voice'});return}
@@ -4289,7 +4285,7 @@ document.addEventListener('click',e=>{
   if(a==='lookPvBack'){const o=LOOKPV&&LOOKPV.snap;LOOKPV=null;pvBar();if(o){['skin','tint','nav','cards'].forEach(k=>{if(o[k]===undefined)delete S[k];else S[k]=o[k]});save();render()}openSheet('look');return}
   if(a==='lookAdv'){LOOKADV=!LOOKADV;openSheet('look');return}
   if(a==='voiceOpen'){openVoice(true);return}
-  if(a==='voiceMic'){if(VOICE.on)VOICE.stop();else if(VOICE.waitTap){VOICE.waitTap=0;VOICE.say(VOICE.greet(1),()=>VOICE.listen())}else VOICE.listen();return}
+  if(a==='voiceMic'){if(VOICE.on)VOICE.stop();else VOICE.listen();return}
   if(a==='voiceSaveAll'){VOICE.saveAll(VOICE.pending);return}
   if(a==='voiceRun'){VOICE.run(($('#vText')||{}).value);return}
   if(a==='undoDel'){const x=t.closest('.toast');if(x)x.remove();if(!UNDO)return;try{const d=JSON.parse(UNDO);UNDO=null;const keep=curId;S=d;fill();if(!S.periods.find(p=>p.id===keep))curId=(S.periods[S.periods.length-1]||{}).id;if(sheetOpen())closeSheet();save();render();toast(L('عاد كما كان ✓','Restored ✓'))}catch(e){}return}
@@ -4356,7 +4352,10 @@ PIN.show();
 /* v42: "listen when the app opens" means when it is opened, not on a reload of the page (owner's request) */
 (function(){const v=/[?&]voice=1/.test(location.search);if(v)history.replaceState(null,'',location.pathname);
   let opened=false;try{opened=!!sessionStorage.getItem('masrofat_voiced');sessionStorage.setItem('masrofat_voiced','1')}catch(e){}
-  if((v||(S.voiceAuto&&!opened))&&P()&&!isRO())PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openVoice(true)},v?300:400))})();
+  if((v||(S.voiceAuto&&!opened))&&P()&&!isRO())PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openVoice(true)},v?300:400));
+  /* v68: opening the installed app again after a while (it was still in the phone's memory) counts as opening it */
+  let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){hidAt=Date.now();return}
+    if(hidAt&&Date.now()-hidAt>60000&&S.voiceAuto&&P()&&!isRO())PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openVoice(true)},400));hidAt=0})})();
 setTimeout(()=>{try{rmPush()}catch(e){}},2500); // keep the reminder dates on the phone up to date
 (function(){const q=new URLSearchParams(location.search),x=[q.get('st'),q.get('sx'),q.get('su')].filter(Boolean).join(' ');if(!q.has('sx')&&!q.has('st'))return;history.replaceState(null,'',location.pathname);
   if(P())PIN.whenOpen(()=>setTimeout(()=>openSheet('sms',{text:x}),400));else toast(L('ابدأ أول شهر أولًا، ثم شارك الرسالة مرة أخرى','Start your first month, then share the message again'))})();
