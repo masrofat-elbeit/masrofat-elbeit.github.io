@@ -680,5 +680,6 @@ Each person records their allowance from their own phone. No server; each side u
 Voice greeting on open was unreliable: sometimes silent with the mic starting at once, sometimes late.
 - Cause: Chrome often blocks speech before the first tap (error not-allowed), and the old say() then started the mic anyway; it also had a fixed 4.5 s fallback that could start the mic mid-sentence; the open delay was 900 ms.
 - `VOICE.say(text,then,blocked)`: the mic starts only after the voice really ends (onend, or a length-based limit after onstart). If speech is refused or never starts within 3.5 s, `blocked()` runs → `VOICE.hold()`: status «اضغط على الميكروفون وتحدث.» and the first mic tap says the greeting, then listens.
-- Arabic voice picked explicitly (ar-EG, else any ar); voices are requested early at load; open delay 400 ms.
+- Arabic voice picked explicitly (ar-EG, else any ar); voices are requested early at load and, when «listen on open» is on, a silent utterance wakes the phone TTS engine at load; open delay 400 ms.
+- NOT done: a pre-recorded greeting clip (would avoid TTS engine start-up on Android entirely, since installed home-screen apps may autoplay audio). Needs an Arabic voice recording; this environment has no Arabic TTS and cannot reach one.
 - Test: tools/vt2.js (normal, blocked, silent).

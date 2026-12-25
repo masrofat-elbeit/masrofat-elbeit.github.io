@@ -1792,7 +1792,9 @@ const AR_NAMES={ahmed:'أحمد',ahmad:'أحمد',ahmd:'أحمد',mohamed:'مح�
 function arName(n){n=(n||'').trim();if(!n)return '';if(/[\u0600-\u06FF]/.test(n))return n;const k=n.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g,'');return AR_NAMES[k]||''}
 function openVoice(auto){openSheet('voice');if(!auto)return;VOICE.say(VOICE.greet(1),()=>VOICE.listen(),()=>VOICE.hold())}
 /* load the phone's voices early, so the first greeting is not late */
-try{if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',()=>{})}}catch(e){}
+try{if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',()=>{});
+  /* wake the phone's voice engine while the app is still loading (a silent utterance), so the greeting is not late */
+  if(typeof S!=='undefined'&&S&&S.voiceAuto){const w=new SpeechSynthesisUtterance(' ');w.volume=0;w.lang=LANG==='en'?'en-US':'ar-EG';speechSynthesis.speak(w)}}}catch(e){}
 /* ---------- look: six shapes, the user's colour, and which home cards show in what order ---------- */
 const SKINS=[
   ['beit',()=>L('البيت (الجديد)','Home (new)'),['#0F5C4D','#B4472F','#FBF5EC']],
