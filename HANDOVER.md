@@ -676,7 +676,7 @@ Each person records their allowance from their own phone. No server; each side u
 - Classic look: the faded logo in the big card is centred on its side (top:50%) instead of the bottom corner.
 - Voice greeting: Arabic voice reads a Latin name wrongly (Ahmed → «عم»). `arName()` uses an Arabic spelling for ~150 common names (AR_NAMES); unknown Latin names are left out of the spoken greeting (still shown on screen). Arabic names are read as written.
 
-## v66 (prepared 25 Dec 2026, waiting for the owner's «انشر»; sw CACHE masrofat-v88, VER 66, NEW_V stays 64)
+## v66 (published 25 Dec 2026 on the owner's «انشر», backup-v65; sw CACHE masrofat-v88, VER 66, NEW_V stays 64)
 Voice greeting on open was unreliable: sometimes silent with the mic starting at once, sometimes late.
 - Cause: Chrome often blocks speech before the first tap (error not-allowed), and the old say() then started the mic anyway; it also had a fixed 4.5 s fallback that could start the mic mid-sentence; the open delay was 900 ms.
 - `VOICE.say(text,then,blocked)`: the mic starts only after the voice really ends (onend, or a length-based limit after onstart). If speech is refused or never starts within 3.5 s, `blocked()` runs → `VOICE.hold()`: status «اضغط على الميكروفون وتحدث.» and the first mic tap says the greeting, then listens.
