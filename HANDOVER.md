@@ -734,3 +734,8 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - On Samsung Internet only, home shows a one-time card «هل هاتفك على الوضع الليلي؟» (غامق/فاتح) → setTheme(), flag `masrofat_ss_asked`. Choosing a look in Settings also sets the flag. The card is skipped when the browser reports dark (Labs «Use website dark theme» on). A note explains that Labs setting.
 - Public pages on Samsung use their dark colours only when `masrofat_theme` is dark.
 - VER 72, CACHE masrofat-v94. Independent review READY.
+
+## v73 (Dec 25) — Samsung hint corrected
+- Owner confirmed on his S25 Ultra: turning off «Force Dark mode for web content» in Samsung Internet → «Dark mode» makes it report the phone's mode, and «مثل الهاتف» then follows the phone with the app's own dark design.
+- The hint under the one-time Samsung question and a help line under «الوضع الليلي» (Samsung only) now say exactly that. English setting names wrapped in <bdi dir="ltr" style="white-space:nowrap">.
+- VER 73, CACHE masrofat-v95. Independent review READY.
