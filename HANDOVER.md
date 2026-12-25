@@ -728,3 +728,9 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - features.html, privacy.html, stats.html: on Samsung Internet, a script copies their prefers-color-scheme:dark rules in unconditionally.
 - Chrome unchanged. Known trade-off: a Samsung Internet user with a light phone gets dark by default (one tap on «فاتح» in Settings keeps light).
 - VER 71, CACHE masrofat-v93. Independent review READY.
+
+## v72 (Dec 25) — Samsung Internet: ask once
+- Samsung Internet always reports a light phone and darkens pages itself (no page can detect it). v71's always-dark-on-Samsung is undone: «مثل الهاتف» follows what the browser reports.
+- On Samsung Internet only, home shows a one-time card «هل هاتفك على الوضع الليلي؟» (غامق/فاتح) → setTheme(), flag `masrofat_ss_asked`. Choosing a look in Settings also sets the flag. The card is skipped when the browser reports dark (Labs «Use website dark theme» on). A note explains that Labs setting.
+- Public pages on Samsung use their dark colours only when `masrofat_theme` is dark.
+- VER 72, CACHE masrofat-v94. Independent review READY.

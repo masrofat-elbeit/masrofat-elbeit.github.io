@@ -1485,7 +1485,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EVT=e;if(!
 addEventListener('appinstalled',()=>{INSTALL_EVT=null;closeSheet();render();toast(L('التطبيق مثبّت على الهاتف','App installed'))});
 function deviceKind(){const u=navigator.userAgent;if(/iPhone|iPad|iPod/.test(u))return 'ios';if(/SamsungBrowser/.test(u))return 'samsung';if(/Android/.test(u))return 'android';return 'pc'}
 function samsungAsk(){ // Samsung Internet cannot tell the app whether the phone is dark, so ask once and remember
-  if(!SAMSUNG||DEV('masrofat_ss_asked','')==='1')return '';
+  if(!SAMSUNG||DEV('masrofat_ss_asked','')==='1'||phoneDark())return ''; // a dark report means Labs «Use website dark theme» is on, so the app already follows the phone
   return `<div class="ssask"><b>${L('هل هاتفك على الوضع الليلي؟','Is your phone in dark mode?')}</b><p>${L('متصفح سامسونج لا يُخبر التطبيق بوضع الهاتف، فاختر الشكل مرة واحدة، ويمكنك تغييره من الإعدادات.','Samsung Internet does not tell the app your phone\'s mode, so choose once. You can change it in Settings.')}</p><div class="row2"><button class="btn" data-act="ssTheme" data-v="dark">${L('غامق','Dark')}</button><button class="btn ghost" data-act="ssTheme" data-v="light">${L('فاتح','Light')}</button></div><small>${L('ليتبع التطبيق وضع الهاتف تلقائيًا: من إعدادات متصفح سامسونج اختر Labs ثم فعّل «Use website dark theme».','To follow the phone automatically: in Samsung Internet settings open Labs and turn on «Use website dark theme».')}</small></div>`;
 }
 function installBanner(){
