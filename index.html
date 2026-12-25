@@ -985,7 +985,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-24 · 62';
+const VER='2026-12-25 · 63';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1221,7 +1221,7 @@ const joinLink=id=>'https://masrofat-elbeit.github.io/?join='+encodeURIComponent
 const PICK={can:()=>!!GD_API_KEY,
   load(cb){if(window.google&&google.picker)return cb();const sc=document.createElement('script');sc.src='https://apis.google.com/js/api.js';sc.onload=()=>gapi.load('picker',cb);sc.onerror=()=>toast(L('يلزم اتصال بالإنترنت','You need internet'));document.head.appendChild(sc)},
   open(id){this.load(()=>{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('application/json');if(id&&v.setFileIds)v.setFileIds(id);else v.setOwnedByMe(false);
-    new google.picker.PickerBuilder().addView(v).setOAuthToken(DRIVE.token).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setTitle(L('اختر ملف «مصروفاتي» المشترك','Pick the shared Home Expenses file'))
+    new google.picker.PickerBuilder().addView(v).setOAuthToken(DRIVE.token).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setTitle(L('اختر ملف «مصروفاتي» المشترك','Pick the shared Masrofati file'))
       .setCallback(d=>{if(d.action===google.picker.Action.PICKED&&d.docs&&d.docs[0]){DRIVE.pj=d.docs[0].id;DRIVE.sync()}}).build().setVisible(true)})}};
 const GD_API='https://www.googleapis.com/';
 let STORE='';try{STORE=localStorage.getItem('masrofat_store')||''}catch(e){} // where the user chose to keep a copy: 'drive' | 'local' | 'account'
@@ -1252,7 +1252,7 @@ const DRIVE={on:!!GD_CLIENT_ID,lib:false,libLoading:false,client:null,token:null
     if(r.status===401){this.token=null;this.exp=0;try{localStorage.removeItem('masrofat_gd_tok')}catch(e){}throw {auth:1}}
     if(!r.ok)throw {code:r.status};return r},
   async upload(){const ts=S._ts||Date.now();S._ts=ts;const meta={appProperties:{ts:String(ts)}};
-    if(!this.st.fileId){meta.name=GD_FILE;meta.mimeType='application/json';meta.description=L('بيانات تطبيق «مصروفاتي». لا تحذفه.','Numbers of the Home Expenses app. Do not delete.')}
+    if(!this.st.fileId){meta.name=GD_FILE;meta.mimeType='application/json';meta.description=L('بيانات تطبيق «مصروفاتي». لا تحذفه.','Numbers of the Masrofati app. Do not delete.')}
     const b='masrofat'+Math.random().toString(36).slice(2);
     const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(S)}\r\n--${b}--`;
     const r=await this.api(GD_API+'upload/drive/v3/files'+(this.st.fileId?'/'+this.st.fileId:'')+'?uploadType=multipart&fields=id',{method:this.st.fileId?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});
@@ -1577,10 +1577,10 @@ function debtsSection(full){
 
 /* ---------- views ---------- */
 function onboarding(){
-  if(DRIVE.on&&!STORE&&!SYNC.user) return `<div class="onb"><img class="logo" src="logo.png" alt=""><div class="wm"><b>مصروفاتي</b><span>${L('دخلك ومصروف البيت','Your income and home spending')}</span></div><h2>${L('مرحبًا بك في «مصروفاتي»','Welcome to Home Expenses')}</h2>${storeChoice(true)}</div>`;
+  if(DRIVE.on&&!STORE&&!SYNC.user) return `<div class="onb"><img class="logo" src="logo.png" alt=""><div class="wm"><b>مصروفاتي</b><span>${L('دخلك ومصروف البيت','Your income and home spending')}</span></div><h2>${L('مرحبًا بك في «مصروفاتي»','Welcome to Masrofati')}</h2>${storeChoice(true)}</div>`;
   if(SYNC.on&&!SYNC.user&&!ACC_SKIP&&(!DRIVE.on||STORE==='account')){
-    if(!SYNC.ready) return `<div class="onb card"><img class="logo" src="logo.png" alt=""><div class="wm"><b>مصروفاتي</b><span>${L('دخلك ومصروف البيت','Your income and home spending')}</span></div><h2>${L('مرحبًا بك في «مصروفاتي»','Welcome to Home Expenses')}</h2><p class="note" style="margin:0">${esc(SYNC.status)||L('لحظة…','One moment…')}</p><button class="chip" data-act="accSkip">${L('المتابعة دون حساب','Continue without an account')}</button></div>`;
-    return `<div class="onb"><img class="logo" src="logo.png" alt=""><div class="wm"><b>مصروفاتي</b><span>${L('دخلك ومصروف البيت','Your income and home spending')}</span></div><h2>${L('مرحبًا بك في «مصروفاتي»','Welcome to Home Expenses')}</h2>${authForm(L('احفظ بياناتك على بريدك الإلكتروني','Keep your numbers on your email'),L('أنشئ حسابًا ببريدك وكلمة مرور تختارها. تبقى بياناتك خاصة بك وحدك، وإذا غيّرت الهاتف أو فتحت التطبيق من جهاز آخر، تسجّل الدخول بالبريد وكلمة المرور نفسيهما فتجد بياناتك.','Create an account with your email and a password. Your numbers stay private to you, and on a new phone or another device you sign in and find them.'),true)}</div>`;
+    if(!SYNC.ready) return `<div class="onb card"><img class="logo" src="logo.png" alt=""><div class="wm"><b>مصروفاتي</b><span>${L('دخلك ومصروف البيت','Your income and home spending')}</span></div><h2>${L('مرحبًا بك في «مصروفاتي»','Welcome to Masrofati')}</h2><p class="note" style="margin:0">${esc(SYNC.status)||L('لحظة…','One moment…')}</p><button class="chip" data-act="accSkip">${L('المتابعة دون حساب','Continue without an account')}</button></div>`;
+    return `<div class="onb"><img class="logo" src="logo.png" alt=""><div class="wm"><b>مصروفاتي</b><span>${L('دخلك ومصروف البيت','Your income and home spending')}</span></div><h2>${L('مرحبًا بك في «مصروفاتي»','Welcome to Masrofati')}</h2>${authForm(L('احفظ بياناتك على بريدك الإلكتروني','Keep your numbers on your email'),L('أنشئ حسابًا ببريدك وكلمة مرور تختارها. تبقى بياناتك خاصة بك وحدك، وإذا غيّرت الهاتف أو فتحت التطبيق من جهاز آخر، تسجّل الدخول بالبريد وكلمة المرور نفسيهما فتجد بياناتك.','Create an account with your email and a password. Your numbers stay private to you, and on a new phone or another device you sign in and find them.'),true)}</div>`;
   }
   if(ONBSTEP)return obStep(ONBSTEP);
   return `<div class="onb card" id="onbMain">
@@ -2404,7 +2404,7 @@ function settingsBeit(){const {G,status,pf}=setGroups();
   return `<section class="setb">
     <button class="prof" data-act="profile"><span class="av">${avatar()}</span><span class="w"><b>${esc(pf.name)||L('اكتب اسمك','Add your name')}</b><small>${pf.home?L('بيت '+esc(pf.home),'The '+esc(pf.home)+' home')+' · ':''}${status}</small></span><span class="ed">${L('تعديل','Edit')}</span></button>
     <div id="setL">${top.map(([t,rows])=>sGroup(t,rows)).join('')}</div>
-    <p class="vtag">${L('مصروفات البيت · الإصدار ','Home Expenses · version ')}${VER.split(' · ')[1]} · <span class="num">${VER.split(' · ')[0]}</span></p>
+    <p class="vtag">${L('مصروفاتي · الإصدار ','Masrofati · version ')}${VER.split(' · ')[1]} · <span class="num">${VER.split(' · ')[0]}</span></p>
   </section>`}
 function sgSheet(k){if(k==='sg_books')return bkSheet();const {G}=setGroups(),R=i=>(G[i][1]||[]).filter(Boolean),byI=(i,ic)=>R(i).filter(x=>ic.includes(x.t));
   const T={sg_data:L('حفظ بياناتك','Saving your data'),sg_money:L('العملة والدخل','Currency and income'),sg_cats:L('الأنواع والميزانية','Types and budget'),sg_notif:L('الإشعارات','Notifications'),sg_voice:L('الصوت','Sound and voice'),sg_look:L('الشكل واللغة','Look and language'),sg_tools:L('أدوات','Tools'),sg_about:L('التحديث والجديد','Updates and what is new'),sg_danger:L('مسح البيانات','Delete data')}[k];
@@ -2576,7 +2576,7 @@ function settingsOld(){
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <p class="note" style="margin:0">${L('اضغط 🎤 أعلى الشاشة وقل مثلًا «صرفت 250 على خضار» أو «استلمت الراتب 1400 دولار». يُفهم الأمر على هاتفك نفسه.','Tap 🎤 at the top and say e.g. "Spent 250 on vegetables". The command is understood on your phone.')}</p>
       <div class="field"><label>${L('بعد الأمر الصوتي','After a voice command')}</label><div class="seg"><button class="${S.voiceSave==='auto'?'':'on'}" data-vsave="confirm">${L('اعرض للتأكيد','Show to confirm')}</button><button class="${S.voiceSave==='auto'?'on':''}" data-vsave="auto">${L('احفظ مباشرة','Save right away')}</button></div></div>
-      <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="voiceAuto" class="chk" ${S.voiceAuto?'checked':''}> ${L('استمع تلقائيًا عند فتح التطبيق (مثلًا بعد «Hey Google، افتح مصروفاتي»)','Listen automatically when the app opens (e.g. after "Hey Google, open Home Expenses")')}</label>
+      <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="voiceAuto" class="chk" ${S.voiceAuto?'checked':''}> ${L('استمع تلقائيًا عند فتح التطبيق (مثلًا بعد «Hey Google، افتح مصروفاتي»)','Listen automatically when the app opens (e.g. after "Hey Google, open Masrofati")')}</label>
       <p class="note" style="margin:0">${L('بدء شهر جديد يحتاج دائمًا إلى تأكيدك. في Chrome يُرسَل الصوت إلى Google لتحويله إلى نص، مثل ميكروفون لوحة المفاتيح.','Starting a new month always needs your confirmation. In Chrome, speech goes to Google to become text, like the keyboard microphone.')}</p>
     </div>
   </section>
@@ -2827,7 +2827,7 @@ function openSheet0(kind,o){
   } else if(['pAdd','person','pPay','pLog','pView','share'].includes(kind)){
     html=pSheet(kind,o);EDIT=null;
   } else if(kind==='shareApp'){
-    html=`<h3>${L('شارك «مصروفاتي»','Share Home Expenses')}</h3>
+    html=`<h3>${L('شارك «مصروفاتي»','Share Masrofati')}</h3>
     <p class="note" style="margin:0">${L('اطلب ممن تريد مشاركته أن يصوّر الرمز بكاميرا هاتفه، فيفتح له التطبيق ويطلب منه تثبيته. بيانات كل شخص على هاتفه ولا يراها غيره.','Let them scan the code with their phone camera; the app opens and offers to install. Everyone keeps their own numbers.')}</p>
     <div class="qrbox"><img src="qr.png" alt="QR"></div>
     <div class="btnrow"><button class="btn" data-act="shareSend">${L('أرسله (واتساب وغيره)','Send (WhatsApp etc.)')}</button><button class="btn ghost" data-act="shareCopy">${L('نسخ الرابط','Copy link')}</button></div>`;
@@ -2887,7 +2887,7 @@ function openSheet0(kind,o){
     <button class="btn full" data-act="joinNow">${L('انضم بحساب Google','Join with Google')}</button>
     <button class="btn ghost full" data-act="joinLater">${L('ليس الآن','Not now')}</button>`;
   } else if(kind==='install'){
-    html=`<h3>${L('ثبّت «مصروفاتي»','Install Home Expenses')}</h3>
+    html=`<h3>${L('ثبّت «مصروفاتي»','Install Masrofati')}</h3>
     <div style="display:flex;gap:12px;align-items:center"><img src="icon2-192.png" alt="" style="width:56px;height:56px;border-radius:14px"><p class="note" style="margin:0">${L('ستجد له أيقونة على شاشة الهاتف، ويفتح بملء الشاشة، ويعمل حتى دون إنترنت.','You get a home-screen icon; it opens full screen and works offline.')}</p></div>
     ${INSTALL_EVT?`<button class="btn full" data-act="installNow">${L('ثبّت الآن','Install now')}</button>`:installSteps()}`;
     EDIT=null;
@@ -3109,7 +3109,7 @@ async function reportPdf(p=P()){
   const S0=(e,o)=>e+(rtl?-o:o); // move along the reading direction from the start edge
   const st=rtl?W-M:M,en=rtl?M:W-M;
   function page(){const cv=document.createElement('canvas');cv.width=W;cv.height=H;x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.direction=rtl?'rtl':'ltr';x.textBaseline='alphabetic';pages.push(cv);y=M;
-    if(pages.length>1){T(L('مصروفات البيت · ','Home Expenses · ')+pname(p),st,y+20,22,400,mut);y+=60}}
+    if(pages.length>1){T(L('مصروفاتي · ','Masrofati · ')+pname(p),st,y+20,22,400,mut);y+=60}}
   function T(s,px,py,size,wt,col,al){x.font=`${wt||400} ${size}px ${font}`;x.fillStyle=col||ink;x.textAlign=al||'start';x.fillText(String(s),px,py)}
   const need=h=>{if(y+h>H-M-40)page()};
   const head=s=>{need(230);y+=30;T(s,st,y+34,34,700,ink);y+=52;x.fillStyle=acc;x.fillRect(rtl?W-M-90:M,y,90,5);y+=24};
@@ -3138,7 +3138,7 @@ async function reportPdf(p=P()){
     head(L('مقارنة بالشهر نفسه من العام الماضي','Compared with the same month last year')+' · '+pname(q));
     row(L('دخل الشهر','Income'),nf(c.budget)+' '+cu,L('العام الماضي: ','Last year: ')+nf(qc.budget)+' '+cu);
     row(part?L('المصروفات اليومية حتى الآن','Daily spending so far'):L('المصروفات اليومية','Daily spending'),nf(c.daily)+' '+cu,L('العام الماضي: ','Last year: ')+nf(qd.reduce((a,d)=>a+d.amount,0))+' '+cu)}
-  pages.forEach((cv,i)=>{x=cv.getContext('2d');x.direction=rtl?'rtl':'ltr';T(L('أُعدّ من تطبيق «مصروفاتي» يوم ','Made with Home Expenses on ')+dshort(TODAY)+' '+TODAY.slice(0,4),st,H-50,20,400,mut);T((i+1)+' / '+pages.length,en,H-50,20,400,mut,'end')});
+  pages.forEach((cv,i)=>{x=cv.getContext('2d');x.direction=rtl?'rtl':'ltr';T(L('أُعدّ من تطبيق «مصروفاتي» يوم ','Made with Masrofati on ')+dshort(TODAY)+' '+TODAY.slice(0,4),st,H-50,20,400,mut);T((i+1)+' / '+pages.length,en,H-50,20,400,mut,'end')});
   const jp=await Promise.all(pages.map(cv=>new Promise(r=>cv.toBlob(b=>r(b),'image/jpeg',.86)).then(b=>b.arrayBuffer()).then(a=>({data:new Uint8Array(a),w:W,h:H}))));
   return pdfOfJpegs(jp)}
 async function sharePdf(){const p=P();if(!p)return;toast(L('يجهّز ملف PDF…','Preparing the PDF…'));
@@ -3364,7 +3364,7 @@ async function rmEnable(stay){if(!('Notification' in window)){toast(L('هذا ا
   try{const reg=await swReady();if('periodicSync' in reg){let ok=true;try{ok=(await navigator.permissions.query({name:'periodic-background-sync'})).state==='granted'}catch(e){}if(ok){await reg.periodicSync.register('masrofat-due',{minInterval:12*3600e3});bg=true}}}catch(e){}
   localStorage.setItem('masrofat_remind_bg',bg?'1':'0');if(stay)reS();else openSheet('reminders');toast(L('تم تفعيل التذكير','Reminders are on'))}
 async function rmOff(stay){localStorage.removeItem('masrofat_remind');localStorage.removeItem('masrofat_remind_bg');try{await caches.delete('masrofat-remind')}catch(e){}try{const reg=await swReady();if(reg.periodicSync)await reg.periodicSync.unregister('masrofat-due')}catch(e){}if(stay)reS();else openSheet('reminders');toast(L('تم إيقاف التذكير','Reminders are off'))}
-async function rmTest(){try{const reg=await swReady();await reg.showNotification(L('تجربة: تذكير «مصروفاتي»','Test: a Home Expenses reminder'),{body:L('هكذا يصلك التذكير قبل الموعد بيوم وفي يومه.','This is how a reminder reaches you the day before and on the day.'),icon:'icon2-192.png',lang:LANG,dir:DIR(),tag:'test'})}catch(e){try{new Notification(L('تجربة: تذكير «مصروفاتي»','Test: a Home Expenses reminder'))}catch(x){toast(L('تعذّر عرض الإشعار هنا','Could not show a notification here'))}}}
+async function rmTest(){try{const reg=await swReady();await reg.showNotification(L('تجربة: تذكير «مصروفاتي»','Test: a Masrofati reminder'),{body:L('هكذا يصلك التذكير قبل الموعد بيوم وفي يومه.','This is how a reminder reaches you the day before and on the day.'),icon:'icon2-192.png',lang:LANG,dir:DIR(),tag:'test'})}catch(e){try{new Notification(L('تجربة: تذكير «مصروفاتي»','Test: a Masrofati reminder'))}catch(x){toast(L('تعذّر عرض الإشعار هنا','Could not show a notification here'))}}}
 const reS=()=>{render();if(document.querySelector('#overlay .rmsheet'))openSheet('reminders')};
 function remindersBeit(){const on=RM_LIVE(),bg=localStorage.getItem('masrofat_remind_bg')==='1',l=rmList(45),f=l[0],blocked='Notification' in window&&Notification.permission==='denied';
   const ago=x=>dueTxt(ddiff(TODAY,x.date));
@@ -3389,7 +3389,7 @@ function remindersSheet(){if(SKIN()==='beit')return remindersBeit();const on=RM_
   <div class="card list">${l.length?l.map(x=>`<div class="item"><div class="ic">⏰</div><div class="txt"><b>${esc(x.name)}</b><span>${dayName(x.date)} ${dshort(x.date)} · ${dueTxt(ddiff(TODAY,x.date))}</span></div></div>`).join(''):`<div class="empty">${L('لا مواعيد خلال الأسابيع القادمة. اكتب «يوم الدفع» في القسط أو الفاتورة ليُذكّرك.','Nothing in the coming weeks. Add a payment day to an installment or bill to be reminded.')}</div>`}</div>`}
 let SMS=null;
 function smsSheet(){const s=SMS;if(!s||!s.amount)return `<h3>${L('مصروف من رسالة البنك أو المحفظة','An expense from a bank or wallet message')}</h3>
-    <p class="note" style="margin:0">${L('انسخ رسالة البنك أو فودافون كاش أو InstaPay والصقها هنا، أو شاركها من تطبيق الرسائل إلى «مصروفاتي». تُقرأ الرسالة على هاتفك فقط ولا تُحفظ.','Copy the message from your bank, Vodafone Cash or InstaPay and paste it here, or share it from your messages app to Home Expenses. It is read on your phone only and not kept.')}</p>
+    <p class="note" style="margin:0">${L('انسخ رسالة البنك أو فودافون كاش أو InstaPay والصقها هنا، أو شاركها من تطبيق الرسائل إلى «مصروفاتي». تُقرأ الرسالة على هاتفك فقط ولا تُحفظ.','Copy the message from your bank, Vodafone Cash or InstaPay and paste it here, or share it from your messages app to Masrofati. It is read on your phone only and not kept.')}</p>
     <div class="field"><label for="smsIn">${L('نص الرسالة','Message text')}</label><textarea id="smsIn" rows="4" style="width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;font:inherit">${esc(s?s.text:'')}</textarea></div>
     ${s&&s.text&&!s.amount?`<p class="note bad" style="margin:0">${L('لم أجد مبلغًا في هذه الرسالة. تأكد أنها رسالة خصم أو تحويل.','No amount found in this message. Check it is a payment or transfer message.')}</p>`:''}
     <div class="btnrow">${navigator.clipboard&&navigator.clipboard.readText?`<button class="btn ghost" data-act="smsPaste">${L('📋 لصق','📋 Paste')}</button>`:''}<button class="btn" data-act="smsRead" style="flex:2">${L('اقرأ الرسالة','Read the message')}</button></div>`;
@@ -3432,7 +3432,7 @@ function newSheet(){const it=[['👛',L('اسم جديد: «مصروفاتي»',
   ['💳',L('المحافظ في كل الأشكال','Wallets in every look'),L('كروت المحافظ نفسها في كل شكل تختاره.','The same wallet cards in whichever look you pick.')],
   ['⚙️',L('الإعدادات في كل الأشكال','Settings in every look'),L('صفحة إعدادات واحدة مرتّبة في مجموعات، فيها بحث وأزرار سريعة، في أي شكل تختاره. وكل إعداداتك كما هي.','One tidy Settings page in groups, with search and quick buttons, in whichever look you pick. All your settings stay as they were.')],
   ['🧾',L('المصروفات الأساسية','Bills'),L('في أول الرئيسية، وفي الإعدادات بالاسم نفسه.','At the top of home, and in Settings under the same name.')]];
-  return `<h3>${L('الجديد في «مصروفاتي»','New in Home Expenses')}</h3><ul class="newlist">${it.map(([e,b,t])=>`<li><span class="e">${e}</span><span><b>${b}</b><small>${t}</small></span></li>`).join('')}</ul><button class="btn full" data-act="close">${L('تمام','Got it')}</button>`}
+  return `<h3>${L('الجديد في «مصروفاتي»','New in Masrofati')}</h3><ul class="newlist">${it.map(([e,b,t])=>`<li><span class="e">${e}</span><span><b>${b}</b><small>${t}</small></span></li>`).join('')}</ul><button class="btn full" data-act="close">${L('تمام','Got it')}</button>`}
 
 /* how «المتبقي» is worked out, line by line, and what is NOT taken off it, so a gap with the cash in hand can be found */
 function breakdownSheet(){
@@ -3493,7 +3493,7 @@ function pStat(x){const [a,b]=pRange(),inR=d=>d>=a&&d<=b;
   const left=gAll-sAll,avail=left+spent;
   return {given,spent,left,avail,gift,pct:avail>0?Math.max(0,Math.min(100,Math.round(spent/avail*100))):0,paid:given>0}}
 function pAv(x,big){const c=PCOL[Math.max(0,pIdx(x))%PCOL.length];return `<div class="ic" style="background:${c[0]};color:${c[1]}${big?';width:52px;height:52px;font-size:20px':''}">${esc(initial(x.name))}</div>`}
-function pRow(x){const s=pStat(x);return `<div class="item tap" data-act="pOpen" data-id="${x.id}">${pAv(x)}<div class="txt"><b>${esc(x.name)}</b><span>${esc(x.role)} · ${x.mode==='owner'?L('أنت من يسجّل عنه','You record for them'):L('يسجّل من هاتفه','Records on their phone')}</span><div class="pbar"><i style="width:${s.pct}%"></i></div><span>${L('أنفق','Spent')} ${fmt(s.spent)} ${L('من','of')} ${fmt(s.avail)}</span></div><div class="amt">${fmt(s.left)}<small>${L('المتبقي','left')}</small></div></div>`}
+function pRow(x){const s=pStat(x);return `<div class="item tap" data-act="pOpen" data-id="${x.id}">${pAv(x)}<div class="txt"><b>${esc(x.name)}</b><span>${esc(x.role)} · ${x.mode==='owner'?L(pG(x,'أنت من يسجّل عنها','أنت من يسجّل عنه'),'You record for them'):L(pG(x,'تسجّل من هاتفها (قريبًا)','يسجّل من هاتفه (قريبًا)'),'Records on their phone (soon)')}</span>${s.avail>0||s.spent>0?`<div class="pbar"><i style="width:${s.pct}%"></i></div><span>${pG(x,L('أنفقت','Spent'),L('أنفق','Spent'))} ${fmt(s.spent)} ${L('من','of')} ${fmt(s.avail)}</span>`:`<span>${pG(x,L('لم يُصرف لها مصروف بعد','No allowance given yet'),L('لم يُصرف له مصروف بعد','No allowance given yet'))}</span>`}</div><div class="amt">${fmt(s.left)}<small>${L('المتبقي','left')}</small></div></div>`}
 function pIntro(){return `<div class="card" style="display:flex;flex-direction:column;gap:10px">
   <b>${L('هل تعطي مصروفًا لأحد؟','Do you give anyone an allowance?')}</b>
   <p class="note" style="margin:0">${L('مصروف البيت للزوجة، أو مصروف لكل واحد من الأبناء. تعرف ما صرفه كل شخص، وتبقى مصروفاتك ودخلك خاصة بك.','Household money for your wife, or an allowance for each child. Each sees only their own; your spending and income stay yours.')}</p>
@@ -3614,11 +3614,11 @@ function pAct(a,t){const id=t.dataset.id,x=id&&PP(id);
   if(a==='pGift'&&x){if(!openP()){toast(L('ابدأ شهرك أولًا','Start your month first'));return true}openSheet('pPay',{ids:[x.id],gift:1});return true}
   if(a==='pLog'&&x){openSheet('pLog',x);return true}
   if(a==='pView'&&x){openSheet('pView',x);return true}
-  if(a==='pHouse'){closeSheet();toast(L('المشاركة مع شريك حياتك موجودة في «حفظ بياناتك» بعد ربط Google Drive، وهي متوقفة في هذه النسخة التجريبية.','Partner sharing is in «Saving your data» once Google Drive is linked. Drive is off in this preview.'));return true}
+  if(a==='pHouse'){closeSheet();toast(L('المشاركة مع شريك حياتك موجودة في «حفظ بياناتك» بعد ربط Google Drive.','Partner sharing is in «Saving your data» once Google Drive is linked.'));return true}
   if(a==='pSave'){const name=$('#pnName').value.trim();if(!name){toast(L('اكتب الاسم','Enter the name'));$('#pnName').focus();return true}
     const role=($('#pnRole .chip.on')||{dataset:{}}).dataset.pick||'غيره',mode=($('#pnMode .chip.on')||{dataset:{}}).dataset.pick||'self',amount=numv('#pnAmt')||0;
     if(!S.people)S.people=[];const nx={id:uid(),name,role,g:PFEM.includes(role)?'f':'m',amount,mode,given:[],entries:[]};S.people.push(nx);S.dist='people';save();closeSheet();go('people');
-    toast(mode==='self'?L(`أُضيف ${name}. في التطبيق الفعلي يُفتح واتساب ومعه الرابط.`,`${name} added. The real app opens WhatsApp with the link.`):L(`أُضيف ${name}، وستسجّل أنت عنه.`,`${name} added. You record for them.`));return true}
+    toast(mode==='self'?L(`أُضيف ${name}. التسجيل من ${pG(nx,'هاتفها','هاتفه')} سيكون متاحًا قريبًا، وحتى ذلك تسجّل أنت ${pG(nx,'عنها','عنه')}.`,`${name} added. Recording on their own phone is coming soon; until then you record for them.`):L(`أُضيف ${name}، وستسجّل أنت ${pG(nx,'عنها','عنه')}.`,`${name} added. You record for them.`));return true}
   if(a==='pPayGo'){const ids=t.dataset.ids.split(','),gift=!!t.dataset.gift,ch=$('#pFrom .chip.on');
     if(!ch){toast(L('اختر المحفظة أولًا، فالتطبيق لا يخصم شيئًا من تلقاء نفسه.','Pick the wallet first. Nothing is deducted by itself.'));return true}
     const from=ch.dataset.pick==='cash'?null:ch.dataset.pick;let tot=0;
@@ -4096,7 +4096,7 @@ document.addEventListener('click',e=>{
   if(a==='shareDel'){if(arm(t,L('متأكد؟ اضغط مرة أخرى','Sure? Tap again')))return;
     if(!DRIVE.ok()){DRIVE.connect();return}
     DRIVE.unshare(t.dataset.pid).then(()=>{render();toast(L('توقفت المشاركة. لم يعد يرى مصروفاتك','Sharing stopped. They no longer see your expenses'))}).catch(()=>{render();toast(L('تعذّر الإيقاف. تأكد من الإنترنت وحاول مجددًا','Could not stop it. Check the internet and try again'))});return}
-  if(a==='shareInvite'){const tx=L('افتح هذا الرابط من هاتفك لنرى مصروفات البيت معًا في «مصروفاتي»:','Open this link on your phone so we see the household expenses together in Home Expenses:')+' '+joinLink(DRIVE.st.fileId);
+  if(a==='shareInvite'){const tx=L('افتح هذا الرابط من هاتفك لنرى مصروفات البيت معًا في «مصروفاتي»:','Open this link on your phone so we see the household expenses together in Masrofati:')+' '+joinLink(DRIVE.st.fileId);
     if(navigator.share)navigator.share({text:tx}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(tx);return}
   if(a==='shareLeave'){if(arm(t,L('متأكد؟ اضغط مرة أخرى','Sure? Tap again')))return;DRIVE.leave(false);toast(L('تركت الحساب المشترك','You left the shared account'));return}
   if(a==='driveNow'){if(DRIVE.ok())DRIVE.sync();else DRIVE.connect();return}
@@ -4106,7 +4106,7 @@ document.addEventListener('click',e=>{
   if(a==='install'){if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.finally(()=>{INSTALL_EVT=null;render()});return}openSheet('install');return}
   if(a==='installNow'){if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.finally(()=>{INSTALL_EVT=null;closeSheet();render()})}return}
   if(a==='installHide'){INSTALL_HIDE=true;try{localStorage.setItem('masrofat_install_hide','1')}catch(e){}render();return}
-  if(a==='shareSend'){const d={title:L('مصروفاتي','Masrofati'),text:L('تطبيق «مصروفاتي» لحساب مصروفات البيت. افتح الرابط وثبّته على هاتفك:','"Home Expenses" app for household spending. Open the link and install it:'),url:APP_URL};
+  if(a==='shareSend'){const d={title:L('مصروفاتي','Masrofati'),text:L('تطبيق «مصروفاتي» لحساب مصروفات البيت. افتح الرابط وثبّته على هاتفك:','"Masrofati" app for household spending. Open the link and install it:'),url:APP_URL};
     if(navigator.share)navigator.share(d).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(d.text+' '+APP_URL);return}
   if(a==='shareCopy'){const done=()=>toast(L('تم نسخ الرابط','Link copied'));(navigator.clipboard?navigator.clipboard.writeText(APP_URL).then(done):Promise.reject()).catch(()=>{prompt(L('انسخ الرابط:','Copy the link:'),APP_URL)});return}
   if(a==='backup'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='masrofat-elbeit-backup-'+TODAY+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(L('تم تنزيل النسخة الاحتياطية','Backup downloaded'));return}
