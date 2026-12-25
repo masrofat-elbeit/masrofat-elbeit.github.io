@@ -721,3 +721,10 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - An in-app dark/light choice stores the phone's mode at that moment (`masrofat_theme_sys`). When the phone later changes mode (on open, or live through the prefers-color-scheme listener), the in-app choice is dropped and the app follows the phone. An older saved «فاتح» with no stored phone mode is dropped when the phone is dark.
 - The app looks for a new version each time it comes back to the front (registration.update() on visibilitychange, at most every 30 s). The reload after an update waits for open sheets and for any field being typed in.
 - VER 70, CACHE masrofat-v92. Independent review READY; upgrade.js, pm.js strict, vt3.js, rd.js pass.
+
+## v71 (Dec 25) — Samsung Internet dark
+- Samsung Internet (owner's S25 Ultra) darkens pages with its own algorithm, ignores color-scheme, and does not report prefers-color-scheme: dark. The app then showed its light look, auto-darkened (muddy).
+- When the user agent contains SamsungBrowser, the app treats the phone as dark (head script `ph`, `phoneDark()`), so «مثل الهاتف» opens in the app's own dark design. An older saved «فاتح» is dropped by the v70 rule. Choosing «فاتح» in the app is kept.
+- features.html, privacy.html, stats.html: on Samsung Internet, a script copies their prefers-color-scheme:dark rules in unconditionally.
+- Chrome unchanged. Known trade-off: a Samsung Internet user with a light phone gets dark by default (one tap on «فاتح» in Settings keeps light).
+- VER 71, CACHE masrofat-v93. Independent review READY.
