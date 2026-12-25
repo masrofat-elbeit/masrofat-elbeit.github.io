@@ -669,3 +669,9 @@ Each person records their allowance from their own phone. No server; each side u
 - UNCONFIRMED: whether Google's drive.file scope lets the owner open a file the person's app created and shared. If owners see the «تعذّر فتح…» alert, the owner must: Google Cloud project «Masrofat» → enable «Google Picker API» → create an API key restricted to HTTP referrer https://masrofat-elbeit.github.io/* and to the Picker API → put it in GD_API_KEY (and GD_APP_ID = project number) in index.html.
 - Person sheet: chips «هي/هو، من هاتفه» / «أنا أسجّل» (pMode), «أرسل الرابط مرة أخرى», entry labels «سجّلتها من هاتفها/سجّلها من هاتفه» vs «سجّلتها أنت». Row: يسجّل من هاتفه / لم يصل رابطه بعد / لم يُرسَل الرابط بعد.
 - Tests: tools/pm.js = two phones end to end over a fake Drive (also `strict` mode where Google refuses → alert, nothing breaks); upgrade.js (v61 data unchanged).
+
+## v65 (prepared 25 Dec 2026, waiting for the owner's «انشر»; sw CACHE masrofat-v87, VER 65, NEW_V stays 64)
+- Home title is always «مصروفاتي» (no longer «مصروفات » + the household name), also the line under the greeting in the «بيت» look. The household name still appears in the PDF report subtitle.
+- Title weight 700 (was 800) like the section titles.
+- Classic look: the faded logo in the big card is centred on its side (top:50%) instead of the bottom corner.
+- Voice greeting: Arabic voice reads a Latin name wrongly (Ahmed → «عم»). `arName()` uses an Arabic spelling for ~150 common names (AR_NAMES); unknown Latin names are left out of the spoken greeting (still shown on screen). Arabic names are read as written.

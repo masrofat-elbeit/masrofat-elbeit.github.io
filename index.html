@@ -70,7 +70,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 .who{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
 .mark{width:40px;height:40px;border-radius:12px;background:var(--hero);display:grid;place-items:center;flex:none}
 .mark svg{width:26px;height:26px}
-.brand{font-family:var(--f-num);font-weight:800;font-size:18px;line-height:1.2;min-width:0;flex:1}
+.brand{font-family:var(--f-num);font-weight:700;font-size:18px;line-height:1.2;min-width:0;flex:1}
 .brand #title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand small{display:block;font-family:var(--f-body);font-weight:400;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .av{width:40px;height:40px;border-radius:50%;border:2px solid var(--accent);background:var(--accent-soft);color:var(--accent-text);font-weight:800;font-size:16px;display:grid;place-items:center;overflow:hidden;padding:0;flex:none}
@@ -88,7 +88,7 @@ h2 .sub{font-family:var(--f-body);font-weight:400;font-size:12px;color:var(--mut
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 
 .hero{background:var(--hero);color:var(--hero-ink);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
-.hero .house{position:absolute;inset-inline-end:-14px;bottom:-10px;width:120px;height:auto;opacity:.07;pointer-events:none}
+.hero .house{position:absolute;inset-inline-end:-14px;top:50%;transform:translateY(-50%);width:120px;height:auto;opacity:.07;pointer-events:none}
 .hero .lbl{font-size:13px;color:var(--hero-muted)}
 .hero .big{font-size:36px;font-weight:800;line-height:1.1;color:var(--accent)}
 .hero .big small{font-size:15px;font-weight:500;color:var(--hero-ink)}
@@ -985,7 +985,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-25 · 64';
+const VER='2026-12-25 · 65';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1701,7 +1701,7 @@ function addExpense(c){const target=periodFor(c.date);if(!target||isRO(target))r
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const VL=()=>S.voiceLang||LANG; // the language the microphone listens for (Arabic or English), whatever the app's language
 const VOICE={rec:null,on:false,last:null,
-  greet(){const h=new Date().getHours(),n=S.profile.name;return (h<12?L('صباح الخير','Good morning'):L('مساء الخير','Good evening'))+(n?(LANG==='en'?', ':' يا ')+n:'')+L('، كيف أساعدك؟',', how can I help?')},
+  greet(spoken){const h=new Date().getHours(),n0=(S.profile.name||'').trim(),n=LANG==='en'?n0:(arName(n0)||(spoken?'':n0));return (h<12?L('صباح الخير','Good morning'):L('مساء الخير','Good evening'))+(n?(LANG==='en'?', ':' يا ')+n:'')+L('، كيف أساعدك؟',', how can I help?')},
   say(text,then){try{if(!('speechSynthesis' in window))throw 0;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=LANG==='en'?'en-US':'ar-EG';u.rate=1.02;let done=false;const go=()=>{if(!done){done=true;then&&then()}};u.onend=go;u.onerror=go;speechSynthesis.speak(u);setTimeout(go,4500)}catch(e){then&&then()}},
   status(t){const el=$('#vStatus');if(el)el.textContent=t},
   listen(){
@@ -1773,7 +1773,11 @@ function voiceSheet(){
     <button class="btn ghost full" data-act="venOpen">🔤 ${L('كلمات تُكتب بالإنجليزي','Words written in English')} · <span class="num">${VENL().length}</span></button>
     <p class="note" style="margin:0" ${VL()==='en'?'dir="ltr"':''}>${VL()==='en'?'Examples: "Spent 250 on vegetables" · "Fuel 500 and groceries 300" · "Taxi 120 yesterday" · "Paid 150 for medicine from Cash wallet" · "Got my salary 1400 dollars".':L('أمثلة: «صرفت 250 على خضار» · «بنزين 500 وخضار 300 وعصير 150» · «بنزين 700 امبارح» · «دفعت 150 مواصلات من فودافون كاش» · «استلمت الراتب 1400 دولار».','Examples: "Spent 250 on vegetables" · "Fuel 700 yesterday" · "Got my salary 1400 dollars".')+L(' ويمكنك التحدث بالإنجليزية أيضًا.',' You can also speak Arabic.')}</p></div>`;
 }
-function openVoice(auto){openSheet('voice');if(auto)VOICE.say(VOICE.greet(),()=>VOICE.listen())}
+/* the Arabic voice cannot read a name written in Latin letters (Ahmed was read as «عم»): use the Arabic spelling of common names, otherwise say no name */
+const AR_NAMES={ahmed:'أحمد',ahmad:'أحمد',ahmd:'أحمد',mohamed:'محمد',mohammed:'محمد',mohamad:'محمد',mohammad:'محمد',muhammad:'محمد',muhammed:'محمد',mahmoud:'محمود',mahmud:'محمود',mostafa:'مصطفى',mustafa:'مصطفى',moustafa:'مصطفى',ali:'علي',omar:'عمر',omer:'عمر',amr:'عمرو',khaled:'خالد',khalid:'خالد',hassan:'حسن',hasan:'حسن',hussein:'حسين',hussain:'حسين',hossam:'حسام',ibrahim:'إبراهيم',ebrahim:'إبراهيم',youssef:'يوسف',yousef:'يوسف',yousif:'يوسف',yusuf:'يوسف',abdallah:'عبد الله',abdullah:'عبد الله',abdelrahman:'عبد الرحمن',abdulrahman:'عبد الرحمن',tarek:'طارق',tariq:'طارق',karim:'كريم',kareem:'كريم',hany:'هاني',hani:'هاني',sameh:'سامح',samy:'سامي',sami:'سامي',waleed:'وليد',walid:'وليد',yasser:'ياسر',ayman:'أيمن',ashraf:'أشرف',osama:'أسامة',usama:'أسامة',sherif:'شريف',sharif:'شريف',emad:'عماد',adel:'عادل',essam:'عصام',islam:'إسلام',eslam:'إسلام',hamza:'حمزة',ziad:'زياد',zeyad:'زياد',saad:'سعد',said:'سعيد',saeed:'سعيد',salah:'صلاح',magdy:'مجدي',nader:'نادر',nabil:'نبيل',fady:'فادي',fadi:'فادي',mina:'مينا',george:'جورج',peter:'بيتر',john:'جون',bassem:'باسم',haytham:'هيثم',haitham:'هيثم',marwan:'مروان',mazen:'مازن',adham:'أدهم',yehia:'يحيى',yahia:'يحيى',yahya:'يحيى',seif:'سيف',saif:'سيف',belal:'بلال',bilal:'بلال',anas:'أنس',ammar:'عمار',moaz:'معاذ',fathy:'فتحي',gamal:'جمال',jamal:'جمال',kamal:'كمال',
+  sara:'سارة',sarah:'سارة',mona:'منى',muna:'منى',fatma:'فاطمة',fatima:'فاطمة',aya:'آية',nour:'نور',noor:'نور',mariam:'مريم',maryam:'مريم',heba:'هبة',rana:'رنا',salma:'سلمى',yasmin:'ياسمين',yasmine:'ياسمين',hana:'هنا',dina:'دينا',reem:'ريم',laila:'ليلى',layla:'ليلى',nada:'ندى',mai:'مي',may:'مي',amira:'أميرة',asmaa:'أسماء',esraa:'إسراء',israa:'إسراء',doaa:'دعاء',shaimaa:'شيماء',eman:'إيمان',iman:'إيمان',marwa:'مروة',noha:'نهى',nesma:'نسمة',hala:'هالة',ghada:'غادة',samar:'سمر',amal:'أمل',hoda:'هدى',huda:'هدى',zeinab:'زينب',zainab:'زينب',khadija:'خديجة',aisha:'عائشة',nadia:'نادية',rania:'رانيا',radwa:'رضوى',habiba:'حبيبة',malak:'ملك',jana:'جنى',farida:'فريدة',lina:'لينا',roqaya:'رقية',walaa:'ولاء',abeer:'عبير',manar:'منار',rehab:'رحاب',nermeen:'نرمين',nermin:'نرمين'};
+function arName(n){n=(n||'').trim();if(!n)return '';if(/[\u0600-\u06FF]/.test(n))return n;const k=n.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g,'');return AR_NAMES[k]||''}
+function openVoice(auto){openSheet('voice');if(auto)VOICE.say(VOICE.greet(1),()=>VOICE.listen())}
 /* ---------- look: six shapes, the user's colour, and which home cards show in what order ---------- */
 const SKINS=[
   ['beit',()=>L('البيت (الجديد)','Home (new)'),['#0F5C4D','#B4472F','#FBF5EC']],
@@ -3825,9 +3829,9 @@ function render0(){
   const html=document.documentElement; html.lang=LANG; html.dir=DIR(); applyTheme(); applyLook();
   document.title=L('مصروفاتي','Masrofati');
   const pf=S.profile;
-  $('#title').textContent=pf.home?L('مصروفات ','Expenses · ')+pf.home:L('مصروفاتي','Masrofati');
+  $('#title').textContent=L('مصروفاتي','Masrofati');
   $('#sub').textContent=pf.name?L('مرحبًا، ','Hi, ')+pf.name:L('حساب البيت شهرًا بشهر','Your home, month by month');
-  if(SKIN()==='beit'){const h=new Date().getHours(),gr=h>=4&&h<12?L('صباح الخير','Good morning'):L('مساء الخير','Good evening');$('#title').textContent=pf.name?gr+L('، ',', ')+pf.name:gr;$('#sub').textContent=pf.home?L('مصروفات ','Expenses · ')+pf.home:L('مصروفاتي','Masrofati');
+  if(SKIN()==='beit'){const h=new Date().getHours(),gr=h>=4&&h<12?L('صباح الخير','Good morning'):L('مساء الخير','Good evening');$('#title').textContent=pf.name?gr+L('، ',', ')+pf.name:gr;$('#sub').textContent=L('مصروفاتي','Masrofati');
     const PT={people:[L('الأشخاص','People'),L('المصروفات التي تعطيها','The allowances you give')],wallets:[L('المحافظ','Wallets'),L('أموالك في كل مكان','Your money, everywhere')],reports:[L('التقارير','Reports'),L('أين ذهب المال','Where the money went')],settings:[L('الإعدادات','Settings'),L('حسابك وتطبيقك','Your account and app')],daily:[L('المصروفات اليومية','Daily spending'),L('كل ما صرفته يومًا بيوم','Everything you spent, day by day')],fixed:[L('المصروفات الأساسية','Bills'),L('أسبوعية وشهرية وسنوية','Weekly, monthly and yearly')],money:[L('الدخل','Income'),L('الراتب والدخل الإضافي','Salary and extra money')]}[tab];
     if(PT){$('#title').textContent=PT[0];$('#sub').textContent=PT[1]}}
   if(tab==='people'&&!peopleOn())tab='home';
