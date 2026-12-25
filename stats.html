@@ -22,8 +22,8 @@ tr:last-child td{border-bottom:0}
 button{margin-top:14px;width:100%;min-height:46px;border:0;border-radius:14px;background:#2B2420;color:#fff;font:inherit;font-size:15px}
 @media (prefers-color-scheme:dark){body{background:#15110E;color:#F3ECE4}.muted,.box span{color:#B3A598}.box,table{background:#221C17;border-color:#3A3029}td{border-color:#3A3029}button{background:#F3ECE4;color:#15110E}}
 </style>
-<script>/* Samsung Internet darkens pages itself and does not report the phone's dark mode, so there use this page's own dark colours */
-try{if(/SamsungBrowser/i.test(navigator.userAgent))for(const sh of document.styleSheets){const add=[];for(const r of sh.cssRules)if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText))for(const x of r.cssRules)add.push(x.cssText);add.forEach(t=>sh.insertRule(t,sh.cssRules.length))}}catch(e){}</script>
+<script>/* Samsung Internet darkens pages itself and does not report the phone's dark mode; when the person chose dark in the app, use this page's own dark colours */
+try{if(/SamsungBrowser/i.test(navigator.userAgent)&&localStorage.getItem('masrofat_theme')==='dark')for(const sh of document.styleSheets){const add=[];for(const r of sh.cssRules)if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText))for(const x of r.cssRules)add.push(x.cssText);add.forEach(t=>sh.insertRule(t,sh.cssRules.length))}}catch(e){}</script>
 </head>
 <body>
 <main>

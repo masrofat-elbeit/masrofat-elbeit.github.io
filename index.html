@@ -28,7 +28,7 @@
 <script>/* look: apply the chosen shape before first paint, and load only that shape's font */
 (function(){var F={beit:'Readex+Pro:wght@400;500;600;700',classic:'Tajawal:wght@400;500;700;800',mizan:'Readex+Pro:wght@400;500;600;700',raseed:'IBM+Plex+Sans+Arabic:wght@400;500;700',daftar:'Noto+Kufi+Arabic:wght@500;700;800&family=Noto+Naskh+Arabic:wght@400;600;700',hassala:'Baloo+Bhaijaan+2:wght@500;600;700;800',lamsa:'Alexandria:wght@400;500;600;800'},k='classic',t='';
 try{k=localStorage.getItem('masrofat_look48')?(localStorage.getItem('masrofat_skin')||'beit'):'beit';t=localStorage.getItem('masrofat_tint')||''}catch(e){}if(!F[k])k='classic';
-var r=document.documentElement;r.setAttribute('data-skin',k);try{var ph=(!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)||/SamsungBrowser/i.test(navigator.userAgent))?'dark':'light',th=localStorage.getItem('masrofat_theme'),sy=localStorage.getItem('masrofat_theme_sys');if(th==='dark'||th==='light'){if(sy?sy!==ph:(th==='light'&&ph==='dark')){localStorage.removeItem('masrofat_theme');localStorage.removeItem('masrofat_theme_sys');th=null}else if(!sy)localStorage.setItem('masrofat_theme_sys',ph)}if(th==='dark'||th==='light')r.setAttribute('data-theme',th);else if(ph==='dark')r.setAttribute('data-theme','dark')}catch(e){}if(t){r.setAttribute('data-tint','');r.style.setProperty('--tint',t)}
+var r=document.documentElement;r.setAttribute('data-skin',k);try{var ph=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light',th=localStorage.getItem('masrofat_theme'),sy=localStorage.getItem('masrofat_theme_sys');if(th==='dark'||th==='light'){if(sy?sy!==ph:(th==='light'&&ph==='dark')){localStorage.removeItem('masrofat_theme');localStorage.removeItem('masrofat_theme_sys');th=null}else if(!sy)localStorage.setItem('masrofat_theme_sys',ph)}if(th==='dark'||th==='light')r.setAttribute('data-theme',th);else if(ph==='dark')r.setAttribute('data-theme','dark')}catch(e){}if(t){r.setAttribute('data-tint','');r.style.setProperty('--tint',t)}
 var l=document.createElement('link');l.rel='stylesheet';l.id='skinFont';l.media='print';l.onload=function(){this.media='all'};l.href='https://fonts.googleapis.com/css2?family='+F[k]+'&display=swap';document.head.appendChild(l);window.SKIN_FONTS=F})()</script>
 <style>
 /* VOICE: calm household ledger, plain Modern Standard Arabic first, English on demand
@@ -265,6 +265,7 @@ header.top{flex-wrap:wrap;row-gap:8px}
 header.top .who{flex:1 1 100%}
 .iconbtn{border:1px solid var(--line);background:var(--card);color:var(--accent-text);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;padding:0}
 .iconbtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9}
+.ssask{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}.ssask b{font-size:15px}.ssask p{margin:6px 0 10px;font-size:13px;color:var(--muted)}.ssask .row2{display:flex;gap:8px}.ssask .row2 .btn{flex:1}.ssask small{display:block;margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6}
 .install{background:var(--accent-soft);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-top:10px}
 .install img{width:40px;height:40px;border-radius:10px;flex:none}
 .install div{flex:1;min-width:0;font-size:13px}
@@ -1017,7 +1018,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-25 · 71';
+const VER='2026-12-25 · 72';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1483,6 +1484,10 @@ try{INSTALL_HIDE=localStorage.getItem('masrofat_install_hide')==='1'}catch(e){}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EVT=e;if(!sheetOpen())render()});
 addEventListener('appinstalled',()=>{INSTALL_EVT=null;closeSheet();render();toast(L('التطبيق مثبّت على الهاتف','App installed'))});
 function deviceKind(){const u=navigator.userAgent;if(/iPhone|iPad|iPod/.test(u))return 'ios';if(/SamsungBrowser/.test(u))return 'samsung';if(/Android/.test(u))return 'android';return 'pc'}
+function samsungAsk(){ // Samsung Internet cannot tell the app whether the phone is dark, so ask once and remember
+  if(!SAMSUNG||DEV('masrofat_ss_asked','')==='1')return '';
+  return `<div class="ssask"><b>${L('هل هاتفك على الوضع الليلي؟','Is your phone in dark mode?')}</b><p>${L('متصفح سامسونج لا يُخبر التطبيق بوضع الهاتف، فاختر الشكل مرة واحدة، ويمكنك تغييره من الإعدادات.','Samsung Internet does not tell the app your phone\'s mode, so choose once. You can change it in Settings.')}</p><div class="row2"><button class="btn" data-act="ssTheme" data-v="dark">${L('غامق','Dark')}</button><button class="btn ghost" data-act="ssTheme" data-v="light">${L('فاتح','Light')}</button></div><small>${L('ليتبع التطبيق وضع الهاتف تلقائيًا: من إعدادات متصفح سامسونج اختر Labs ثم فعّل «Use website dark theme».','To follow the phone automatically: in Samsung Internet settings open Labs and turn on «Use website dark theme».')}</small></div>`;
+}
 function installBanner(){
   if(isStandalone()||INSTALL_HIDE)return '';
   return `<div class="install"><img src="mic-192.png" alt=""><div><b>${L('ثبّت التطبيق على هاتفك','Install the app on your phone')}</b>${L('يفتح من أيقونة على الشاشة مثل أي تطبيق','Opens from a home-screen icon like any app')}</div><button class="btn" data-act="install">${L('تثبيت','Install')}</button><button class="x" data-act="installHide" aria-label="${L('إغلاق','Close')}">×</button></div>`;
@@ -2315,9 +2320,9 @@ const SND=()=>DEV('masrofat_snd','1')==='1';          // short tone and vibratio
 const BUDAL=()=>DEV('masrofat_budalert','1')==='1';   // the note when a type reaches 80% of its budget
 const RMD=()=>DEV('masrofat_rm_daily','0')==='1';     // evening reminder to record the day
 function applyTheme(){const t=THEME()||(isDark()?'dark':''),r=document.documentElement;if(t)r.setAttribute('data-theme',t);else r.removeAttribute('data-theme')} // «like the phone» gets the same dark colours as choosing dark
-const SAMSUNG=/SamsungBrowser/i.test(navigator.userAgent); // Samsung Internet darkens pages itself and does not report the phone's mode, so there «like the phone» means our own dark design
-const phoneDark=()=>SAMSUNG||!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
-function setTheme(t){setDEV('masrofat_theme',t);setDEV('masrofat_theme_sys',t?(phoneDark()?'dark':'light'):null)} // a choice in the app holds until the phone itself changes mode
+const SAMSUNG=/SamsungBrowser/i.test(navigator.userAgent); // Samsung Internet darkens pages itself and always reports a light phone, so there the app asks once (samsungAsk)
+const phoneDark=()=>!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+function setTheme(t){setDEV('masrofat_theme',t);if(t&&SAMSUNG)setDEV('masrofat_ss_asked','1');setDEV('masrofat_theme_sys',t?(phoneDark()?'dark':'light'):null)} // a choice in the app holds until the phone itself changes mode
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(THEME())setTheme(null);applyTheme();try{applyLook()}catch(e){}try{if(!typing())render()}catch(e){}})}catch(e){}
 const isDark=()=>THEME()?THEME()==='dark':phoneDark();
 let ACX=null;
@@ -3920,7 +3925,7 @@ function render0(){
     $('#view').innerHTML=installBanner()+(tab==='settings'?settings():onboarding());
   } else {
     $('#mLabel').innerHTML=`${pname(p)}<small>${dshort(p.start)} ${L('←','→')} ${p.end?dshort(p.end):L('الآن','now')}</small>`;
-    $('#view').innerHTML=(tab==='home'||(tab==='settings'&&SKIN()!=='beit')?installBanner():'')+{home,daily,fixed,reports,money,wallets,settings,people}[tab]();
+    $('#view').innerHTML=(tab==='home'?samsungAsk():'')+(tab==='home'||(tab==='settings'&&SKIN()!=='beit')?installBanner():'')+{home,daily,fixed,reports,money,wallets,settings,people}[tab]();
   }
   $('#mPrev').disabled=!p||!prevP(p); $('#mNext').disabled=!p||!nextP(p);
   $('#fab').hidden=!p||isRO()||(SKIN()==='classic'&&(tab==='settings'||tab==='wallets'||tab==='reports'));
@@ -4291,6 +4296,7 @@ document.addEventListener('click',e=>{
   if(a==='syncOut'){if(SYNC.user)CRYPT.forget(SYNC.user.uid);firebase.auth().signOut().then(()=>toast(L('تم تسجيل الخروج من المزامنة على هذا الجهاز','Signed out of sync on this device')));return}
   if(a==='install'){if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.finally(()=>{INSTALL_EVT=null;render()});return}openSheet('install');return}
   if(a==='installNow'){if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.finally(()=>{INSTALL_EVT=null;closeSheet();render()})}return}
+  if(a==='ssTheme'){setTheme(t.dataset.v==='dark'?'dark':'light');setDEV('masrofat_ss_asked','1');render();toast(t.dataset.v==='dark'?L('سيفتح التطبيق بالشكل الغامق','The app will open dark'):L('سيفتح التطبيق بالشكل الفاتح','The app will open light'));return}
   if(a==='installHide'){INSTALL_HIDE=true;try{localStorage.setItem('masrofat_install_hide','1')}catch(e){}render();return}
   if(a==='shareSend'){const d={title:L('مصروفاتي','Masrofati'),text:L('تطبيق «مصروفاتي» لحساب الدخل والمصروفات، مجاني وبلا إعلانات. افتح الرابط لترى مميزاته وتثبّته على هاتفك:','"Masrofati": a free app for income and spending, no ads. Open the link to see what it does and install it:'),url:APP_URL};
     if(navigator.share)navigator.share(d).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(d.text+' '+APP_URL);return}

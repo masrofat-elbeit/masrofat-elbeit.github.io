@@ -42,8 +42,8 @@ li b{font-weight:600}
 .foot{text-align:center;color:var(--muted);font-size:14px;margin-top:22px}
 .foot a{color:var(--accent)}
 </style>
-<script>/* Samsung Internet darkens pages itself and does not report the phone's dark mode, so there use this page's own dark colours */
-try{if(/SamsungBrowser/i.test(navigator.userAgent))for(const sh of document.styleSheets){const add=[];for(const r of sh.cssRules)if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText))for(const x of r.cssRules)add.push(x.cssText);add.forEach(t=>sh.insertRule(t,sh.cssRules.length))}}catch(e){}</script>
+<script>/* Samsung Internet darkens pages itself and does not report the phone's dark mode; when the person chose dark in the app, use this page's own dark colours */
+try{if(/SamsungBrowser/i.test(navigator.userAgent)&&localStorage.getItem('masrofat_theme')==='dark')for(const sh of document.styleSheets){const add=[];for(const r of sh.cssRules)if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText))for(const x of r.cssRules)add.push(x.cssText);add.forEach(t=>sh.insertRule(t,sh.cssRules.length))}}catch(e){}</script>
 </head>
 <body>
 <main>
