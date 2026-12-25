@@ -694,3 +694,13 @@ Voice greeting on open was unreliable: sometimes silent with the mic starting at
 - Share message: the app link (?install=1) now shows the features page first to new people, so the message has one link. FEAT_URL = https://masrofat-elbeit.github.io/features (GitHub Pages serves .html without the extension).
 - Not built: a combined view of all books together (each book shows its own totals).
 
+
+## v68 (prepared 25 Dec 2026, waiting for the owner's «انشر»; sw CACHE masrofat-v90, VER 68, NEW_V stays 64)
+Dark-look review of every screen (screenshots with headless Chromium, tools in /home/user/shot/shots.js) plus an independent reviewer.
+- Reports (dark): circle, legend dots, comparison bars and type icons use one brighter colour per type (catRaw/chartCol/vivid); thin gap between slices. Fuel now olive (#6E7F1F, was close to food), internet indigo (#4A5FC1, was the same as transport).
+- Wallet cards (dark): each keeps a tint of its own colour (--wc from wCardHtml, 55% mix); plain cash uses a cooler grey so it differs from «المال الذي معك».
+- Home big card (dark): green gradient again (it had become black in v59). Light stays dark ink with gold (owner's v61 choice).
+- Bills card (dark): gold frame like light.
+- Voice on open (regression in v66): greets with no tap, then opens the mic only after the voice has finished (watches speechSynthesis.speaking/pending; onstart is unreliable on Android). If the phone refuses to speak, the mic still opens at once. Silent warm-up utterance removed. tools/vt3.js tests four cases.
+- Standard Arabic for leftover colloquial text (look button, voice words note, undo toast, settings group label, old what's-new entries). Book-name field styled. New role «عاملة في البيت».
+- features.html dark: privacy box and main button readable. stats.html has a dark mode.
