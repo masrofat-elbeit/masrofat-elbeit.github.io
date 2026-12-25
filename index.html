@@ -847,7 +847,7 @@ body.pvon #app{padding-bottom:150px}
 :root[data-theme="dark"][data-skin="beit"] .wc .n i{background:color-mix(in srgb,var(--wc,#637570) 55%,var(--card))!important;color:#fff}
 :root[data-theme="dark"][data-skin="beit"] .wc .tp svg{stroke:#fff}
 :root[data-theme="dark"][data-skin="beit"] .wc .n svg{stroke:#fff}
-:root[data-theme="dark"][data-skin="beit"] .wc :is(.n,.hint,small,.tp){color:rgba(255,255,255,.82)!important}
+:root[data-theme="dark"][data-skin="beit"] .wc :is(.n,.hint,small,.tp){color:rgba(255,255,255,.92)!important}
 :root[data-theme="dark"][data-skin="beit"] #view .btn:not(.ghost):not(.danger){background:none;color:var(--accent-text);box-shadow:inset 0 0 0 1.5px var(--accent)}
 :root[data-theme="dark"][data-skin="beit"] #view .btn.ghost{background:none;box-shadow:inset 0 0 0 1px var(--line)}
 :root[data-skin="beit"] #view section+section,:root[data-skin="beit"] #view h2{margin-top:22px}
@@ -1866,7 +1866,7 @@ const earth=col=>SKIN()!=='beit'?col:EARTH[col]||EARTHL[[...col].reduce((a,ch)=>
 function vivid(col){if(!isDark()||!/^#[0-9a-f]{6}$/i.test(col))return col;const n=parseInt(col.slice(1),16),m=(v)=>Math.round(v+(255-v)*.22);return '#'+[n>>16,n>>8&255,n&255].map(v=>m(v).toString(16).padStart(2,'0')).join('')}
 /* the category colour before the soft «بيت» toning, for charts in the dark look */
 function catRaw(c){const n=String(c||'')+' '+catN(c);for(const [r,col] of CATC)if(r.test(n))return col;let h=0;for(const ch of n)h=(h*31+ch.codePointAt(0))>>>0;return CATP[h%CATP.length]}
-const DKC={'#6E7F1F':'#E3C44A','#1E8FA0':'#4C8DF0','#B5850B':'#FF9EAD'};
+const DKC={'#6E7F1F':'#E3C44A','#1E8FA0':'#4C8DF0','#B5850B':'#FF9EAD','#2F6FA8':'#A0D8EF','#637570':'#55606A'};
 const chartCol=c=>{if(!isDark())return catCol(c).col;const r=catRaw(c);return DKC[r]||vivid(r)};
 function catCol(c){const n=String(c||'')+' '+catN(c);for(const [r,col,e] of CATC)if(r.test(n))return {col:earth(col),e};let h=0;for(const ch of n)h=(h*31+ch.codePointAt(0))>>>0;return {col:earth(CATP[h%CATP.length]),e:esc(initial(catN(c)))}}
 const CIS={'📶':'<path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5h.01"/>','🍽️':'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 005 0V3M7 11v10M17.5 21V3c-2.2 0-3.5 2.6-3.5 6.5S15.3 14 17.5 14"/>','⛽':'<path d="M4 21V5a2 2 0 012-2h6a2 2 0 012 2v16M3 21h12M6.5 8.5h5M14 10h2a2 2 0 012 2v4.5a1.5 1.5 0 003 0V8l-3-3"/>','🚕':'<path d="M3.5 13l1.9-5.1A2 2 0 017.3 6.5h9.4a2 2 0 011.9 1.4l1.9 5.1v4.5h-17zM3.5 13h17M6.5 17.5v2M17.5 17.5v2M7.5 15h.01M16.5 15h.01"/>','🧸':'<path d="M12 21a8.5 8.5 0 100-17 8.5 8.5 0 000 17zM9 11h.01M15 11h.01M8.8 14.6a4.5 4.5 0 006.4 0"/>','💊':'<path d="M12 20.5s-7.5-4.4-7.5-10.2A4.3 4.3 0 0112 7.6a4.3 4.3 0 017.5 2.7c0 5.8-7.5 10.2-7.5 10.2zM12 10.5v5M9.5 13h5"/>','🎈':'<path d="M12 3a5.5 5.5 0 015.5 5.5c0 3.4-2.7 6.5-5.5 6.5s-5.5-3.1-5.5-6.5A5.5 5.5 0 0112 3zM11 15l-.8 1.6h3.6L13 15M12 16.6c0 2-1.8 2.6-1.8 4.4"/>','👕':'<path d="M8.5 3.5L3.5 6l1.8 4 2.2-1v11.5h9V9l2.2 1 1.8-4-5-2.5a3.5 3.5 0 01-7 0z"/>','🎁':'<path d="M3.5 8.5h17v4h-17zM5 12.5v8h14v-8M12 8.5v12M12 8.5C10.5 5 6.5 4.5 6.5 6.8 6.5 8.5 12 8.5 12 8.5zM12 8.5c1.5-3.5 5.5-4 5.5-1.7 0 1.7-5.5 1.7-5.5 1.7z"/>','🏠':'<path d="M3 11l9-7 9 7M5.5 9.5v11h13v-11M10 20.5V15h4v5.5"/>'};
@@ -1951,7 +1951,7 @@ function beitTiles(c,p){const T=[],cs=homeCards();
       t('users','#C93C5B',L('عليك للآخرين','You owe'),`<span class="num">${fmt(owe)}</span> <small>${CUR()}</small>`,L(`ولك عند الآخرين ${fmt(lent)} ${CUR()}`,`Owed to you: ${fmt(lent)} ${CUR()}`),'data-act="goDebts"',owe?'bad':'')}
   });
   return T.length?`<section><h2>${L('ملخص الشهر','This month at a glance')}</h2><div class="tiles">${T.join('')}</div></section>`:''}
-function beitDonut(cur,total){if(!cur.length||!(total>0))return '';const top=cur.slice(0,5),rest=total-top.reduce((a,[,v])=>a+v,0),parts=top.map(([k,v])=>[catN(k),v,chartCol(k)]);if(rest>0.5)parts.push([L('أخرى','Other'),rest,vivid('#9AA9A2')]);
+function beitDonut(cur,total){if(!cur.length||!(total>0))return '';const top=cur.slice(0,5),rest=total-top.reduce((a,[,v])=>a+v,0),parts=top.map(([k,v])=>[catN(k),v,chartCol(k)]);if(rest>0.5)parts.push([L('أخرى','Other'),rest,isDark()?'#C9C9C9':'#9AA9A2']);
   let at=0;const g=parts.map(([,v,col])=>{const a=at;at+=v/total*100;return parts.length>1?`${col} ${a}% ${Math.max(a,at-0.7)}%,var(--card) ${Math.max(a,at-0.7)}% ${at}%`:`${col} ${a}% ${at}%`}).join(',');
   return `<div class="card dn" style="margin-bottom:8px"><div class="donut" style="background:conic-gradient(${g})" role="img" aria-label="${L('نصيب كل نوع من المصروفات اليومية','Share of each type in daily spending')}"><div><b>${fmt(total)}</b><small>${CUR()}</small></div></div>
     <div class="dnl">${parts.map(([n,v,col])=>`<span><i style="background:${col}"></i>${esc(n)}<em>${Math.round(v/total*100)}%</em></span>`).join('')}</div></div>`}
