@@ -24,6 +24,8 @@ ul{padding-inline-start:20px;margin:6px 0}
 a{color:var(--accent)}
 code{direction:ltr;unicode-bidi:isolate}
 </style>
+<script>/* Samsung Internet darkens pages itself and does not report the phone's dark mode, so there use this page's own dark colours */
+try{if(/SamsungBrowser/i.test(navigator.userAgent))for(const sh of document.styleSheets){const add=[];for(const r of sh.cssRules)if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText))for(const x of r.cssRules)add.push(x.cssText);add.forEach(t=>sh.insertRule(t,sh.cssRules.length))}}catch(e){}</script>
 </head>
 <body>
 <main>

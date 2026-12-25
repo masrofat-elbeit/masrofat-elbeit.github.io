@@ -28,7 +28,7 @@
 <script>/* look: apply the chosen shape before first paint, and load only that shape's font */
 (function(){var F={beit:'Readex+Pro:wght@400;500;600;700',classic:'Tajawal:wght@400;500;700;800',mizan:'Readex+Pro:wght@400;500;600;700',raseed:'IBM+Plex+Sans+Arabic:wght@400;500;700',daftar:'Noto+Kufi+Arabic:wght@500;700;800&family=Noto+Naskh+Arabic:wght@400;600;700',hassala:'Baloo+Bhaijaan+2:wght@500;600;700;800',lamsa:'Alexandria:wght@400;500;600;800'},k='classic',t='';
 try{k=localStorage.getItem('masrofat_look48')?(localStorage.getItem('masrofat_skin')||'beit'):'beit';t=localStorage.getItem('masrofat_tint')||''}catch(e){}if(!F[k])k='classic';
-var r=document.documentElement;r.setAttribute('data-skin',k);try{var ph=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light',th=localStorage.getItem('masrofat_theme'),sy=localStorage.getItem('masrofat_theme_sys');if(th==='dark'||th==='light'){if(sy?sy!==ph:(th==='light'&&ph==='dark')){localStorage.removeItem('masrofat_theme');localStorage.removeItem('masrofat_theme_sys');th=null}else if(!sy)localStorage.setItem('masrofat_theme_sys',ph)}if(th==='dark'||th==='light')r.setAttribute('data-theme',th);else if(ph==='dark')r.setAttribute('data-theme','dark')}catch(e){}if(t){r.setAttribute('data-tint','');r.style.setProperty('--tint',t)}
+var r=document.documentElement;r.setAttribute('data-skin',k);try{var ph=(!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)||/SamsungBrowser/i.test(navigator.userAgent))?'dark':'light',th=localStorage.getItem('masrofat_theme'),sy=localStorage.getItem('masrofat_theme_sys');if(th==='dark'||th==='light'){if(sy?sy!==ph:(th==='light'&&ph==='dark')){localStorage.removeItem('masrofat_theme');localStorage.removeItem('masrofat_theme_sys');th=null}else if(!sy)localStorage.setItem('masrofat_theme_sys',ph)}if(th==='dark'||th==='light')r.setAttribute('data-theme',th);else if(ph==='dark')r.setAttribute('data-theme','dark')}catch(e){}if(t){r.setAttribute('data-tint','');r.style.setProperty('--tint',t)}
 var l=document.createElement('link');l.rel='stylesheet';l.id='skinFont';l.media='print';l.onload=function(){this.media='all'};l.href='https://fonts.googleapis.com/css2?family='+F[k]+'&display=swap';document.head.appendChild(l);window.SKIN_FONTS=F})()</script>
 <style>
 /* VOICE: calm household ledger, plain Modern Standard Arabic first, English on demand
@@ -1017,7 +1017,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-25 · 70';
+const VER='2026-12-25 · 71';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -2315,10 +2315,11 @@ const SND=()=>DEV('masrofat_snd','1')==='1';          // short tone and vibratio
 const BUDAL=()=>DEV('masrofat_budalert','1')==='1';   // the note when a type reaches 80% of its budget
 const RMD=()=>DEV('masrofat_rm_daily','0')==='1';     // evening reminder to record the day
 function applyTheme(){const t=THEME()||(isDark()?'dark':''),r=document.documentElement;if(t)r.setAttribute('data-theme',t);else r.removeAttribute('data-theme')} // «like the phone» gets the same dark colours as choosing dark
-const phoneDark=()=>!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+const SAMSUNG=/SamsungBrowser/i.test(navigator.userAgent); // Samsung Internet darkens pages itself and does not report the phone's mode, so there «like the phone» means our own dark design
+const phoneDark=()=>SAMSUNG||!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
 function setTheme(t){setDEV('masrofat_theme',t);setDEV('masrofat_theme_sys',t?(phoneDark()?'dark':'light'):null)} // a choice in the app holds until the phone itself changes mode
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(THEME())setTheme(null);applyTheme();try{applyLook()}catch(e){}try{if(!typing())render()}catch(e){}})}catch(e){}
-const isDark=()=>THEME()?THEME()==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+const isDark=()=>THEME()?THEME()==='dark':phoneDark();
 let ACX=null;
 function buzz(){if(!SND())return;try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}
   try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();const t0=ACX.currentTime;[660,990].forEach((f,i)=>{const o=ACX.createOscillator(),g=ACX.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,t0+i*.08);g.gain.linearRampToValueAtTime(.1,t0+i*.08+.01);g.gain.exponentialRampToValueAtTime(.001,t0+i*.08+.18);o.connect(g).connect(ACX.destination);o.start(t0+i*.08);o.stop(t0+i*.08+.2)})}catch(e){}}
