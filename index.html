@@ -15,7 +15,7 @@
   if(/[?&]app=1/.test(q)){ls.setItem('masrofat_feat_seen','1');return}
   if(/[?&](join|pm|pf|pid|add|voice|st|su|sx|share|sms|v)=/.test(q))return;
   if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)return;
-  for(i=0;i<ls.length;i++){if(/^masrofat/.test(ls.key(i))){old=true;break}}
+  old=['masrofat_elbeit_app_v1','masrofat_feat_seen','masrofat_pf','masrofat_join'].some(function(k){return ls.getItem(k)!=null}); // other saved values (dollar rate, gold price, look) do not mean the person used the app
   if(!old)location.replace('features.html'+(/[?&]install=1/.test(q)?'?from=link':''));
 }catch(e){}})();</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -1078,6 +1078,7 @@ const dollarOK=()=>CURC()!=='USD';
    The rate for the dollar stays in S.rate (CIB); the rate for any other currency is typed by the user and kept in S.rates. */
 const FX=p=>{const c=p&&p.salary&&p.salary.cur;return c&&c!=='EGP'&&c!==CURC()?c:null};
 const fxSym=c=>!c||c==='USD'?'$':LANG==='en'?c:((CURS.find(x=>x[0]===c)||[])[1]||c);
+const BICUR=()=>CURC()==='EGP'?'بالجنيه':'بـ'+CUR(); // «بالجنيه» reads better than «بـج.م»
 const fxName=c=>{if(!c||c==='USD')return L('الدولار','dollar');const x=CURS.find(y=>y[0]===c);return x?(LANG==='en'?x[3]:x[2]):c};
 const fxAmt=(n,c)=>!c||c==='USD'?'$'+fmt(n):fmt(n)+' '+fxSym(c);
 const fxH=(n,c)=>`<span class="num">${fxAmt(n,c)}</span>`;
@@ -1086,7 +1087,7 @@ const setRate=(c,r)=>{if(!(r>0))return;if(!c||c==='USD')S.rate=r;else S.rates=Ob
 /* the salary currency in a form: the home currency, the dollar, or any other currency from the list */
 function curPick(id,cur,dis=''){const loc=CURC(),fx=cur&&cur!=='EGP'&&cur!==loc?cur:null,other=fx&&fx!=='USD';
   const opts=CURS.filter(c=>c[0]!==loc&&c[0]!=='USD'&&!(c[0]==='EGP'&&loc!=='EGP')).map(c=>`<option value="${c[0]}" ${c[0]===fx?'selected':''}>${LANG==='en'?c[3]+' ('+c[0]+')':c[2]+' ('+c[1]+')'}</option>`).join('');
-  return `<div class="chips" id="${id}"><button type="button" class="chip ${fx?'':'on'}" data-pick="EGP" ${dis}>${L(`بـ${CUR()}`,`In ${CUR()}`)}</button>${loc!=='USD'?`<button type="button" class="chip ${fx==='USD'?'on':''}" data-pick="USD" ${dis}>${L('بالدولار $','In dollars $')}</button>`:''}<button type="button" class="chip ${other?'on':''}" data-pick="FX" ${dis}>${L('بعملة أخرى','Another currency')}</button></div>
+  return `<div class="chips" id="${id}"><button type="button" class="chip ${fx?'':'on'}" data-pick="EGP" ${dis}>${L(BICUR(),`In ${CUR()}`)}</button>${loc!=='USD'?`<button type="button" class="chip ${fx==='USD'?'on':''}" data-pick="USD" ${dis}>${L('بالدولار $','In dollars $')}</button>`:''}<button type="button" class="chip ${other?'on':''}" data-pick="FX" ${dis}>${L('بعملة أخرى','Another currency')}</button></div>
   <select id="${id}Sel" class="cursel" ${other?'':'hidden'} ${dis} aria-label="${L('عملة الراتب','Salary currency')}">${opts}</select>`}
 const pickedCur=id=>{const k=(($('#'+id+' .chip.on')||{}).dataset||{}).pick||'EGP';return k==='FX'?(($('#'+id+'Sel')||{}).value||'USD'):k};
 
@@ -1498,7 +1499,8 @@ function installSteps(){
   if(k==='ios')return L(`<ol class="steps"><li>افتح الرابط في <b>Safari</b>.</li><li>اضغط زر المشاركة (مربع يخرج منه سهم) في الأسفل.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم <b>«إضافة»</b>.</li></ol>`,`<ol class="steps"><li>Open the link in <b>Safari</b>.</li><li>Tap the Share button (square with an arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`);
   if(k==='samsung')return L(`<ol class="steps"><li>اضغط السهم ⬇ أعلى الشاشة بجوار العنوان، واختر <b dir="ltr">Install</b>.</li><li>أو اضغط ☰ في الأسفل، ثم <b dir="ltr">Add page to</b>، ثم <b dir="ltr">Home screen</b>، ثم <b dir="ltr">Add</b>.</li></ol>`,`<ol class="steps"><li>Tap the ⬇ arrow next to the address and choose <b>Install</b>.</li><li>Or tap ☰ → <b>Add page to</b> → <b>Home screen</b> → <b>Add</b>.</li></ol>`);
   if(k==='android')return L(`<ol class="steps"><li>اضغط ⋮ أعلى الشاشة.</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>`,`<ol class="steps"><li>Tap ⋮ at the top right.</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`);
-  return L(`<ol class="steps"><li>على الحاسوب: اضغط أيقونة التثبيت في نهاية شريط العنوان، أو ⋯ ← <b>«التطبيقات»</b> ← <b>«تثبيت»</b>.</li><li>على الهاتف: صوّر رمز QR من «شارك التطبيق».</li></ol>`,`<ol class="steps"><li>On a computer: click the install icon at the end of the address bar, or ⋯ → <b>Apps</b> → <b>Install</b>.</li><li>On a phone: scan the QR code from "Share the app".</li></ol>`);
+  if(window.matchMedia&&matchMedia('(pointer: coarse)').matches)return L(`<ol class="steps"><li>افتح قائمة المتصفح (⋮ أو ☰).</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>`,`<ol class="steps"><li>Open the browser menu (⋮ or ☰).</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`);
+  return L(`<ol class="steps"><li>على الحاسوب: اضغط أيقونة التثبيت في نهاية شريط العنوان، أو ⋯ ← <b>«التطبيقات»</b> ← <b>«تثبيت»</b>.</li><li>على الهاتف: افتح الرابط نفسه في متصفح الهاتف، ثم من القائمة اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>`,`<ol class="steps"><li>On a computer: click the install icon at the end of the address bar, or ⋯ → <b>Apps</b> → <b>Install</b>.</li><li>On a phone: open the same link in the phone's browser, then choose <b>Add to Home screen</b> from the menu.</li></ol>`);
 }
 function keepMine(next){next.profile=S.profile;if(S.books&&S.books.length>1){next.books=S.books;next.book=BKH}if(S.dist)next.dist=S.dist;if(S.srcInfo)next.srcInfo=S.srcInfo;if(S.people&&S.people.length)next.people=S.people.map(x=>({...x,given:[],entries:[]}));if(S.srcs){next.srcs=[...S.srcs];next.extraSrc=[...S.srcs]}if(S.income)next.income=S.income;next.lang=S.lang;next.cur=S.cur||CURC();next.skin=S.skin;next.tint=S.tint;next.cards=S.cards;next.nav=S.nav;next.voiceAuto=S.voiceAuto;next.voiceSave=S.voiceSave;next.voiceLang=S.voiceLang;if(S.vEn)next.vEn=S.vEn;next.rateAuto=S.rateAuto;if(S.rateAuto&&RATE.buy)next.rate=RATE.buy;return next}
 
@@ -2275,7 +2277,7 @@ function money(){
       <div class="field"><label>${L('بأي عملة تستلم الراتب؟','Which currency is the salary paid in?')}</label>${curPick('salCurChips',p.salary.cur,dis)}</div>
       <div class="grid2">
         <div class="field"><label for="salAmt" id="salAmtL">${c.fx?L(`الراتب بـ${fxName(c.fx)}`,`Salary in ${fxName(c.fx)}`):L(`الراتب (${CUR()})`,`Salary (${CUR()})`)}</label><input id="salAmt" class="num" inputmode="decimal" value="${p.salary.amount||''}" placeholder="0" ${dis}></div>
-        <div class="field usdonly" ${c.fx?'':'hidden'}><label for="salRate" id="salRateL">${L(`سعر ${fxName(c.fx)} بـ${CUR()}`,`${fxName(c.fx)} rate in ${CUR()}`)}</label><input id="salRate" class="num" inputmode="decimal" value="${RATEOF(c.fx)||''}" placeholder="0" ${dis}></div>
+        <div class="field usdonly" ${c.fx?'':'hidden'}><label for="salRate" id="salRateL">${L(`سعر ${fxName(c.fx)} ${BICUR()}`,`${fxName(c.fx)} rate in ${CUR()}`)}</label><input id="salRate" class="num" inputmode="decimal" value="${RATEOF(c.fx)||''}" placeholder="0" ${dis}></div>
       </div>
       ${prevP(p)?`<div class="field"><label for="salCarry">${L('متبقٍّ من الشهر الماضي (أُضيف إلى الراتب)','Left from last month (added to salary)')}</label><input id="salCarry" class="num" inputmode="decimal" value="${p.carry||''}" placeholder="0" ${dis}></div>`:''}
       ${ro?'':`<div class="btnrow">
@@ -3944,13 +3946,13 @@ function curUI(id){const k=(($('#'+id+' .chip.on')||{}).dataset||{}).pick,sel=$(
   if(id==='nCur'){$('#nRateF').hidden=$('#nConvF').hidden=!fx;if(fx){$('#nRateL').textContent=L(`سعر ${fxName(fx)} اليوم`,`Today's ${fxName(fx)} rate`);$('#nRate').value=RATEOF(fx)||''}updNConv();return}
   SALCUR=c;document.querySelectorAll('.usdonly').forEach(x=>x.hidden=!fx&&!x.dataset.keep);
   $('#salAmtL').textContent=fx?L(`الراتب بـ${fxName(fx)}`,`Salary in ${fxName(fx)}`):L(`الراتب (${CUR()})`,`Salary (${CUR()})`);
-  if(fx){$('#salRateL').textContent=L(`سعر ${fxName(fx)} بـ${CUR()}`,`${fxName(fx)} rate in ${CUR()}`);$('#salRate').value=RATEOF(fx)||''}updSal()}
+  if(fx){$('#salRateL').textContent=L(`سعر ${fxName(fx)} ${BICUR()}`,`${fxName(fx)} rate in ${CUR()}`);$('#salRate').value=RATEOF(fx)||''}updSal()}
 function updWm(){const b=$('#wmPrev');if(!b)return;const a=numv('#wmAmt'),cash=+b.dataset.cash,bal=+b.dataset.bal,inn=b.dataset.dir==='in',fromCash=!b.dataset.fx&&(!inn||(($('#wmFrom .chip.on')||{}).dataset||{}).pick==='cash');
   const box=(lb,x,y)=>`<div class="stat"><span>${lb}</span><b class="num" dir="ltr" style="font-size:16px;text-align:end">${fmt(x)} → ${fmt(y)}</b></div>`;
   b.innerHTML=(fromCash?box(L('المال الذي معك','Your cash'),cash,inn?cash-a:cash+a):'')+box(L('رصيد المحفظة','Wallet balance'),bal,inn?bal+a:bal-a)}
 function updNSave(){const i=$('#nSave');if(!i)return;const max=+i.dataset.max,v=Math.min(max,numv('#nSave'));const l=$('#nCarryL');if(l)l.innerHTML=L(`انقل المتبقي (<b class="num">${fmt(max-v)}</b> ${CUR()}) مع الراتب الجديد`,`Carry the rest (<b class="num">${fmt(max-v)}</b> ${CUR()}) to the new salary`)}
 function updNConv(){const o=$('#nConvOut');if(!o)return;const fx=FX({salary:{cur:pickedCur('nCur')}})||'USD',$$=n=>fxAmt(n,fx),a=numv('#nAmt'),r=numv('#nRate')||RATEOF(fx),v=Math.min(a,numv('#nConv'));
-  if(!r){o.innerHTML=L(`اكتب سعر ${fxName(fx)} بـ${CUR()} ليحسب التطبيق ما ستصرفه.`,`Enter the ${fxName(fx)} rate in ${CUR()} so the app can work out what you spend.`);return}
+  if(!r){o.innerHTML=L(`اكتب سعر ${fxName(fx)} ${BICUR()} ليحسب التطبيق ما ستصرفه.`,`Enter the ${fxName(fx)} rate in ${CUR()} so the app can work out what you spend.`);return}
   o.innerHTML=v>0?L(`ستحصل على <b class="num" style="font-size:inherit">${fmt(v*r)} ${CUR()}</b> للصرف (بسعر ${r})، ويبقى معك <b class="num" style="font-size:inherit">${$$(a-v)}</b> بعملته.`,`You get <b class="num" style="font-size:inherit">${fmt(v*r)} ${CUR()}</b> to spend (at ${r}), and keep <b class="num" style="font-size:inherit">${$$(a-v)}</b> as it is.`)
   :L(`الراتب <b class="num" style="font-size:inherit">${$$(a)}</b> ≈ ${fmt(a*r)} ${CUR()}. اكتب ما ستحوّله الآن، والباقي يبقى بعملته وتحوّله لاحقًا.`,`Salary <b class="num" style="font-size:inherit">${$$(a)}</b> ≈ ${fmt(a*r)} ${CUR()}. Enter what you convert now; the rest stays as it is for later.`)}
 function repUI(){const r=(($('#fRep .chip.on')||{}).dataset||{}).pick||'m';$('#fWdF').hidden=$('#fWkSum').hidden=r!=='w';$('#fMonF').hidden=r!=='y';
@@ -4100,7 +4102,7 @@ document.addEventListener('click',e=>{
     if(!amount){toast(L('اكتب مبلغ الراتب','Enter the salary'));return}
     const op=openP();
     if(op&&date<=op.start){toast(L('يجب أن يكون التاريخ بعد ','Date must be after ')+dshort(op.start));return}
-    if(fx){setRate(fx,numv('#nRate'));if(!RATEOF(fx)){toast(L(`اكتب سعر ${fxName(fx)} بـ${CUR()}`,`Enter the ${fxName(fx)} rate in ${CUR()}`));return}}
+    if(fx){setRate(fx,numv('#nRate'));if(!RATEOF(fx)){toast(L(`اكتب سعر ${fxName(fx)} ${BICUR()}`,`Enter the ${fxName(fx)} rate in ${CUR()}`));return}}
     const conv=fx&&$('#nConvF')?Math.max(0,Math.min(amount,numv('#nConv'))):0;
     const np={id:uid(),key,start:date,end:null,salary:{amount,cur},transfers:conv>0?[{id:uid(),date,usd:conv,rate:RATEOF(fx)}]:[],fixed:[],daily:[]};
     let msg=L('بدأ حساب ','Started ')+keyLabel(key);
