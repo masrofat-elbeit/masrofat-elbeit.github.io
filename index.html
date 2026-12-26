@@ -1020,7 +1020,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-26 · 74';
+const VER='2026-12-26 · 75';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -4053,9 +4053,12 @@ document.addEventListener('click',e=>{
   if(a==='pinOff'){PIN.off();return}
   if(a==='deleteAll'){if(arm(t,L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Tap again')))return;deleteAll();return}
   if(a==='close') closeSheet();
-  if(a==='refresh'){save(true);toast(L('جارٍ التحديث…','Updating…'));const go2=()=>{try{location.reload()}catch(e){}};
+  if(a==='refresh'){save(true);toast(L('جارٍ التحديث…','Updating…'));let gone=false;const go2=()=>{if(gone)return;gone=true;try{location.reload()}catch(e){}};
     const reg=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve(null);
-    Promise.race([reg.then(r=>r&&r.update()).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]).then(()=>setTimeout(go2,200));return}
+    // wait until a new version has finished downloading and taken over before reloading (up to 20 s), so it is never reloaded onto the old copy
+    const ready=reg.then(r=>{if(!r)return;return r.update().catch(()=>{}).then(()=>{const w=r.installing||r.waiting;if(!w)return;
+      return new Promise(res=>{const chk=()=>{if(w.state==='activated'||w.state==='redundant')res()};w.addEventListener('statechange',chk);chk()})})}).catch(()=>{});
+    Promise.race([ready,new Promise(r=>setTimeout(r,20000))]).then(()=>setTimeout(go2,300));return}
   if(a==='back'){if(sheetOpen()){closeSheet();return}if(history.state&&history.state.tab&&history.state.tab!=='home'&&history.length>1)history.back();else go('home');return}
   if(a==='profile'){openSheet('profile');return}
   if(a==='rateNow'){fetchRate(true);return}
