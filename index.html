@@ -265,7 +265,8 @@ header.top{flex-wrap:wrap;row-gap:8px}
 header.top .who{flex:1 1 100%}
 .iconbtn{border:1px solid var(--line);background:var(--card);color:var(--accent-text);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;padding:0}
 .iconbtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9}
-.ssask{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}.ssask b{font-size:15px}.ssask p{margin:6px 0 10px;font-size:13px;color:var(--muted)}.ssask .row2{display:flex;gap:8px}.ssask .row2 .btn{flex:1}.ssask small{display:block;margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6}
+.qmark{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;margin-inline-start:6px;font-size:12px;font-weight:700;line-height:1;vertical-align:middle;background:var(--accent-soft);color:var(--accent-text);cursor:pointer}
+.ssask{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}.ssask b{font-size:15px;display:block;margin-bottom:10px}.ssask p{margin:6px 0 10px;font-size:13px;color:var(--muted)}.ssask .row2{display:flex;gap:8px}.ssask .row2 .btn{flex:1}.ssask small{display:block;margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6}
 .install{background:var(--accent-soft);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-top:10px}
 .install img{width:40px;height:40px;border-radius:10px;flex:none}
 .install div{flex:1;min-width:0;font-size:13px}
@@ -1018,7 +1019,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-25 · 72';
+const VER='2026-12-26 · 74';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1486,7 +1487,7 @@ addEventListener('appinstalled',()=>{INSTALL_EVT=null;closeSheet();render();toas
 function deviceKind(){const u=navigator.userAgent;if(/iPhone|iPad|iPod/.test(u))return 'ios';if(/SamsungBrowser/.test(u))return 'samsung';if(/Android/.test(u))return 'android';return 'pc'}
 function samsungAsk(){ // Samsung Internet cannot tell the app whether the phone is dark, so ask once and remember
   if(!SAMSUNG||DEV('masrofat_ss_asked','')==='1'||phoneDark())return ''; // a dark report means Labs «Use website dark theme» is on, so the app already follows the phone
-  return `<div class="ssask"><b>${L('هل هاتفك على الوضع الليلي؟','Is your phone in dark mode?')}</b><p>${L('متصفح سامسونج لا يُخبر التطبيق بوضع الهاتف، فاختر الشكل مرة واحدة، ويمكنك تغييره من الإعدادات.','Samsung Internet does not tell the app your phone\'s mode, so choose once. You can change it in Settings.')}</p><div class="row2"><button class="btn" data-act="ssTheme" data-v="dark">${L('غامق','Dark')}</button><button class="btn ghost" data-act="ssTheme" data-v="light">${L('فاتح','Light')}</button></div><small>${L('ليتبع التطبيق وضع الهاتف تلقائيًا: من إعدادات متصفح سامسونج اختر Labs ثم فعّل «Use website dark theme».','To follow the phone automatically: in Samsung Internet settings open Labs and turn on «Use website dark theme».')}</small></div>`;
+  return `<div class="ssask"><b>${L('هل هاتفك على الوضع الليلي؟','Is your phone in dark mode?')}</b><div class="row2"><button class="btn" data-act="ssTheme" data-v="dark">${L('غامق','Dark')}</button><button class="btn ghost" data-act="ssTheme" data-v="light">${L('فاتح','Light')}</button></div></div>`;
 }
 function installBanner(){
   if(isStandalone()||INSTALL_HIDE)return '';
@@ -2421,7 +2422,7 @@ function setGroups(){
   ]]);
   G.push([L('المظهر','Appearance'),[
     {i:'eye',c:'#0F5C4D',t:L('إخفاء المبالغ','Hide amounts'),s:L('أو من زر العين أعلى الشاشة','Or with the eye button at the top'),on:HIDE,act:'hideNums'},
-    {i:isDark()?'moon':'sun',c:'#5B6B8C',t:L('الوضع الليلي','Dark mode'),v:THEME()==='dark'?L('غامق','Dark'):THEME()==='light'?L('فاتح','Light'):L('مثل الهاتف','Like the phone'),act:'themeCycle',k:'dark light theme ليلي'},
+    {i:isDark()?'moon':'sun',c:'#5B6B8C',t:L('الوضع الليلي','Dark mode')+(SAMSUNG?`<span class="qmark" role="button" data-act="ssHelp" aria-label="${L('شرح','Help')}">؟</span>`:''),v:THEME()==='dark'?L('غامق','Dark'):THEME()==='light'?L('فاتح','Light'):L('مثل الهاتف','Like the phone'),act:'themeCycle',k:'dark light theme ليلي'},
     {i:'palette',c:'#A6448E',t:L('الشكل وترتيب الرئيسية','Look and home order'),s:L('الشكل واللون والكروت الظاهرة','Shape, colour and the cards shown'),v:SKN(),open:'look',k:'سمة theme skin'},
     {i:'globe',c:'#2F6FA8',t:L('اللغة','Language'),v:LANG==='en'?'English':'العربية',sec:'lang',k:'language english عربي'},
     {i:'dollar',c:'#2F6FA8',t:L('العملة','Currency'),s:L('ونوع الدخل','And type of income'),v:CUR(),sec:'cur',k:'currency جنيه'}
@@ -2956,6 +2957,8 @@ function openSheet0(kind,o){
     <p class="note" style="margin:0">${L('ستظهر صفحة من Google تختار فيها حسابك وتضغط «Continue».','Google will ask you to pick your account and tap "Continue".')}</p>
     <button class="btn full" data-act="joinNow">${L('انضم بحساب Google','Join with Google')}</button>
     <button class="btn ghost full" data-act="joinLater">${L('ليس الآن','Not now')}</button>`;
+  } else if(kind==='ssHelp'){
+    html=`<h3>${L('الوضع الليلي في متصفح سامسونج','Dark mode in Samsung Internet')}</h3><p class="note" style="margin:0">${L('ليتبع التطبيق وضع الهاتف: من إعدادات متصفح سامسونج افتح «<bdi dir="ltr">Dark mode</bdi>» وأوقف «<bdi dir="ltr">Force Dark mode for web content</bdi>»، ثم اختر هنا «مثل الهاتف».','To follow the phone: in Samsung Internet settings open «Dark mode», turn off «Force Dark mode for web content», then choose «Like the phone» here.')}</p>`;
   } else if(kind==='install'){
     html=`<h3>${L('ثبّت «مصروفاتي»','Install Masrofati')}</h3>
     <div style="display:flex;gap:12px;align-items:center"><img src="mic-192.png" alt="" style="width:56px;height:56px;border-radius:14px"><p class="note" style="margin:0">${L('ستجد له أيقونة على شاشة الهاتف، ويفتح بملء الشاشة، ويعمل حتى دون إنترنت.','You get a home-screen icon; it opens full screen and works offline.')}</p></div>
@@ -4296,6 +4299,7 @@ document.addEventListener('click',e=>{
   if(a==='syncOut'){if(SYNC.user)CRYPT.forget(SYNC.user.uid);firebase.auth().signOut().then(()=>toast(L('تم تسجيل الخروج من المزامنة على هذا الجهاز','Signed out of sync on this device')));return}
   if(a==='install'){if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.finally(()=>{INSTALL_EVT=null;render()});return}openSheet('install');return}
   if(a==='installNow'){if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.finally(()=>{INSTALL_EVT=null;closeSheet();render()})}return}
+  if(a==='ssHelp'){openSheet('ssHelp');return}
   if(a==='ssTheme'){setTheme(t.dataset.v==='dark'?'dark':'light');setDEV('masrofat_ss_asked','1');render();toast(t.dataset.v==='dark'?L('سيفتح التطبيق بالشكل الغامق','The app will open dark'):L('سيفتح التطبيق بالشكل الفاتح','The app will open light'));return}
   if(a==='installHide'){INSTALL_HIDE=true;try{localStorage.setItem('masrofat_install_hide','1')}catch(e){}render();return}
   if(a==='shareSend'){const d={title:L('مصروفاتي','Masrofati'),text:L('تطبيق «مصروفاتي» لحساب الدخل والمصروفات، مجاني وبلا إعلانات. افتح الرابط لترى مميزاته وتثبّته على هاتفك:','"Masrofati": a free app for income and spending, no ads. Open the link to see what it does and install it:'),url:APP_URL};
