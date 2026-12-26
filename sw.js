@@ -14,12 +14,13 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.open(FONTS).then(c=>c.match(req).then(hit=>hit||fetch(req).then(r=>{if(r.ok||r.type==='opaque')c.put(req,r.clone());return r}))));return}
   if(u.origin!==location.origin)return; // Google Drive, Google sign-in and the dollar rate go straight to the network
   const nav=req.mode==='navigate';
-  const key=nav?'./index.html':req; // the page is the same with or without ?install=1
+  const app=nav&&/\/(index\.html)?$/.test(u.pathname); // only the app itself is kept as index.html; other pages (privacy, features, stats) keep their own copy
+  const key=app?'./index.html':nav?u.origin+u.pathname:req; // the page is the same with or without ?install=1
   e.respondWith(caches.open(CACHE).then(async c=>{
     const hit=await c.match(key,{ignoreSearch:nav});
-    const fresh=fetch(req,{cache:'no-cache'}).then(r=>{if(r.ok&&!u.search)c.put(nav?'./index.html':req,r.clone());else if(r.ok&&nav)c.put('./index.html',r.clone());return r});
+    const fresh=fetch(req,{cache:'no-cache'}).then(r=>{if(r.ok&&r.type==='basic'&&(nav||!u.search))c.put(key,r.clone());return r});
     if(hit){e.waitUntil(fresh.catch(()=>{}));return hit} // open instantly from the phone; update in the background
-    try{return await timeout(fresh,8000)}catch(err){return (await c.match('./index.html'))||Response.error()}
+    try{return await timeout(fresh,8000)}catch(err){return (await c.match(key,{ignoreSearch:true}))||(app?null:await c.match('./'+u.pathname.split('/').pop()+(/\.html$/.test(u.pathname)?'':'.html')))||(await c.match('./index.html'))||Response.error()}
   }));
 });
 
