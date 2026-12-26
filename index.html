@@ -1018,7 +1018,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-25 · 73';
+const VER='2026-12-25 · 72';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1485,8 +1485,8 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EVT=e;if(!
 addEventListener('appinstalled',()=>{INSTALL_EVT=null;closeSheet();render();toast(L('التطبيق مثبّت على الهاتف','App installed'))});
 function deviceKind(){const u=navigator.userAgent;if(/iPhone|iPad|iPod/.test(u))return 'ios';if(/SamsungBrowser/.test(u))return 'samsung';if(/Android/.test(u))return 'android';return 'pc'}
 function samsungAsk(){ // Samsung Internet cannot tell the app whether the phone is dark, so ask once and remember
-  if(!SAMSUNG||DEV('masrofat_ss_asked','')==='1'||phoneDark())return ''; // a dark report means Samsung's «Force Dark mode for web content» is off, so the app already follows the phone
-  return `<div class="ssask"><b>${L('هل هاتفك على الوضع الليلي؟','Is your phone in dark mode?')}</b><p>${L('متصفح سامسونج لا يُخبر التطبيق بوضع الهاتف، فاختر الشكل مرة واحدة، ويمكنك تغييره من الإعدادات.','Samsung Internet does not tell the app your phone\'s mode, so choose once. You can change it in Settings.')}</p><div class="row2"><button class="btn" data-act="ssTheme" data-v="dark">${L('غامق','Dark')}</button><button class="btn ghost" data-act="ssTheme" data-v="light">${L('فاتح','Light')}</button></div><small>${L('ليتبع التطبيق وضع الهاتف تلقائيًا: افتح إعدادات متصفح سامسونج، ثم «<bdi dir="ltr" style="white-space:nowrap">Dark mode</bdi>»، وأوقف «<bdi dir="ltr" style="white-space:nowrap">Force Dark mode for web content</bdi>»، ثم اختر «مثل الهاتف» من «الوضع الليلي» في إعدادات التطبيق.','To follow the phone automatically: open Samsung Internet settings, then «Dark mode», turn off «Force Dark mode for web content», then choose «Like the phone» under Dark mode in the app settings.')}</small></div>`;
+  if(!SAMSUNG||DEV('masrofat_ss_asked','')==='1'||phoneDark())return ''; // a dark report means Labs «Use website dark theme» is on, so the app already follows the phone
+  return `<div class="ssask"><b>${L('هل هاتفك على الوضع الليلي؟','Is your phone in dark mode?')}</b><p>${L('متصفح سامسونج لا يُخبر التطبيق بوضع الهاتف، فاختر الشكل مرة واحدة، ويمكنك تغييره من الإعدادات.','Samsung Internet does not tell the app your phone\'s mode, so choose once. You can change it in Settings.')}</p><div class="row2"><button class="btn" data-act="ssTheme" data-v="dark">${L('غامق','Dark')}</button><button class="btn ghost" data-act="ssTheme" data-v="light">${L('فاتح','Light')}</button></div><small>${L('ليتبع التطبيق وضع الهاتف تلقائيًا: من إعدادات متصفح سامسونج اختر Labs ثم فعّل «Use website dark theme».','To follow the phone automatically: in Samsung Internet settings open Labs and turn on «Use website dark theme».')}</small></div>`;
 }
 function installBanner(){
   if(isStandalone()||INSTALL_HIDE)return '';
@@ -2421,7 +2421,7 @@ function setGroups(){
   ]]);
   G.push([L('المظهر','Appearance'),[
     {i:'eye',c:'#0F5C4D',t:L('إخفاء المبالغ','Hide amounts'),s:L('أو من زر العين أعلى الشاشة','Or with the eye button at the top'),on:HIDE,act:'hideNums'},
-    {i:isDark()?'moon':'sun',c:'#5B6B8C',t:L('الوضع الليلي','Dark mode'),s:SAMSUNG?L('في متصفح سامسونج: أوقف «<bdi dir="ltr" style="white-space:nowrap">Force Dark mode for web content</bdi>» من «<bdi dir="ltr" style="white-space:nowrap">Dark mode</bdi>» في إعدادات المتصفح ليتبع التطبيق الهاتف','In Samsung Internet: turn off «Force Dark mode for web content» under «Dark mode» in browser settings so the app follows the phone'):undefined,v:THEME()==='dark'?L('غامق','Dark'):THEME()==='light'?L('فاتح','Light'):L('مثل الهاتف','Like the phone'),act:'themeCycle',k:'dark light theme ليلي'},
+    {i:isDark()?'moon':'sun',c:'#5B6B8C',t:L('الوضع الليلي','Dark mode'),v:THEME()==='dark'?L('غامق','Dark'):THEME()==='light'?L('فاتح','Light'):L('مثل الهاتف','Like the phone'),act:'themeCycle',k:'dark light theme ليلي'},
     {i:'palette',c:'#A6448E',t:L('الشكل وترتيب الرئيسية','Look and home order'),s:L('الشكل واللون والكروت الظاهرة','Shape, colour and the cards shown'),v:SKN(),open:'look',k:'سمة theme skin'},
     {i:'globe',c:'#2F6FA8',t:L('اللغة','Language'),v:LANG==='en'?'English':'العربية',sec:'lang',k:'language english عربي'},
     {i:'dollar',c:'#2F6FA8',t:L('العملة','Currency'),s:L('ونوع الدخل','And type of income'),v:CUR(),sec:'cur',k:'currency جنيه'}

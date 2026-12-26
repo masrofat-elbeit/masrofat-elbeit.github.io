@@ -739,3 +739,6 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - Owner confirmed on his S25 Ultra: turning off «Force Dark mode for web content» in Samsung Internet → «Dark mode» makes it report the phone's mode, and «مثل الهاتف» then follows the phone with the app's own dark design.
 - The hint under the one-time Samsung question and a help line under «الوضع الليلي» (Samsung only) now say exactly that. English setting names wrapped in <bdi dir="ltr" style="white-space:nowrap">.
 - VER 73, CACHE masrofat-v95. Independent review READY.
+
+## Dec 26 — rolled back to v72
+- v73 (Samsung hint text) went live at 07:24 UTC; the owner asked to wait (text too long inside the app) and to return to v72. App files restored from v72 (d412f99) in a new commit; no history rewritten. backup-v72 = d412f99; v73 remains on branch v73.
