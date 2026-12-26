@@ -742,3 +742,8 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 
 ## Dec 26 — rolled back to v72
 - v73 (Samsung hint text) went live at 07:24 UTC; the owner asked to wait (text too long inside the app) and to return to v72. App files restored from v72 (d412f99) in a new commit; no history rewritten. backup-v72 = d412f99; v73 remains on branch v73.
+
+## v74 (Dec 26) — short Samsung question, explanation behind «؟»
+- Owner: «مش عايز كلام كتير فى البرنامج». The Samsung question is only «هل هاتفك على الوضع الليلي؟» with غامق/فاتح.
+- On Samsung only, a round «؟» (span.qmark, data-act ssHelp) next to «الوضع الليلي» opens a short sheet (kind ssHelp): turn off «Force Dark mode for web content» under «Dark mode» in Samsung Internet settings, then choose «مثل الهاتف». Same step on features.html under «شكل يناسبك».
+- VER 74, CACHE masrofat-v96. Built on live v72 content (90bb095). Independent review READY.
