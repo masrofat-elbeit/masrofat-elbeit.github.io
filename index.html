@@ -15,7 +15,7 @@
   if(/[?&]app=1/.test(q)){ls.setItem('masrofat_feat_seen','1');return}
   if(/[?&](join|pm|pf|pid|add|voice|st|su|sx|share|sms|v)=/.test(q))return;
   if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)return;
-  old=['masrofat_elbeit_app_v1','masrofat_feat_seen','masrofat_pf','masrofat_join'].some(function(k){return ls.getItem(k)!=null}); // other saved values (dollar rate, gold price, look) do not mean the person used the app
+  old=['masrofat_elbeit_app_v1','masrofat_store','masrofat_gd','masrofat_pin_salt','masrofat_seen','masrofat_feat_seen','masrofat_pf','masrofat_join'].some(function(k){return ls.getItem(k)!=null}); // other saved values (dollar rate, gold price, look) do not mean the person used the app
   if(!old)location.replace('features.html'+(/[?&]install=1/.test(q)?'?from=link':''));
 }catch(e){}})();</script>
 <link rel="manifest" href="manifest.webmanifest">
