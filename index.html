@@ -4058,6 +4058,7 @@ document.addEventListener('click',e=>{
     // wait until a new version has finished downloading and taken over before reloading (up to 20 s), so it is never reloaded onto the old copy
     const ready=reg.then(r=>{if(!r)return;return r.update().catch(()=>{}).then(()=>{const w=r.installing||r.waiting;if(!w)return;
       return new Promise(res=>{const chk=()=>{if(w.state==='activated'||w.state==='redundant')res()};w.addEventListener('statechange',chk);chk()})})}).catch(()=>{});
+    setTimeout(()=>{if(!gone)toast(L('لحظات… اترك التطبيق مفتوحًا حتى يكتمل التحديث','One moment… keep the app open until the update finishes'))},3000);
     Promise.race([ready,new Promise(r=>setTimeout(r,20000))]).then(()=>setTimeout(go2,300));return}
   if(a==='back'){if(sheetOpen()){closeSheet();return}if(history.state&&history.state.tab&&history.state.tab!=='home'&&history.length>1)history.back();else go('home');return}
   if(a==='profile'){openSheet('profile');return}
