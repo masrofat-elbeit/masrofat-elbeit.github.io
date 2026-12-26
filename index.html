@@ -265,7 +265,7 @@ header.top{flex-wrap:wrap;row-gap:8px}
 header.top .who{flex:1 1 100%}
 .iconbtn{border:1px solid var(--line);background:var(--card);color:var(--accent-text);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;padding:0}
 .iconbtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9}
-.qmark{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;margin-inline-start:6px;font-size:12px;font-weight:700;line-height:1;vertical-align:middle;background:var(--accent-soft);color:var(--accent-text);cursor:pointer}
+.qmark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;margin-inline-start:6px;font-size:13px;font-weight:700;line-height:1;vertical-align:middle;background:var(--accent-soft);color:var(--accent-text);cursor:pointer}
 .ssask{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}.ssask b{font-size:15px;display:block;margin-bottom:10px}.ssask p{margin:6px 0 10px;font-size:13px;color:var(--muted)}.ssask .row2{display:flex;gap:8px}.ssask .row2 .btn{flex:1}.ssask small{display:block;margin-top:10px;font-size:12px;color:var(--muted);line-height:1.6}
 .install{background:var(--accent-soft);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-top:10px}
 .install img{width:40px;height:40px;border-radius:10px;flex:none}
@@ -2958,7 +2958,7 @@ function openSheet0(kind,o){
     <button class="btn full" data-act="joinNow">${L('انضم بحساب Google','Join with Google')}</button>
     <button class="btn ghost full" data-act="joinLater">${L('ليس الآن','Not now')}</button>`;
   } else if(kind==='ssHelp'){
-    html=`<h3>${L('الوضع الليلي في متصفح سامسونج','Dark mode in Samsung Internet')}</h3><p class="note" style="margin:0">${L('ليتبع التطبيق وضع الهاتف: من إعدادات متصفح سامسونج افتح «<bdi dir="ltr">Dark mode</bdi>» وأوقف «<bdi dir="ltr">Force Dark mode for web content</bdi>»، ثم اختر هنا «مثل الهاتف».','To follow the phone: in Samsung Internet settings open «Dark mode», turn off «Force Dark mode for web content», then choose «Like the phone» here.')}</p>`;
+    html=`<h3>${L('الوضع الليلي في متصفح سامسونج','Dark mode in Samsung Internet')}</h3><p class="note" style="margin:0">${L('ليتبع التطبيق وضع الهاتف: من إعدادات متصفح سامسونج افتح «<bdi dir="ltr" style="white-space:nowrap">Dark mode</bdi>» وأوقف «<bdi dir="ltr" style="white-space:nowrap">Force Dark mode for web content</bdi>»، ثم اختر هنا «مثل الهاتف».','To follow the phone: in Samsung Internet settings open «Dark mode», turn off «Force Dark mode for web content», then choose «Like the phone» here.')}</p>`;
   } else if(kind==='install'){
     html=`<h3>${L('ثبّت «مصروفاتي»','Install Masrofati')}</h3>
     <div style="display:flex;gap:12px;align-items:center"><img src="mic-192.png" alt="" style="width:56px;height:56px;border-radius:14px"><p class="note" style="margin:0">${L('ستجد له أيقونة على شاشة الهاتف، ويفتح بملء الشاشة، ويعمل حتى دون إنترنت.','You get a home-screen icon; it opens full screen and works offline.')}</p></div>
