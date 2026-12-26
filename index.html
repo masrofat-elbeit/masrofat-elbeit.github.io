@@ -4053,12 +4053,12 @@ document.addEventListener('click',e=>{
   if(a==='pinOff'){PIN.off();return}
   if(a==='deleteAll'){if(arm(t,L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Tap again')))return;deleteAll();return}
   if(a==='close') closeSheet();
-  if(a==='refresh'){save(true);toast(L('جارٍ التحديث…','Updating…'));let gone=false;const go2=()=>{if(gone)return;gone=true;try{location.reload()}catch(e){}};
+  if(a==='refresh'){if(window.__upd)return;window.__upd=1;save(true);toast(L('جارٍ التحديث…','Updating…'));let gone=false;const go2=()=>{if(gone)return;gone=true;try{location.reload()}catch(e){}};
     const reg=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve(null);
     // wait until a new version has finished downloading and taken over before reloading (up to 20 s), so it is never reloaded onto the old copy
     const ready=reg.then(r=>{if(!r)return;return r.update().catch(()=>{}).then(()=>{const w=r.installing||r.waiting;if(!w)return;
       return new Promise(res=>{const chk=()=>{if(w.state==='activated'||w.state==='redundant')res()};w.addEventListener('statechange',chk);chk()})})}).catch(()=>{});
-    setTimeout(()=>{if(!gone)toast(L('لحظات… اترك التطبيق مفتوحًا حتى يكتمل التحديث','One moment… keep the app open until the update finishes'))},3000);
+    const note=()=>{if(!gone){toast(L('لحظات… اترك التطبيق مفتوحًا حتى يكتمل التحديث','One moment… keep the app open until the update finishes'));setTimeout(note,2500)}};setTimeout(note,3000);
     Promise.race([ready,new Promise(r=>setTimeout(r,20000))]).then(()=>setTimeout(go2,300));return}
   if(a==='back'){if(sheetOpen()){closeSheet();return}if(history.state&&history.state.tab&&history.state.tab!=='home'&&history.length>1)history.back();else go('home');return}
   if(a==='profile'){openSheet('profile');return}

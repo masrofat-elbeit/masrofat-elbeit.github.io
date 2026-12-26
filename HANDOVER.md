@@ -749,3 +749,8 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - VER 74, CACHE masrofat-v96. Built on live v72 content (90bb095). Independent review READY.
 - Also in v74 (Dec 26, approved by the owner in the main chat): new visitors see features.html first. Only real app use counts as an existing user: the data key, Drive, lock, whats-new seen, features seen, or a person link. The rate, gold and theme keys no longer block it. The install steps on a phone use the browser menu (no QR), and an iPad with a desktop UA counts as iOS. «بالجنيه» replaces «بـج.م» (BICUR). The app still opens in the browser's language (owner's decision).
 - sw.js: only `/` and `/index.html` are stored as ./index.html. Other pages keep their own cached copy, so opening privacy, features or stats no longer replaces the app.
+
+## v75 (Dec 26) — update button waits
+- The owner pressed «التحديث إلى أحدث إصدار» and closed the app; it stayed on 72. The old refresh reloaded about 2.5 s after registration.update(), onto the old copy, while the new worker was still installing.
+- Now refresh waits for the installing worker to reach activated/redundant (max 20 s), shows «لحظات… اترك التطبيق مفتوحًا حتى يكتمل التحديث» every 2.5 s while waiting, ignores a second tap, then reloads once.
+- VER 75, CACHE masrofat-v97. Independent review READY (its two small notes fixed).
