@@ -3721,7 +3721,7 @@ function pExample(){const op=openP();if(!op){toast(L('ابدأ شهرك أولً
   S.people.forEach(x=>op.daily.push({id:uid(),date:op.start,cat:PCAT,amount:x.amount,note:L('مصروف ','Allowance · ')+x.name}));
   S.dist='people';save();render();toast(L('هذا مثال: الزوجة وابن وابنة وعاملة البيت. اضغط على أي شخص لترى مصروفه.','An example: a wife, two kids and a helper. Tap anyone to see their allowance.'))}
 function pAct(a,t){const id=t.dataset.id,x=id&&PP(id);
-  if(a==='pOpen'&&x){openSheet('person',x);return true}
+  if(a==='pOpen'&&x){openSheet('person',x);if(x.fileId&&DRIVE.linked()){if(DRIVE.ok())pQuick();else DRIVE.connect()}return true}
   if(a==='pQuick'){const ps=S.people||[];if(!ps.length){openSheet('pAdd');return true}if(!openP()){toast(L('ابدأ شهرك أولًا','Start your month first'));return true}
     if(ps.length===1){openSheet('pPay',{ids:[ps[0].id]});return true}openSheet('pPick');return true}
   if(a==='pExample'){pExample();return true}
@@ -3810,10 +3810,14 @@ const pLinked=()=>(S.people||[]).some(x=>x.fileId||(x.mode!=='owner'&&x.invited)
 async function pSyncOne(x){
   const d=await (await DRIVE.api(GD_API+'drive/v3/files/'+x.fileId+'?alt=media')).json();
   if(!d||d.kind!=='masrofati-allowance')throw {code:'bad'};
-  const before=x.entries.length;x.entries=unionById(x.entries,(d.entries||[]).filter(e=>e.phone).map(cleanEnt));
+  const before=x.entries.length,had=new Set(x.entries.map(e=>e.id));x.entries=unionById(x.entries,(d.entries||[]).filter(e=>e.phone).map(cleanEnt));
+  const nw=x.entries.filter(e=>!had.has(e.id));if(nw.length)P_NEW.push(...nw.map(e=>({n:x.name,a:e.amount,x})));
   const doc={...d,linked:1,ownerName:ownerName()||d.ownerName||'',amount:+x.amount||0,cur:CURC(),given:(x.given||[]).map(g=>({id:g.id,date:g.date,amount:+g.amount||0,...(g.gift?{gift:1}:{})})),entries:unionById((d.entries||[]).map(cleanEnt),x.entries.map(cleanEnt)),ts:Date.now()};
-  await DRIVE.api(GD_API+'upload/drive/v3/files/'+x.fileId+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc)});
+  /* v83: write back only when something changed, so the frequent checks stay light and never undo what the person just sent */
+  const same=k=>JSON.stringify(doc[k])===JSON.stringify(d[k]);
+  if(!(d.linked&&same('entries')&&same('given')&&same('amount')&&same('cur')&&same('ownerName')))await DRIVE.api(GD_API+'upload/drive/v3/files/'+x.fileId+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc)});
   x.joined=x.joined||TODAY;x.last=Date.now();delete x.err;return x.entries.length!==before}
+let P_NEW=[],P_RUN=false;
 let P_AT=0;
 async function pSyncAll(force){if(!DRIVE.ok()||(!force&&Date.now()-P_AT<45000))return;P_AT=Date.now();
   if(pfPending())await pfLink(true);
@@ -3824,7 +3828,11 @@ async function pSyncAll(force){if(!DRIVE.ok()||(!force&&Date.now()-P_AT<45000))r
     let f=null;for(const c of (j&&j.files)||[]){try{const d=await (await DRIVE.api(GD_API+'drive/v3/files/'+c.id+'?alt=media')).json();if(d&&d.kind==='masrofati-allowance'&&d.pid===x.id){f=c;break}}catch(e){if(e&&e.auth)throw e}}
     if(f){x.fileId=f.id;x.joined=x.joined||TODAY;ch=true;toast(L(`وصل ${x.name} ✓ ما ${pG(x,'تسجّله','يسجّله')} من العهدة يظهر عندك الآن`,`${x.name} is connected ✓`))}}catch(e){if(e&&e.auth)throw e}}
   for(const x of (S.people||[]).filter(y=>y.fileId)){try{if(await pSyncOne(x))ch=true}catch(e){if(e&&e.auth)throw e;x.err=1}}
-  if(ch){save();rerenderDrive()}}
+  if(ch){save();if(!typing()){const h=sheetOpen()?((document.querySelector('#overlay h3')||{}).textContent||'').trim():'',op=h&&(S.people||[]).find(y=>h===`${y.name} · ${y.role}`);render();if(op)openSheet('person',op)}}
+  const nw=P_NEW.splice(0);if(nw.length)toast(nw.length===1?L(`${nw[0].n} سجّل ${fmt(nw[0].a)} ${CUR()} من العهدة`,`${nw[0].n} recorded ${fmt(nw[0].a)} ${CUR()}`):L(`وصلت ${nw.length} مصروفات جديدة من العهدة`,`${nw.length} new allowance entries`))}
+/* v83: on the owner's phone, new custody entries show within seconds while the app is open (no server: the app checks the shared file) */
+async function pQuick(){if(P_RUN||document.visibilityState!=='visible'||!DRIVE.ok()||DRIVE.busy||WIPING||!(S.people||[]).some(y=>y.fileId||(y.mode!=='owner'&&y.invited)))return;P_RUN=true;try{await pSyncAll(true)}catch(e){}P_RUN=false}
+setInterval(pQuick,12000);document.addEventListener('visibilitychange',()=>setTimeout(pQuick,800));addEventListener('online',pQuick);
 async function pfLink(quiet){const p=pfPending();if(!p||!DRIVE.ok())return;const x=PP(p.pid);
   if(!x){pfClear();if(!quiet)toast(L('هذا الرابط لشخص غير موجود في حسابك','This link is for a person not in your account'));return}
   const ok=async id=>{x.fileId=id;x.mode='self';x.joined=x.joined||TODAY;pfClear();try{await pSyncOne(x)}catch(e){}save();render();toast(L(`تم الربط، وسيصلك ما ${pG(x,'تسجّله','يسجّله')} ${esc(x.name)} ✓`,`Connected: you will receive what ${esc(x.name)} records ✓`))};
@@ -3836,7 +3844,9 @@ async function pfLink(quiet){const p=pfPending();if(!p||!DRIVE.ok())return;const
     if(!p.told){p.told=1;try{localStorage.setItem('masrofat_pf',JSON.stringify(p))}catch(e){}alert(L(`تعذّر فتح ملف مصروف ${x.name} الآن. سيحاول التطبيق مرة أخرى تلقائيًا، وإلى ذلك الحين يمكنك أن تسجّل ${pG(x,'عنها','عنه')}.`,`Could not open ${x.name}'s allowance file now. The app will try again by itself; meanwhile you can record for them.`))}
     else if(!quiet)toast(L('لم يُفتح الملف بعد، وسيحاول التطبيق مرة أخرى','Not opened yet; the app will try again'))}}
 const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,status:'',
-  load(){try{this.st=JSON.parse(localStorage.getItem(this.k)||'null')}catch(e){this.st=null}},
+  load(){try{this.st=JSON.parse(localStorage.getItem(this.k)||'null')}catch(e){this.st=null}
+    /* v83: the sign-in survives closing the app (like the owner's), so what she records after reopening is sent at once */
+    try{const t=JSON.parse(localStorage.getItem('masrofat_pm_tok')||'null');if(t&&t.exp>Date.now()&&!this.tok){this.tok=t.tok;this.exp=t.exp}}catch(e){}},
   keep(){try{this.st?localStorage.setItem(this.k,JSON.stringify(this.st)):localStorage.removeItem(this.k)}catch(e){}},
   on(){return !!(this.st&&this.st.pid&&this.st.owner)},
   ok(){return !!this.tok&&Date.now()<this.exp},
@@ -3844,13 +3854,13 @@ const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,statu
   connect(){if(!DRIVE.on){toast(L('تسجيل الدخول بحساب Google غير متاح هنا','Google sign-in is not available here'));return}
     if(typeof google==='undefined'||!google.accounts){DRIVE.loadLib();toast(navigator.onLine?L('لحظة، ثم اضغط مرة أخرى','One moment, then tap again'):L('يلزم اتصال بالإنترنت','You need internet'));return}
     if(!this.client)this.client=google.accounts.oauth2.initTokenClient({client_id:GD_CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.file',
-      callback:r=>{if(!r||r.error||!r.access_token){this.tap=0;this.status=L('لم يتم الدخول. حاول مجددًا','Not signed in. Try again');toast(this.status);this.re();return}this.tok=r.access_token;this.tAt=Date.now();this.exp=Date.now()+((+r.expires_in||3600)-120)*1000;this.who().then(()=>this.sync())},
+      callback:r=>{if(!r||r.error||!r.access_token){this.tap=0;this.status=L('لم يتم الدخول. حاول مجددًا','Not signed in. Try again');toast(this.status);this.re();return}this.tok=r.access_token;this.tAt=Date.now();this.exp=Date.now()+((+r.expires_in||3600)-120)*1000;try{localStorage.setItem('masrofat_pm_tok',JSON.stringify({tok:this.tok,exp:this.exp}))}catch(e){}this.who().then(()=>this.sync())},
       error_callback:e=>{this.status=e&&e.type==='popup_failed_to_open'?L('لم تُفتح نافذة Google. اسمح بالنوافذ المنبثقة ثم اضغط «حدّث»','The Google window did not open. Allow pop-ups, then tap «Refresh»'):L('لم يتم الدخول. حاول مجددًا','Not signed in. Try again');toast(this.status);this.re()}});
     this.client.requestAccessToken(this.pick?{prompt:'select_account'}:this.st.fileId?{prompt:''}:{prompt:'consent'});this.pick=0},
   /* v81: which Google account she signed in with, to compare with the Gmail the file was shared to */
   async who(){try{const j=await (await this.api(GD_API+'drive/v3/about?fields=user(emailAddress)')).json();const m=j&&j.user&&j.user.emailAddress;if(m){this.st.me=String(m).toLowerCase();this.keep()}}catch(e){}},
   wrong(){const st=this.st,n=e=>{e=String(e||'').toLowerCase().trim();const [u,d]=e.split('@');return /^(gmail|googlemail)\.com$/.test(d||'')?u.split('+')[0].replace(/\./g,'')+'@gmail.com':e};return !!(st&&st.needPick&&st.to&&st.me&&n(st.to)!==n(st.me))},
-  async api(url,opt={}){const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac&&setTimeout(()=>ac.abort(),20000);let r;try{r=await fetch(url,{...opt,...(ac?{signal:ac.signal}:{}),headers:{...(opt.headers||{}),Authorization:'Bearer '+this.tok}})}catch(e){throw {code:'net'}}finally{tm&&clearTimeout(tm)}if(r.status===401){this.tok=null;this.exp=0;throw {auth:1}}if(!r.ok)throw {code:r.status};return r},
+  async api(url,opt={}){const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac&&setTimeout(()=>ac.abort(),20000);let r;try{r=await fetch(url,{...opt,...(ac?{signal:ac.signal}:{}),headers:{...(opt.headers||{}),Authorization:'Bearer '+this.tok}})}catch(e){throw {code:'net'}}finally{tm&&clearTimeout(tm)}if(r.status===401){this.tok=null;this.exp=0;try{localStorage.removeItem('masrofat_pm_tok')}catch(e){}throw {auth:1}}if(!r.ok)throw {code:r.status};return r},
   doc(d){const st=this.st;return {...(d||{}),kind:'masrofati-allowance',v:(d&&d.v)||1,pid:st.pid,name:st.name,owner:st.owner,ownerName:(d&&d.ownerName)||st.ownerName||'',amount:(d&&d.amount)!=null?d.amount:st.amount||0,cur:(d&&d.cur)||st.cur||'',given:(d&&d.given)||st.given||[],entries:unionById((d&&d.entries)||[],(st.entries||[]).map(cleanEnt)),ts:Date.now()}},
   backLink(){return PMURL+'?pf='+encodeURIComponent(this.st.fileId)+'&pid='+encodeURIComponent(this.st.pid)},
   async sync(noPick){if(!this.ok()||this.busy||this.pk)return;this.busy=true;this.bAt=Date.now();this.status=L('جارٍ الحفظ…','Saving…');this.re();const st=this.st;
@@ -3911,10 +3921,10 @@ function pmAct(a,t){
   if(a==='pmChooseMine'){closeSheet();PRECAT=t.dataset.cat||null;PREAMT=t.dataset.amt||null;openSheet('daily');return true}
   if(a==='pmMove'){let d=null;S.periods.forEach(p=>{const x=(p.daily||[]).find(y=>y.id===EDIT);if(x)d=x});if(!d){toast(L('تعذّر نقل هذا المصروف، احفظه ثم حاول مرة أخرى','Could not move this expense; save it and try again'));return true}
     PM.st.entries=[...(PM.st.entries||[]),{id:uid(),date:d.date,amount:+d.amount||0,note:d.note||catN(d.cat),phone:1}];S.periods.forEach(p=>{if(p.daily)p.daily=p.daily.filter(y=>y.id!==d.id)});
-    save();PM.keep();closeSheet();render();if(PM.ok())PM.sync();toast(PM.st.needPick||!PM.st.last?L('نُقل إلى العهدة ✓ ويُرسَل بعد إتمام الربط','Moved to the allowance ✓; it will be sent once linked'):L('نُقل إلى العهدة ✓','Moved to the allowance ✓'));return true}
+    save();PM.keep();closeSheet();render();if(PM.ok())PM.sync();else if(PM.st.fileId&&DRIVE.on&&typeof google!=='undefined'&&google.accounts)PM.connect();toast(PM.st.needPick||!PM.st.last?L('نُقل إلى العهدة ✓ ويُرسَل بعد إتمام الربط','Moved to the allowance ✓; it will be sent once linked'):L('نُقل إلى العهدة ✓','Moved to the allowance ✓'));return true}
   if(a==='pmLog'){const v=numv('#pmAmt');if(!(v>0)){toast(L('اكتب المبلغ','Enter the amount'));return true}
     PM.st.entries=[...(PM.st.entries||[]),{id:uid(),date:TODAY,amount:v,note:(($('#pmNote')||{}).value||'').trim(),phone:1}];PM.keep();buzz();
-    if(PM.ok()){PM.re();toast(L('تم الحفظ ✓','Saved ✓'));PM.sync()}else{toast(L('تم الحفظ على هاتفك. اضغط «حدّث وأرسل» ليصل.','Saved on your phone. Tap «Refresh and send».'));PM.re()}return true}
+    if(PM.ok()){PM.re();toast(L('تم الحفظ ✓','Saved ✓'));PM.sync()}else if(PM.st.fileId&&DRIVE.on&&typeof google!=='undefined'&&google.accounts){PM.re();toast(L('تم الحفظ ✓ ويُرسَل الآن…','Saved ✓ Sending…'));PM.connect()}else{toast(L('تم الحفظ على هاتفك. اضغط «حدّث وأرسل» ليصل.','Saved on your phone. Tap «Refresh and send».'));PM.re()}return true}
   if(a==='pmBack'){window.open('https://wa.me/?text='+encodeURIComponent(L('افتح هذا الرابط ليصلك ما أسجّله في «مصروفاتي»: ','Open this link to receive what I record in Masrofati: ')+PM.backLink()),'_blank');return true}
   if(a==='pmLeave'){if(PM.st&&PM.st.fileId&&!t.dataset.sure){t.dataset.sure='1';t.textContent=L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Tap again');return true}
     PM.st=null;PM.keep();closeSheet();render();return true}
@@ -4480,7 +4490,7 @@ const SC=(location.search.match(/[?&](add|tab)=(\w+)/)||[]);if(SC[1]){history.re
   if(pm){const o=unb64u(pm);if(o&&o.o&&o.p){PM.load();if(!PM.st||PM.st.pid!==o.p){PM.st={pid:o.p,name:o.nm||'',g:o.g||'m',owner:o.o,ownerName:o.n||'',cur:o.c||'',amount:+o.a||0,given:[],entries:[],seen:1};PM.keep()}
     if(o.e){PM.st.to=String(o.e).toLowerCase();PM.keep()}if(o.f&&(PM.st.fileId!==o.f||!PM.st.ofile)){PM.st.fileId=o.f;PM.st.ofile=1;PM.st.linked=1;if(o.n)PM.st.ownerName=o.n;PM.keep()} /* v77: the owner's own file */window.__pmOpen=1}history.replaceState(null,'',location.pathname)}
   if(pf&&pid){PM.load();if(PM.st&&PM.st.pid===pid)window.__pmOpen=1; /* v80: this is her own allowance, not someone to link */else localStorage.setItem('masrofat_pf',JSON.stringify({f:pf,pid}));history.replaceState(null,'',location.pathname)}}catch(e){}
-  PM.load();if(PM.on()&&DRIVE.on)DRIVE.loadLib();setInterval(()=>{if(document.visibilityState==='visible'&&PM.on()&&PM.ok()&&!PM.busy&&!PM.pk&&!(PM.st&&PM.st.needPick))PM.sync()},60000);
+  PM.load();if(PM.on()&&DRIVE.on)DRIVE.loadLib();const pmTick=()=>{if(document.visibilityState==='visible'&&PM.on()&&PM.ok()&&!PM.busy&&!PM.pk&&!(PM.st&&PM.st.needPick))PM.sync()};setInterval(pmTick,15000);addEventListener('online',pmTick);document.addEventListener('visibilitychange',pmTick);setTimeout(pmTick,1500); /* v83: was every 60 s */
   if(window.__pmOpen&&PM.on()&&S.periods.length)PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openSheet('pmSheet')},900)); // v76: a phone that already has the app opens the allowance card at once
   if(pfPending()&&PM.on()&&PM.st.pid===pfPending().pid)pfClear();if(pfPending()&&DRIVE.on){DRIVE.loadLib();PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen()&&pfPending()&&!pfPending().told)openSheet('pfLink')},900))}})();
 (function(){const m=location.search.match(/[?&]join=([\w-]{10,})/);if(m){try{localStorage.setItem('masrofat_join',m[1])}catch(e){}history.replaceState(null,'',location.pathname)}
