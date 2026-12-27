@@ -2736,7 +2736,8 @@ function openSheet0(kind,o){
     const lastCat=(()=>{const q=P(),d=q&&q.daily;for(let i=(d||[]).length-1;i>=0;i--)if(S.cats.includes(d[i].cat))return d[i].cat;return S.cats[0]})();const sel=o?o.cat:(PRECAT&&S.cats.includes(PRECAT)?PRECAT:lastCat);PRECAT=null;const preA=PREAMT;PREAMT=null;
     if(SKIN()==='beit'){
     html=`<h3>${o?L('تعديل مصروف','Edit expense'):L('مصروف جديد','New expense')}</h3>
-    ${!o&&PM.on()?`<button class="lock" type="button" data-act="pmOpen" style="background:var(--accent-soft);width:100%;text-align:start;border:0"><span>${L(`من عهدة ${esc(PM.st.ownerName||PM.st.owner)}؟ سجّله هنا ليصل إليه`,`From the allowance of ${esc(PM.st.ownerName||PM.st.owner)}? Record it here so it reaches them`)}</span><span aria-hidden="true">‹</span></button>`:''}
+    ${o&&PM.on()?`<button class="lock" type="button" data-act="pmMove" style="background:var(--accent-soft);width:100%;text-align:start;border:0"><span>${L(`انقله إلى عهدة ${esc(PM.st.ownerName||PM.st.owner)}`,`Move it to the allowance from ${esc(PM.st.ownerName||PM.st.owner)}`)}</span><span aria-hidden="true">‹</span></button>`:''}
+    ${!o&&PM.on()?`<button class="lock" type="button" data-act="pmOpen" style="background:var(--accent-soft);width:100%;text-align:start;border:0"><span>${L(`من عهدة ${esc(PM.st.ownerName||PM.st.owner)}؟ ${PM.st.g==='f'?'سجّليه':'سجّله'} هنا ليصل إليه`,`From the allowance of ${esc(PM.st.ownerName||PM.st.owner)}? Record it here so it reaches them`)}</span><span aria-hidden="true">‹</span></button>`:''}
     <div class="bamt"><input id="fAmt" class="num" inputmode="decimal" autocomplete="off" placeholder="0" value="${o?o.amount:(preA||'')}" aria-label="${L(`المبلغ (${CUR()})`,`Amount (${CUR()})`)}"><small>${CUR()}</small></div>
     ${bkOn()?`<div class="chips bkpick" id="fBook" role="radiogroup" aria-label="${L('في أي دفتر؟','Which book?')}">${bkList().map(b=>{const on=(o?(o.bk||BKH):bkCur())===b.id;return `<button class="chip ${on?'on':''}" data-pick="${b.id}" role="radio" aria-checked="${on}" style="--bk:${b.c}"><i class="bkdot"></i>${esc(b.name)}</button>`}).join('')}</div>`:''}
     <div class="chips bcats" id="fCats" role="radiogroup" aria-label="${L('النوع','Type')}">${S.cats.map(c=>`<button class="chip ${c===sel?'on':''}" data-pick="${esc(c)}" role="radio" aria-checked="${c===sel}">${ciHtml(c)}<span>${esc(catN(c))}</span></button>`).join('')}</div>
@@ -3570,7 +3571,7 @@ function pStat(x){const [a,b]=pRange(),inR=d=>d>=a&&d<=b;
   const left=gAll-sAll,avail=left+spent;
   return {given,spent,left,avail,gift,pct:avail>0?Math.max(0,Math.min(100,Math.round(spent/avail*100))):0,paid:given>0}}
 function pAv(x,big){const c=PCOL[Math.max(0,pIdx(x))%PCOL.length];return `<div class="ic" style="background:${c[0]};color:${c[1]}${big?';width:52px;height:52px;font-size:20px':''}">${esc(initial(x.name))}</div>`}
-function pRow(x){const s=pStat(x);return `<div class="item tap" data-act="pOpen" data-id="${x.id}">${pAv(x)}<div class="txt"><b>${esc(x.name)}</b><span>${esc(x.role)} · ${x.mode==='owner'?L(pG(x,'أنت من يسجّل عنها','أنت من يسجّل عنه'),'You record for them'):(x.fileId?L(pG(x,'تسجّل من هاتفها','يسجّل من هاتفه'),'Records on their phone'):x.invited?L(pG(x,'لم يصل رابطها بعد','لم يصل رابطه بعد'),'Not connected yet'):L('لم يُرسَل الرابط بعد','Link not sent yet'))}</span>${s.avail>0||s.spent>0?`<div class="pbar"><i style="width:${s.pct}%"></i></div><span>${pG(x,L('أنفقت','Spent'),L('أنفق','Spent'))} ${fmt(s.spent)} ${L('من','of')} ${fmt(s.avail)}</span>`:`<span>${pG(x,L('لم يُصرف لها مصروف بعد','No allowance given yet'),L('لم يُصرف له مصروف بعد','No allowance given yet'))}</span>`}</div><div class="amt">${fmt(s.left)}<small>${L('المتبقي','left')}</small></div></div>`}
+function pRow(x){const s=pStat(x);return `<div class="item tap" data-act="pOpen" data-id="${x.id}">${pAv(x)}<div class="txt"><b>${esc(x.name)}</b><span>${esc(x.role)} · ${x.mode==='owner'?L(pG(x,'أنت من يسجّل عنها','أنت من يسجّل عنه'),'You record for them'):(x.fileId?L(pG(x,'تسجّل من هاتفها','يسجّل من هاتفه'),'Records on their phone'):x.invited?L(pG(x,'لم يصل رابطها بعد','لم يصل رابطه بعد'),'Not connected yet'):L('لم يُرسَل الرابط بعد','Link not sent yet'))}</span>${s.avail>0||s.spent>0?`<div class="pbar"><i style="width:${s.pct}%"></i></div><span>${pG(x,L('أنفقت','Spent'),L('أنفق','Spent'))} ${fmt(s.spent)} ${L('من','of')} ${fmt(s.avail)}</span>`:`<span>${pG(x,L('لم تُصرف لها عهدة بعد','No allowance given yet'),L('لم تُصرف له عهدة بعد','No allowance given yet'))}</span>`}</div><div class="amt">${fmt(s.left)}<small>${L('المتبقي','left')}</small></div></div>`}
 function pIntro(){return `<div class="card" style="display:flex;flex-direction:column;gap:10px">
   <b>${L('هل تعطي مصروفًا لأحد؟','Do you give anyone an allowance?')}</b>
   <p class="note" style="margin:0">${L('مصروف البيت للزوجة، أو مصروف لكل واحد من الأبناء. تعرف ما صرفه كل شخص، وتبقى مصروفاتك ودخلك خاصة بك.','Household money for your wife, or an allowance for each child. Each sees only their own; your spending and income stay yours.')}</p>
@@ -3579,7 +3580,7 @@ function peopleHome(){if(!peopleOn())return '';const ps=S.people||[];
   if(!ps.length)return `<section><h2>${L('العهدة','Allowances')}</h2>${pIntro()}</section>`;
   const un=ps.filter(x=>!pStat(x).paid).length;
   return `<section><h2>${L('العهدة','Allowances')} <button class="chip" data-tab="people">${L('الكل','All')}</button></h2>
-  ${un&&openP()?`<div class="lock" style="background:var(--accent-soft);margin-bottom:8px"><span>${L(`لم تُصرف ${un} من المصروفات هذا الشهر`,`${un} allowance(s) not paid this month`)}</span><button class="chip" data-act="pPayAll">${L('اصرف للجميع','Pay all')}</button></div>`:''}
+  ${un&&openP()?`<div class="lock" style="background:var(--accent-soft);margin-bottom:8px"><span>${L(`لم تُصرف ${un} من العُهد هذا الشهر`,`${un} allowance(s) not paid this month`)}</span><button class="chip" data-act="pPayAll">${L('اصرف للجميع','Pay all')}</button></div>`:''}
   <div class="card list">${ps.map(pRow).join('')}</div></section>`}
 function people(){const ps=S.people||[];
   if(!ps.length)return `<section>${pIntro()}</section>`;
@@ -3611,16 +3612,16 @@ function pSheet(kind,o){
       <button class="btn" data-act="pPayOne" data-id="${x.id}" style="padding:0 6px">${L('اصرف العهدة','Pay allowance')}</button>
       <button class="btn ghost" data-act="pGift" data-id="${x.id}" style="padding:0 6px">${L('هدية','Gift')}</button>
       <button class="btn ghost" data-act="pLog" data-id="${x.id}" style="padding:0 6px">${pG(x,'سجّل عنها','سجّل عنه')}</button></div>
-    <p class="note" style="margin:0">${esc(x.name)} ${pG(x,'ترى هذا المصروف فقط، ولا ترى','يرى هذا المصروف فقط، ولا يرى')} ${L('مصروفاتك أو دخلك أو بقية الأشخاص.','your spending, income or the others.')}</p>
+    <p class="note" style="margin:0">${esc(x.name)} ${pG(x,'ترى هذه العهدة فقط، ولا ترى','يرى هذه العهدة فقط، ولا يرى')} ${L('مصروفاتك أو دخلك أو بقية الأشخاص.','your spending, income or the others.')}</p>
     <div class="field"><label>${L('من يسجّل ما يُنفَق؟','Who records the spending?')}</label><div class="chips" style="flex-wrap:wrap"><button class="chip ${x.mode!=='owner'?'on':''}" data-act="pMode" data-v="self" data-id="${x.id}">${pG(x,L('هي، من هاتفها','She does'),L('هو، من هاتفه','He does'))}</button><button class="chip ${x.mode==='owner'?'on':''}" data-act="pMode" data-v="owner" data-id="${x.id}">${L('أنا أسجّل','I do')}</button></div></div>
     ${x.mode!=='owner'?`<button class="btn ghost full" data-act="pInviteOpen" data-id="${x.id}">${x.fileId||x.invited?L('أرسل الرابط مرة أخرى','Send the link again'):pG(x,L('أرسل لها الرابط','Send her the link'),L('أرسل له الرابط','Send him the link'))}</button>`:''}
     <button class="btn ghost full" data-act="pView" data-id="${x.id}">${L('اعرض ما ','See what ')}${pG(x,'تراه','يراه')} ${esc(x.name)} ${pG(x,'على هاتفها','على هاتفه')}</button>
-    <button class="btn danger" data-act="pDel" data-id="${x.id}">${L('أوقف المصروف واحذفه','Stop and remove')}</button>`}
+    <button class="btn danger" data-act="pDel" data-id="${x.id}">${L('أوقف العهدة واحذفها','Stop and remove')}</button>`}
   if(kind==='pPay'){const ps=o.ids.map(PP).filter(Boolean),gift=o.gift;
     return `<h3>${gift?L('هدية لـ','Gift for ')+esc(ps[0].name):ps.length>1?L('اصرف العهدة للجميع','Pay all allowances'):L('اصرف عهدة ','Pay ')+esc(ps[0].name)}</h3>
     <div class="card list">${ps.map(x=>`<div class="item">${pAv(x)}<div class="txt"><b>${esc(x.name)}</b><span>${esc(x.role)}</span></div><input id="pa_${x.id}" class="num" inputmode="decimal" value="${gift?'':x.amount}" placeholder="0" style="width:110px;text-align:center" aria-label="${esc(x.name)}"></div>`).join('')}</div>
     <div class="field"><label>${L('من أي محفظة تصرفه؟','Pay from which wallet?')}</label>${pFromChips()}</div>
-    <p class="note" style="margin:0">${L('يُسجَّل في مصروفاتك تحت «مصروف الأشخاص»، ويُخصم من المحفظة التي تختارها. لا يخصم التطبيق شيئًا من تلقاء نفسه.','It goes into your spending as «مصروف الأشخاص», from the wallet you pick. Nothing is deducted by itself.')}</p>
+    <p class="note" style="margin:0">${L('يُسجَّل في مصروفاتك تحت «العهدة»، ويُخصم من المحفظة التي تختارها. لا يخصم التطبيق شيئًا من تلقاء نفسه.','It goes into your spending as «مصروف الأشخاص», from the wallet you pick. Nothing is deducted by itself.')}</p>
     <button class="btn full" data-act="pPayGo" data-ids="${o.ids.join(',')}" data-gift="${gift?1:''}">${L('اصرف','Pay')}</button>`}
   if(kind==='pPick')return `<h3>${L('اصرف العهدة لمن؟','Pay an allowance to whom?')}</h3>
     <div class="card list">${(S.people||[]).map(x=>`<div class="item tap" data-act="pPayOne" data-id="${x.id}">${pAv(x)}<div class="txt"><b>${esc(x.name)}</b><span>${esc(x.role)}</span></div><div class="amt">${fmt(x.amount)}</div></div>`).join('')}</div>
@@ -3714,7 +3715,7 @@ function pAct(a,t){const id=t.dataset.id,x=id&&PP(id);
   if(a==='pInviteOpen'&&x){openSheet('pInvite',x);return true}
   if(a==='pMode'&&x){x.mode=t.dataset.v;save();openSheet('person',x);render();return true}
   if(a==='pSendWa'&&x){if(!DRIVE.linked()||!DRIVE.st.email){toast(L('فعّل حفظ بياناتك على Google Drive أولًا','Turn on saving to Google Drive first'));return true}
-    const link=pmLink(x),msg=L(`أضفتك في «مصروفاتي» لتسجّل مصروفك من هاتفك. افتح الرابط:`,`I added you in Masrofati to record your allowance on your phone. Open the link:`)+' '+link;
+    const link=pmLink(x),msg=L(`أرسلت لك عهدة في «مصروفاتي». افتح الرابط وسجّل ما تنفقه منها:`,`I added you in Masrofati to record your allowance on your phone. Open the link:`)+' '+link;
     x.invited=x.invited||TODAY;save();render();window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');return true}
   if(a==='pfGo'){if(!DRIVE.linked()){toast(L('فعّل حفظ بياناتك على Google Drive أولًا','Turn on saving to Google Drive first'));openSheet('sg_data');return true}
     if(!DRIVE.ok()){closeSheet();DRIVE.connect();return true}closeSheet();pfLink();return true}
@@ -3781,7 +3782,7 @@ async function pSyncAll(force){if(!DRIVE.ok()||(!force&&Date.now()-P_AT<45000))r
   for(const x of (S.people||[]).filter(y=>y.mode!=='owner'&&!y.fileId&&y.invited)){try{
     const j=await (await DRIVE.api(GD_API+'drive/v3/files?q='+encodeURIComponent(`name='masrofati-${x.id}.json' and trashed=false`)+'&fields=files(id)&pageSize=5')).json();
     let f=null;for(const c of (j&&j.files)||[]){try{const d=await (await DRIVE.api(GD_API+'drive/v3/files/'+c.id+'?alt=media')).json();if(d&&d.kind==='masrofati-allowance'&&d.pid===x.id){f=c;break}}catch(e){if(e&&e.auth)throw e}}
-    if(f){x.fileId=f.id;x.joined=x.joined||TODAY;ch=true;toast(L(`وصل ${esc(x.name)} ✓ ما ${pG(x,'تسجّله','يسجّله')} من العهدة يظهر عندك الآن`,`${esc(x.name)} is connected ✓`))}}catch(e){if(e&&e.auth)throw e}}
+    if(f){x.fileId=f.id;x.joined=x.joined||TODAY;ch=true;toast(L(`وصل ${x.name} ✓ ما ${pG(x,'تسجّله','يسجّله')} من العهدة يظهر عندك الآن`,`${x.name} is connected ✓`))}}catch(e){if(e&&e.auth)throw e}}
   for(const x of (S.people||[]).filter(y=>y.fileId)){try{if(await pSyncOne(x))ch=true}catch(e){if(e&&e.auth)throw e;x.err=1}}
   if(ch){save();rerenderDrive()}}
 async function pfLink(quiet){const p=pfPending();if(!p||!DRIVE.ok())return;const x=PP(p.pid);
@@ -3828,27 +3829,30 @@ const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,statu
 function pmBody(){const st=PM.st,me=st.ownerName||st.owner,f=st.g==='f',left=PM.left(),un=(st.entries||[]).some(e=>!e.sent);
   if(!st.fileId&&!PM.ok())return `<div class="pmbox" style="display:flex;flex-direction:column;gap:10px">
     <img src="logo.png" alt="" style="width:110px;margin:0 auto;display:block"><b style="text-align:center;font-size:18px">${L('مرحبًا ','Hi ')}${esc(st.name)}</b>
-    <p class="note" style="margin:0;text-align:center">${L(`أضافك ${esc(me)} لتسجّل مصروفك الشهري من هاتفك. سترى مصروفك فقط، وما تسجّله يصل إلى ${esc(me)}.`,`${esc(me)} added you to record your monthly allowance. You see only your own, and what you record reaches ${esc(me)}.`)}</p>
+    <p class="note" style="margin:0;text-align:center">${f?L(`أرسل لكِ ${esc(me)} عهدة. سجّلي ما تنفقينه منها، فيصل إليه. مصروفاتك الخاصة تبقى لكِ.`,`${esc(me)} sent you an allowance. Record what you spend from it and it reaches them. Your own spending stays yours.`):L(`أرسل لك ${esc(me)} عهدة. سجّل ما تنفقه منها، فيصل إليه. مصروفاتك الخاصة تبقى لك.`,`${esc(me)} sent you an allowance. Record what you spend from it and it reaches them. Your own spending stays yours.`)}</p>
     <button class="btn full" data-act="pmGo">${f?L('ادخلي بحساب Google','Sign in with Google'):L('ادخل بحساب Google','Sign in with Google')}</button>
     ${PM.status?`<p class="note" style="margin:0;text-align:center;color:var(--bad)">${esc(PM.status)}</p>`:''}
     <p class="note" style="margin:0;text-align:center">${L(`يُحفظ مصروفك في حسابك على Google Drive، ويُفتح لـ${esc(me)} فقط. لا يمر على أي خادم آخر، ولا يراه صاحب التطبيق.`,`Your allowance is kept in your own Google Drive and opened only to ${esc(me)}. It passes through no other server; the app maker cannot see it.`)}</p>
     <button class="btn ghost full" data-act="pmLeave">${L('ليس الآن','Not now')}</button></div>`;
   const ents=[...(st.entries||[])].sort((a,b)=>b.date.localeCompare(a.date));
   return `<div class="pmbox" style="display:flex;flex-direction:column;gap:10px">
-    <div class="wtot"><small>${L('عهدة من ','Allowance from ')}${esc(me)}</small><b><span class="num">${fmt(left)}</span> <small>${esc(st.cur||CUR())} ${L('متبقية','left')}</small></b><small>${L('وصلك ','You got ')}${fmt((st.given||[]).reduce((a,g)=>a+(+g.amount||0),0))} · ${L(f?'أنفقتِ':'أنفقت','spent')} ${fmt((st.entries||[]).reduce((a,e)=>a+(+e.amount||0),0))}</small></div>
+    <div class="wtot"><small>${L('عهدة من ','Allowance from ')}${esc(me)}</small><b><span class="num">${fmt(left)}</span> <small>${(((CURS.find(x=>x[0]===st.cur)||[])[1])||esc(st.cur||CUR()))} ${L('متبقية','left')}</small></b><small>${L('وصلك ','You got ')}${fmt((st.given||[]).reduce((a,g)=>a+(+g.amount||0),0))} · ${L(f?'أنفقتِ':'أنفقت','spent')} ${fmt((st.entries||[]).reduce((a,e)=>a+(+e.amount||0),0))}</small></div>
     ${st.fileId&&!st.linked?`<div class="lock" style="background:var(--accent-soft);flex-direction:column;align-items:stretch;gap:8px"><span>${L(`إذا لم يظهر عند ${esc(me)} ما ${f?'تسجّلينه':'تسجّله'} بعد دقائق، ${f?'أرسلي':'أرسل'} له هذا الرابط.`,`If ${esc(me)} does not see your entries in a few minutes, send this link.`)}</span><button class="btn full" data-act="pmBack">${L('أرسل الرابط إلى ','Send the link to ')}${esc(me)}</button></div>`:''}
     <div class="field"><label for="pmAmt">${f?L('سجّلي مصروفًا','Record spending'):L('سجّل مصروفًا','Record spending')}</label><div class="btnrow"><input id="pmAmt" class="num" inputmode="decimal" placeholder="0" style="flex:1"><input id="pmNote" placeholder="${L('على ماذا؟','On what?')}" style="flex:2"></div></div>
     <button class="btn full" data-act="pmLog">${L('احفظ','Save')}</button>
     ${PM.status?`<p class="note" style="margin:0">${esc(PM.status)}</p>`:''}${PM.busy?'':`<button class="btn ghost full" data-act="pmGo">${un?L('حدّث وأرسل','Refresh and send'):L('حدّث','Refresh')}</button>`}
     <div class="card list">${ents.map(e=>`<div class="item"><div class="txt"><b>${esc(e.note||L('مصروف','Spending'))}</b><span>${dshort(e.date)}${e.phone?'':' · '+L('سجّلها ','by ')+esc(me)}${e.phone&&!e.sent?' · '+L('لم يُرسَل بعد','not sent yet'):''}</span></div><div class="amt">${fmt(e.amount)}</div></div>`).join('')||`<p class="note" style="margin:8px 0">${L('لم تسجّل شيئًا بعد','Nothing yet')}</p>`}</div>
-    ${st.fileId&&st.linked?`<button class="btn ghost full" data-act="pmBack">${L('أرسل الرابط إلى ','Send the link to ')}${esc(me)}</button><p class="note" style="margin:0">${L(`إذا لم يظهر عند ${esc(me)} ما تسجّله، أرسل له هذا الرابط مرة واحدة.`,`If ${esc(me)} does not see your entries, send this link once.`)}</p>`:''}
+    ${''?`<button class="btn ghost full" data-act="pmBack">${L('أرسل الرابط إلى ','Send the link to ')}${esc(me)}</button><p class="note" style="margin:0">${L(`إذا لم يظهر عند ${esc(me)} ما تسجّله، أرسل له هذا الرابط مرة واحدة.`,`If ${esc(me)} does not see your entries, send this link once.`)}</p>`:''}
     <p class="note" style="margin:0">${L(`ما تسجّله هنا يراه ${esc(me)}. أما أموالك الخاصة فتبقى لك، ولا يراها أحد.`,`What you record here is seen by ${esc(me)}. Your own money stays with you; nobody sees it.`)}</p>
-    <button class="btn ghost full" data-act="pmLeave">${L('أزل هذا المصروف من هاتفي','Remove this allowance from my phone')}</button></div>`}
+    <button class="btn ghost full" data-act="pmLeave">${L('أزل هذه العهدة من هاتفي','Remove this allowance from my phone')}</button></div>`}
 function pmBanner(){if(!PM.on()||!PM.st.fileId&&!PM.st.seen)return '';const st=PM.st;
-  return `<button class="bal" type="button" data-act="pmOpen" style="width:100%;text-align:start"><span class="bi">${IC_BILL}</span><div class="w"><b>${L('عهدتك من ','Your allowance from ')}${esc(st.ownerName||st.owner)}</b><small>${L('المتبقي ','Left ')}<span class="num">${fmt(PM.left())}</span> ${esc(st.cur||CUR())}</small></div></button>`}
+  return `<button class="bal" type="button" data-act="pmOpen" style="width:100%;text-align:start"><span class="bi">${IC_BILL}</span><div class="w"><b>${L('عهدتك من ','Your allowance from ')}${esc(st.ownerName||st.owner)}</b><small>${L('المتبقي ','Left ')}<span class="num">${fmt(PM.left())}</span> ${(((CURS.find(x=>x[0]===st.cur)||[])[1])||esc(st.cur||CUR()))}</small></div></button>`}
 function pmAct(a,t){
   if(a==='pmGo'){PM.ok()?PM.sync():PM.connect();return true}
   if(a==='pmOpen'){openSheet('pmSheet');return true}
+  if(a==='pmMove'){let d=null;S.periods.forEach(p=>{const x=(p.daily||[]).find(y=>y.id===EDIT);if(x)d=x});if(!d)return true;
+    PM.st.entries=[...(PM.st.entries||[]),{id:uid(),date:d.date,amount:+d.amount||0,note:d.note||catN(d.cat),phone:1}];S.periods.forEach(p=>{if(p.daily)p.daily=p.daily.filter(y=>y.id!==d.id)});
+    save();PM.keep();closeSheet();render();if(PM.ok())PM.sync();toast(L('نُقل إلى العهدة ✓','Moved to the allowance ✓'));return true}
   if(a==='pmLog'){const v=numv('#pmAmt');if(!(v>0)){toast(L('اكتب المبلغ','Enter the amount'));return true}
     PM.st.entries=[...(PM.st.entries||[]),{id:uid(),date:TODAY,amount:v,note:(($('#pmNote')||{}).value||'').trim(),phone:1}];PM.keep();buzz();
     if(PM.ok())PM.sync();else{toast(L('تم الحفظ على هاتفك. اضغط «حدّث وأرسل» ليصل.','Saved on your phone. Tap «Refresh and send».'));PM.re()}return true}
@@ -4013,7 +4017,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.skin){S.skin=t.dataset.skin;save();render();openSheet('look');return}
   if(t.dataset.tint!==undefined&&t.closest('.tints')){S.tint=t.dataset.tint||undefined;if(!S.tint)delete S.tint;save();render();openSheet('look');return}
   if(t.dataset.cardmove){const cs=homeCards(),i=+t.dataset.cardmove,j=i+ +t.dataset.dir;if(j<0||j>=cs.length)return;[cs[i],cs[j]]=[cs[j],cs[i]];S.cards=cs;save();render();openSheet('look');return}
-  if(t.dataset.qcat){if(!P()||isRO()){toast(RO_MSG());return}PRECAT=t.dataset.qcat;PREAMT=t.dataset.amt||null;openSheet('daily');return}
+  if(t.dataset.qcat){if(!P()||isRO()){toast(RO_MSG());return}if(t.dataset.qcat===PCAT&&!EDIT&&!sheetOpen()){pAct('pQuick',t);return}PRECAT=t.dataset.qcat;PREAMT=t.dataset.amt||null;openSheet('daily');return}
   if(t.dataset.step){$('#salAmt').value=Math.max(0,numv('#salAmt')+ +t.dataset.step);updSal();return}
   if(t.dataset.tab){go(t.dataset.tab);return}
   if(t.dataset.go){go(t.dataset.go);return}
