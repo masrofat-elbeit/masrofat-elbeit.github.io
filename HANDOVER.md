@@ -1,6 +1,6 @@
 # تسليم «مصروفات البيت» (Handover)
 
-آخر تحديث: 22 ديسمبر 2026 (نسخة 61 على `main`، `CACHE='masrofat-v83'`، شوف `## v61` في الآخر)
+آخر تحديث: 27 ديسمبر 2026 (نسخة 83 على `main`، `CACHE='masrofat-v105'`، شوف `## v83` في الآخر)
 
 ## 📋 قايمة تنفيذ جوجل بلاي (المالك قال «احفظلي ده كله لوقت التنفيذ»، 13 ديسمبر 2026)
 لما المالك يقول «يلا نعمل جوجل بلاي»، ابدأ من هنا. التفاصيل في قسم «💰 قرار السعر» تحت.
@@ -798,3 +798,9 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - "Own income" now means salary, transfers or added income this month; money left over from last month (carry) no longer turns a custody phone into the two-column card (بهيره showed «الشخصي 0 · تجاوزت 44»).
 - Before the custody arrives, a phone with no income shows «عهدتك من … / لم تصل العهدة بعد» in the dark card; a phone with income keeps its normal personal card (no «من العهدة 0» column).
 - «حدّث» never silent: after a tap it says «تم التحديث ✓», «تم الربط ✓ ولم يرسل … العهدة بعد» (file read but no money in it yet), or the error; a stuck busy state is freed after 20 s; pop-up blocked → «لم تُفتح نافذة Google. اسمح بالنوافذ المنبثقة…». A signed-in phone that has never read the file also shows «افتحي نافذة Google».
+- Reviewer fix in v83 (separate chat, end-to-end test with a fake Google: owner + person phones, Chrome and Samsung UA):
+  - Bug in v82: the person's Google sign-in lived only in memory, so after closing and reopening the app what she recorded stayed on her phone until she tapped «حدّث». Now the sign-in is kept for its hour (`masrofat_pm_tok`), and when it has run out, tapping «احفظ» renews it from that tap and sends.
+  - Owner's phone checks the custody files every 12 s while open, on return to the app and when the internet comes back (`pQuick`); it writes the file back only when something changed. Person's phone sends at once and retries every 15 s.
+  - Measured: 54 s → 6–9 s; the reopen case went from never to 9 s; no double counting (owner's spending stays given only). Toast on the owner's phone: «هاني سجّل 250 ج.م من العهدة».
+  - Not tested against real Google: ask the owner to confirm once with two real phones.
+  - Owner asked about a hidden server: told him no (the app and privacy page promise no other server). Option if he wants: a notification that carries no numbers, disclosed in the privacy page.
