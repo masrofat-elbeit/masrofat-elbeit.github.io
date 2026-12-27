@@ -788,3 +788,8 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - Income + allowance: «حدّك اليوم» with two numbers side by side: «الشخصي» and «من العهدة» («تجاوزت»/«ينقصك» under each).
 - «عهدتك من …» card now sits under the dark card (beit skin).
 - Linking: after sign-in the app reads her Google account (about API); new links carry the Gmail the file was shared to (e). If they differ (Gmail dots/+ ignored), the card says so with one button to sign in with the right account and Google's file window is not opened. Shows «حسابك: …» under the one-time step. Cancel in Google's window → «لم يُختر الملف بعد».
+
+## v82 (2026-12-27) — works on Samsung Internet too (his rule: everything must work on Chrome AND Samsung Internet)
+- On Samsung Internet, the one-time step shows a second button «أكملي هذه الخطوة في Chrome»: an intent:// link that opens the same allowance in Chrome (package com.android.chrome), built from what her phone already saved, so هاني's existing link is enough. Google keeps the file choice for her account, so the Samsung app then reads the file.
+- «حدّث» first tries to read the file and opens Google's window only if that fails; coming back to the app tries once quietly (no window).
+- «انقله إلى عهدة …» shown in every look, not only «بيت».
