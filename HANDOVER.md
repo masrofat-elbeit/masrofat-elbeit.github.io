@@ -769,3 +769,9 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - The person's phone never shows the owner's Gmail: name from the link/file, else «صاحب الحساب». Before the عهدة arrives the card says «لم تصل العهدة بعد».
 - On a phone with an عهدة, + and the quick tiles ask «هذا المصروف من؟» (عهدة … / مصروف شخصي).
 - Picker key: Google Cloud project of GD_CLIENT_ID → enable Google Picker API → API key restricted to https://masrofat-elbeit.github.io/* and the Picker API → paste into picker-key.js.
+
+## v79 (2026-12-27) — Google file window: one tap works
+- Cause: the person's 60-second refresh ran while Google's file window was open; each run failed to read the file and opened ANOTHER Google window on top, so the tapped file lost its tick and «تحديد» went grey.
+- Fix: only one Google window at a time (PM.pk / PICK.on), no refresh and no re-render while it is open, the timer never reopens it (needPick waits for her tap), CANCEL clears the guard, a failed script load clears it.
+- Tick box on the file (MULTISELECT_ENABLED), list view, setOrigin. Wording now «اضغطي على ملف العهدة ثم «تحديد»».
+- Link format unchanged: links already sent keep working.
