@@ -3844,7 +3844,7 @@ const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,statu
   connect(){if(!DRIVE.on){toast(L('تسجيل الدخول بحساب Google غير متاح هنا','Google sign-in is not available here'));return}
     if(typeof google==='undefined'||!google.accounts){DRIVE.loadLib();toast(navigator.onLine?L('لحظة، ثم اضغط مرة أخرى','One moment, then tap again'):L('يلزم اتصال بالإنترنت','You need internet'));return}
     if(!this.client)this.client=google.accounts.oauth2.initTokenClient({client_id:GD_CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.file',
-      callback:r=>{if(!r||r.error||!r.access_token){this.status=L('لم يتم الدخول. حاول مجددًا','Not signed in. Try again');this.re();return}this.tok=r.access_token;this.exp=Date.now()+((+r.expires_in||3600)-120)*1000;this.who().then(()=>this.sync())},
+      callback:r=>{if(!r||r.error||!r.access_token){this.status=L('لم يتم الدخول. حاول مجددًا','Not signed in. Try again');this.re();return}this.tok=r.access_token;this.tAt=Date.now();this.exp=Date.now()+((+r.expires_in||3600)-120)*1000;this.who().then(()=>this.sync())},
       error_callback:()=>{this.status=L('لم يتم الدخول. حاول مجددًا','Not signed in. Try again');this.re()}});
     this.client.requestAccessToken(this.pick?{prompt:'select_account'}:this.st.fileId?{prompt:''}:{prompt:'consent'});this.pick=0},
   /* v81: which Google account she signed in with, to compare with the Gmail the file was shared to */
@@ -4459,7 +4459,7 @@ const syncBack=()=>{if(!navigator.onLine)return;if(!SYNC.ready)SYNC.load();else 
 addEventListener('online',syncBack);
 addEventListener('online',()=>{if(DRIVE.linked()&&DRIVE.ok())DRIVE.sync()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&DRIVE.linked()&&DRIVE.ok())DRIVE.sync()});
-document.addEventListener('visibilitychange',()=>{try{if(document.visibilityState==='visible'&&PM.on()&&PM.ok()&&PM.st.needPick&&!PM.pk&&!PM.busy)PM.sync(1)}catch(e){}});
+document.addEventListener('visibilitychange',()=>{try{if(document.visibilityState==='visible'&&PM.on()&&PM.ok()&&PM.st.needPick&&!PM.pk&&!PM.busy&&Date.now()-(PM.tAt||0)>15000)PM.sync(1)}catch(e){}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SYNC.ready&&SYNC.user&&(S._ts||0)>(SYNC.sent||0))SYNC.pushNow()});
 setTimeout(()=>fetchRate(false),800);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(!RATE.at||Date.now()-RATE.at>10*60e3))fetchRate(false)});
