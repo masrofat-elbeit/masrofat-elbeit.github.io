@@ -797,3 +797,4 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 ## v83 (2026-12-27) — custody-only card decided by real income
 - "Own income" now means salary, transfers or added income this month; money left over from last month (carry) no longer turns a custody phone into the two-column card (بهيره showed «الشخصي 0 · تجاوزت 44»).
 - Before the custody arrives, a phone with no income shows «عهدتك من … / لم تصل العهدة بعد» in the dark card; a phone with income keeps its normal personal card (no «من العهدة 0» column).
+- «حدّث» never silent: after a tap it says «تم التحديث ✓», «تم الربط ✓ ولم يرسل … العهدة بعد» (file read but no money in it yet), or the error; a stuck busy state is freed after 20 s; pop-up blocked → «لم تُفتح نافذة Google. اسمح بالنوافذ المنبثقة…». A signed-in phone that has never read the file also shows «افتحي نافذة Google».
