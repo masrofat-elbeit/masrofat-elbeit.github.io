@@ -1255,10 +1255,10 @@ const SHARED=()=>DRIVE.linked()&&(!!DRIVE.st.joined||(DRIVE.st.partners||[]).len
 const myName=()=>((S.profile&&S.profile.name)||(DRIVE.st.email||'').split('@')[0]||'').trim();
 const joinLink=id=>'https://masrofat-elbeit.github.io/?join='+encodeURIComponent(id);
 const PICK={can:()=>!!GD_API_KEY,
-  load(cb){if(window.google&&google.picker)return cb();const sc=document.createElement('script');sc.src='https://apis.google.com/js/api.js';sc.onload=()=>gapi.load('picker',cb);sc.onerror=()=>{PICK.on=0;try{PM.pk=0}catch(e){}sc.remove();toast(L('يلزم اتصال بالإنترنت','You need internet'))};document.head.appendChild(sc)},
-  open(id){if(this.on)return;this.on=1;this.load(()=>{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('application/json');if(id&&v.setFileIds)v.setFileIds(id);else v.setOwnedByMe(false);
+  load(cb){if(window.google&&google.picker)return cb();const sc=document.createElement('script');sc.src='https://apis.google.com/js/api.js';sc.onload=()=>gapi.load('picker',{callback:cb,onerror:()=>{PICK.on=0;try{PM.pk=0}catch(e){}}});sc.onerror=()=>{PICK.on=0;try{PM.pk=0}catch(e){}sc.remove();toast(L('يلزم اتصال بالإنترنت','You need internet'))};document.head.appendChild(sc)},
+  open(id){if(this.on)return;this.on=1;this.load(()=>{try{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('application/json');if(id&&v.setFileIds)v.setFileIds(id);else v.setOwnedByMe(false);
     new google.picker.PickerBuilder().setLocale(LANG==='ar'?'ar':'en').addView(v).setOAuthToken(DRIVE.token).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setTitle(L('اختر ملف «مصروفاتي» المشترك','Pick the shared Masrofati file'))
-      .setCallback(d=>{if(d.action===google.picker.Action.PICKED||d.action===google.picker.Action.CANCEL)PICK.on=0;if(d.action===google.picker.Action.PICKED&&d.docs&&d.docs[0]){DRIVE.pj=d.docs[0].id;DRIVE.sync()}}).build().setVisible(true)})}};
+      .setCallback(d=>{if(d.action&&d.action!==google.picker.Action.LOADED)PICK.on=0;if(d.action===google.picker.Action.PICKED&&d.docs&&d.docs[0]){DRIVE.pj=d.docs[0].id;DRIVE.sync()}}).build().setVisible(true)}catch(e){PICK.on=0}})}};
 const GD_API='https://www.googleapis.com/';
 let STORE='';try{STORE=localStorage.getItem('masrofat_store')||''}catch(e){} // where the user chose to keep a copy: 'drive' | 'local' | 'account'
 function setStore(v){STORE=v;try{localStorage.setItem('masrofat_store',v)}catch(e){}}
@@ -3816,9 +3816,9 @@ async function pfLink(quiet){const p=pfPending();if(!p||!DRIVE.ok())return;const
   const ok=async id=>{x.fileId=id;x.mode='self';x.joined=x.joined||TODAY;pfClear();try{await pSyncOne(x)}catch(e){}save();render();toast(L(`تم الربط، وسيصلك ما ${pG(x,'تسجّله','يسجّله')} ${esc(x.name)} ✓`,`Connected: you will receive what ${esc(x.name)} records ✓`))};
   try{await DRIVE.api(GD_API+'drive/v3/files/'+p.f+'?fields=id');await ok(p.f)}
   catch(e){if(e&&e.auth){if(!quiet)toast(L('اضغط «اربط» مرة أخرى','Tap «Connect» again'));return}
-    if(PICK.can()){if(PICK.on)return;PICK.on=1;PICK.load(()=>{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('application/json');if(v.setFileIds)v.setFileIds(p.f);
+    if(PICK.can()){if(PICK.on)return;PICK.on=1;PICK.load(()=>{try{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('application/json');if(v.setFileIds)v.setFileIds(p.f);
       new google.picker.PickerBuilder().setLocale(LANG==='ar'?'ar':'en').addView(v).setOAuthToken(DRIVE.token).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setTitle(L('اختر ملف مصروف ','Pick the allowance file of ')+x.name)
-        .setCallback(dd=>{if(dd.action===google.picker.Action.PICKED||dd.action===google.picker.Action.CANCEL)PICK.on=0;if(dd.action===google.picker.Action.PICKED&&dd.docs&&dd.docs[0])ok(dd.docs[0].id)}).build().setVisible(true)});return}
+        .setCallback(dd=>{if(dd.action&&dd.action!==google.picker.Action.LOADED)PICK.on=0;if(dd.action===google.picker.Action.PICKED&&dd.docs&&dd.docs[0])ok(dd.docs[0].id)}).build().setVisible(true)}catch(e){PICK.on=0}});return}
     if(!p.told){p.told=1;try{localStorage.setItem('masrofat_pf',JSON.stringify(p))}catch(e){}alert(L(`تعذّر فتح ملف مصروف ${x.name} الآن. سيحاول التطبيق مرة أخرى تلقائيًا، وإلى ذلك الحين يمكنك أن تسجّل ${pG(x,'عنها','عنه')}.`,`Could not open ${x.name}'s allowance file now. The app will try again by itself; meanwhile you can record for them.`))}
     else if(!quiet)toast(L('لم يُفتح الملف بعد، وسيحاول التطبيق مرة أخرى','Not opened yet; the app will try again'))}}
 const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,status:'',
@@ -3880,7 +3880,7 @@ function pmPick(){if(!PICK.can()||!PM.tok||PM.pk)return;PM.pk=1;PICK.load(()=>{t
   let b=new G.PickerBuilder().addView(v).setOAuthToken(PM.tok).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setLocale(LANG==='ar'?'ar':'en').setTitle(L((PM.st.g==='f'?'اضغطي على ملف العهدة ثم «تحديد»':'اضغط على ملف العهدة ثم «تحديد»'),'Tap the allowance file, then «Select»'));
   if(G.Feature&&G.Feature.MULTISELECT_ENABLED)b=b.enableFeature(G.Feature.MULTISELECT_ENABLED); /* a tick box on the file */
   if(b.setOrigin)b=b.setOrigin(location.origin);
-  const pk=b.setCallback(d=>{const a=d&&d.action;if(a===G.Action.PICKED){PM.pk=0;try{pk.dispose()}catch(e){}PM.st.needPick=0;PM.keep();PM.sync()}else if(a===G.Action.CANCEL||a==='cancel'){PM.pk=0;try{pk.dispose()}catch(e){}PM.re()}}).build();pk.setVisible(true)}catch(e){PM.pk=0}})}
+  const pk=b.setCallback(d=>{const a=d&&d.action;if(!a||a===G.Action.LOADED||a==='loaded')return;PM.pk=0;try{pk.dispose()}catch(e){}if(a===G.Action.PICKED){PM.st.needPick=0;PM.keep();PM.sync()}else PM.re()}).build();pk.setVisible(true)}catch(e){PM.pk=0}})}
 function pmBanner(){if(!PM.on()||!PM.st.fileId&&!PM.st.seen)return '';const st=PM.st,got=(st.given||[]).length>0;
   return `<button class="bal" type="button" data-act="pmOpen" style="width:100%;text-align:start"><span class="bi">${IC_BILL}</span><div class="w"><b>${L('عهدتك من ','Your allowance from ')}${esc(st.ownerName||L('صاحب الحساب','the account owner'))}</b><small>${got?`${L('المتبقي ','Left ')}<span class="num">${fmt(PM.left())}</span> ${(((CURS.find(x=>x[0]===st.cur)||[])[1])||esc(st.cur||CUR()))}`:L(st.g==='f'?'لم تصل العهدة بعد، اضغطي هنا':'لم تصل العهدة بعد، اضغط هنا','Not received yet, tap here')}</small></div></button>`}
 function pmAct(a,t){
@@ -4511,7 +4511,7 @@ setTimeout(()=>{try{if(location.hostname!=='masrofat-elbeit.github.io'||!navigat
   const had=!!navigator.serviceWorker.controller;let done=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||done)return;done=true;
     const ov=document.getElementById('overlay'),busy=()=>{const a=document.activeElement;return !!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))};
-    const go=()=>{if(busy()){document.addEventListener('focusout',()=>setTimeout(go,300),{once:true});return}location.reload()}; // never while something is being typed
+    const go=()=>{if((typeof PM!=='undefined'&&PM.pk)||(typeof PICK!=='undefined'&&PICK.on)){setTimeout(go,2000);return}if(busy()){document.addEventListener('focusout',()=>setTimeout(go,300),{once:true});return}location.reload()}; // never while something is being typed
     if(!ov||!ov.innerHTML.trim())return go();
     new MutationObserver((m,o)=>{if(!ov.innerHTML.trim()){o.disconnect();go()}}).observe(ov,{childList:true})});
   navigator.serviceWorker.register('sw.js').catch(()=>{});
