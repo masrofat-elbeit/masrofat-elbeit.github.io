@@ -779,4 +779,6 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 ## v80 (2026-12-27) — «حدّث» always opens the Google step
 - v79 bug: a Google window that closed without reporting back (Android Back, a broken window) left the one-window flag on, so «حدّث» did nothing.
 - Fix: a tap on «حدّث» or «اختاري ملف العهدة» closes any old window and opens a new one; a window that never loads frees the button after 20 s.
-- Picker options back to exactly v78's (tick box, list view and setOrigin removed) because v78's window did open on her phone.
+- Picker options kept as v79 (tick box, list view, setOrigin): her phone did receive the 10,000 on v79, so that window works.
+- Double tap: only the newest load opens a window (PM.pkG); PICK.load never adds a second script tag; toasts when Google's window can't load.
+- An old «pf» back link opened on the person's own phone (same pid) now just opens her allowance card instead of «هذا الرابط لشخص غير موجود في حسابك».
