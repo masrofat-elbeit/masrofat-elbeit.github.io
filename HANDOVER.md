@@ -782,3 +782,9 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - Picker options kept as v79 (tick box, list view, setOrigin): her phone did receive the 10,000 on v79, so that window works.
 - Double tap: only the newest load opens a window (PM.pkG); PICK.load never adds a second script tag; toasts when Google's window can't load.
 - An old «pf» back link opened on the person's own phone (same pid) now just opens her allowance card instead of «هذا الرابط لشخص غير موجود في حسابك».
+
+## v81 (2026-12-27) — the allowance card on the person's phone
+- No income of her own: the big dark card is the allowance's: «حدّك اليوم من العهدة» = (left + spent today) ÷ days left in her month − spent today; «المتبقي من العهدة» / «صرفت من العهدة». No personal wording.
+- Income + allowance: «حدّك اليوم» with two numbers side by side: «الشخصي» and «من العهدة» («تجاوزت»/«ينقصك» under each).
+- «عهدتك من …» card now sits under the dark card (beit skin).
+- Linking: after sign-in the app reads her Google account (about API); new links carry the Gmail the file was shared to (e). If they differ (Gmail dots/+ ignored), the card says so with one button to sign in with the right account and Google's file window is not opened. Shows «حسابك: …» under the one-time step. Cancel in Google's window → «لم يُختر الملف بعد».
