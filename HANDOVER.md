@@ -762,3 +762,10 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - One link only: pSyncAll searches the owner's Drive for 'masrofati-<pid>.json' for invited, unconnected people, checks kind+pid, and connects by itself. The owner's sync writes linked:1 into the file; the person's phone shows the link-back button at the top only until then (fallback).
 - Person link on a phone that already has the normal app: the «عهدتك» card opens at once; the new-expense sheet offers «من عهدة …؟». Personal expenses stay private.
 - Works only where Google lets the app open a file it made that was shared with the owner (same as the v64 link-back). If Google refuses, nothing changes from v75 (alert, record for them, or Picker key).
+
+## v77 (Dec 27, not published until «انشر»)
+- One link only, for real: with a Google Picker key in picker-key.js, «أرسل الرابط» asks once for the owner's name (if none) and the person's Gmail, then «جهّز الرابط» makes masrofati-ohda-<pid>.json in the OWNER's Drive (with what was already paid) and shares it (writer) with that Gmail only, no email. The WhatsApp link carries the file id (f). The person signs in, the app opens Google's Picker on that one file, she taps «Select» once (drive.file needs this for a file someone else made), and then reads/writes the owner's file. The owner reads his own file: no link back, no «اربط».
+- Without a key (picker-key.js empty) everything works exactly as v76.
+- The person's phone never shows the owner's Gmail: name from the link/file, else «صاحب الحساب». Before the عهدة arrives the card says «لم تصل العهدة بعد».
+- On a phone with an عهدة, + and the quick tiles ask «هذا المصروف من؟» (عهدة … / مصروف شخصي).
+- Picker key: Google Cloud project of GD_CLIENT_ID → enable Google Picker API → API key restricted to https://masrofat-elbeit.github.io/* and the Picker API → paste into picker-key.js.
