@@ -754,3 +754,11 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - The owner pressed «التحديث إلى أحدث إصدار» and closed the app; it stayed on 72. The old refresh reloaded about 2.5 s after registration.update(), onto the old copy, while the new worker was still installing.
 - Now refresh waits for the installing worker to reach activated/redundant (max 20 s), shows «لحظات… اترك التطبيق مفتوحًا حتى يكتمل التحديث» every 2.5 s while waiting, ignores a second tap, then reloads once.
 - VER 75, CACHE masrofat-v97. Independent review READY (its two small notes fixed).
+
+## v76 (Dec 27, not published until «انشر»)
+- Money given to a person is called «عهدة» (display only; stored category key stays 'مصروف الأشخاص', shown via catN).
+- Home: «العهدة» section right under «تسجيل سريع». Quick tile for the people category opens «اصرف العهدة لمن؟» (pPick), one person → pPay, none → pAdd.
+- Person card: spending list first (newest first, dates), action buttons under it; hint when the person has not connected yet.
+- One link only: pSyncAll searches the owner's Drive for 'masrofati-<pid>.json' for invited, unconnected people, checks kind+pid, and connects by itself. The owner's sync writes linked:1 into the file; the person's phone shows the link-back button at the top only until then (fallback).
+- Person link on a phone that already has the normal app: the «عهدتك» card opens at once; the new-expense sheet offers «من عهدة …؟». Personal expenses stay private.
+- Works only where Google lets the app open a file it made that was shared with the owner (same as the v64 link-back). If Google refuses, nothing changes from v75 (alert, record for them, or Picker key).
