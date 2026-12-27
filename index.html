@@ -1031,7 +1031,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-28 · 85';
+const VER='2026-12-28 · 86';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1596,7 +1596,7 @@ function calc(p=P()){
   const cash=income-fixedPaid-daily+wallet-lent, free=income-fixedAll-daily+wallet-lent;
   const avg=el?daily/el:0, projected=fixedAll+avg*D, budget=salaryEGP+carry+extra-extraW;
   const tdy=p.end?0:p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0);
-  const allow=p.end?0:el<1?(left?(free+usdLeft*RATEOF(fx))/left:0):(free+usdLeft*RATEOF(fx)+tdy)/(left+1);
+  const allow=p.end?0:el<1?(left?free/left:0):(free+tdy)/(left+1); // v86: dollars not yet converted are not counted until converted
   const spent=(p.end?fixedPaid:fixedAll)+daily;
   return {p,fx,act,carry,extra,extraW,lent,toW,fromW,dailyW,salaryEGP,transUSD,transEGP,income,fixedAll,fixedPaid,daily,end,D,el,left,usdLeft,cash,free,avg,projected,budget,allow,spent};
 }
@@ -1900,11 +1900,11 @@ let PREAMT=null;
 const BEIT_OPT=['pace','days','cats','months'];
 let TOPSAL=true; // v48: the compact home shows salary as a tile, not under the hero
 const BEIT_TILE=['salary','report','budgets','plans','debts'];
-function beitTop(c,closed){const p=c.p,today=p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0),fxL=c.fx?c.usdLeft*RATEOF(c.fx):0,unpaid=c.fixedAll-c.fixedPaid;
+function beitTop(c,closed){const p=c.p,today=p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0),fxL=0/* v86: unconverted dollars stay in «المحافظ», not in today's limit */,unpaid=c.fixedAll-c.fixedPaid;
   let lbl,big,sub,warn=false;
   if(closed){lbl=L('المتبقي في نهاية الشهر','Left at the end of the month');big=c.cash;sub=`${dshort(p.start)} ${L('إلى','to')} ${dshort(c.end)}`}
   else{const days=c.left+1,per=(c.free+fxL+today)/days,can=per-today,rest=c.left?L(`${daysTxt(c.left)} على الراتب`,`${daysTxt(c.left)} to salary`):L(`آخر يوم قبل الراتب`,`Last day before salary`);
-    if(per<=0){warn=true;lbl=L(`المال لا يكفي حتى الراتب`,`Money will not last until salary`);big=-(c.free+fxL);sub=L('ينقصك هذا المبلغ لتغطية المصروفات الأساسية والمسجّلة حتى نهاية الشهر · ','You are short this much for the bills and spending until month end · ')+rest}
+    if(per<=0){warn=true;lbl=L(`المال لا يكفي حتى الراتب`,`Money will not last until salary`);big=-(c.free+fxL);sub=L('ينقصك هذا المبلغ لتغطية المصروفات الأساسية والمسجّلة حتى نهاية الشهر · ','You are short this much for the bills and spending until month end · ')+rest+(c.fx&&c.usdLeft>0?L(` · معك ${fxAmt(c.usdLeft,c.fx)} لم تحوّلها`,` · ${fxAmt(c.usdLeft,c.fx)} not converted yet`):'')}
     else if(can<0){warn=true;lbl=L('صرفت اليوم أكثر من حدّك','You spent more than today\'s limit');big=-can;sub=L(`حدّك اليوم ${fmt(per)} · `,`Today's limit ${fmt(per)} · `)+(c.left?L(`من الغد يمكنك ${fmt(Math.max(0,(c.free+fxL)/c.left))} في اليوم`,`From tomorrow you can spend ${fmt(Math.max(0,(c.free+fxL)/c.left))} a day`):rest)}
     else{lbl=L('يمكنك صرفه اليوم','You can spend today');big=can;sub=L(`صرفت اليوم ${fmt(today)} من ${fmt(per)} · `,`Spent today ${fmt(today)} of ${fmt(per)} · `)+rest}}
   /* v81: on the phone of someone who receives an «عهدة»: with no income of their own the card is the allowance's; with both, two limits side by side */
