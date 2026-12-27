@@ -793,3 +793,7 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - On Samsung Internet, the one-time step shows a second button «أكملي هذه الخطوة في Chrome»: an intent:// link that opens the same allowance in Chrome (package com.android.chrome), built from what her phone already saved, so هاني's existing link is enough. Google keeps the file choice for her account, so the Samsung app then reads the file.
 - «حدّث» first tries to read the file and opens Google's window only if that fails; coming back to the app tries once quietly (no window).
 - «انقله إلى عهدة …» shown in every look, not only «بيت».
+
+## v83 (2026-12-27) — custody-only card decided by real income
+- "Own income" now means salary, transfers or added income this month; money left over from last month (carry) no longer turns a custody phone into the two-column card (بهيره showed «الشخصي 0 · تجاوزت 44»).
+- Before the custody arrives, a phone with no income shows «عهدتك من … / لم تصل العهدة بعد» in the dark card; a phone with income keeps its normal personal card (no «من العهدة 0» column).

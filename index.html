@@ -1020,7 +1020,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-27 · 82';
+const VER='2026-12-27 · 83';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1899,7 +1899,7 @@ function beitTop(c,closed){const p=c.p,today=p.daily.filter(d=>d.date===TODAY).r
   /* v81: on the phone of someone who receives an «عهدة»: with no income of their own the card is the allowance's; with both, two limits side by side */
   let O=null;if(!closed){try{if(PM.on()){const st=PM.st,G=(st.given||[]).reduce((a,g)=>a+(+g.amount||0),0),tO=(st.entries||[]).filter(e=>e.date===TODAY).reduce((a,e)=>a+(+e.amount||0),0),lf=PM.left(),pr=(lf+tO)/(c.left+1);
     O={got:G>0,left:lf,spent:G-lf,today:tO,per:pr,can:pr-tO,who:st.ownerName||L('صاحب الحساب','the account owner'),f:st.g==='f'}}}catch(e){O=null}}
-  const mine=c.budget>0||c.transEGP>0,pCan=(c.free+fxL+today)/((c.left||0)+1)-today;
+  const mine0=c.salaryEGP>0||c.transEGP>0||(c.extra-c.extraW)>0;if(O&&!O.got&&mine0)O=null;const mine=mine0,pCan=(c.free+fxL+today)/((c.left||0)+1)-today;
   const pPer=(c.free+fxL+today)/((c.left||0)+1),pShort=pPer<=0;if(O&&mine)sub=c.left?L(`باقي ${daysTxt(c.left)} في الشهر`,`${daysTxt(c.left)} left in the month`):L('آخر يوم في الشهر','Last day of the month');
   if(O&&!mine){const dl=c.left?L(`باقي ${daysTxt(c.left)} في الشهر`,`${daysTxt(c.left)} left in the month`):L('آخر يوم في الشهر','Last day of the month');
     if(!O.got){lbl=L('عهدتك من ','Your allowance from ')+esc(O.who);big=0;sub=L('لم تصل العهدة بعد','Not received yet');warn=false}
