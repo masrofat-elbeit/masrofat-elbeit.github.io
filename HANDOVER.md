@@ -775,3 +775,8 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - Fix: only one Google window at a time (PM.pk / PICK.on), no refresh and no re-render while it is open, the timer never reopens it (needPick waits for her tap), CANCEL clears the guard, a failed script load clears it.
 - Tick box on the file (MULTISELECT_ENABLED), list view, setOrigin. Wording now «اضغطي على ملف العهدة ثم «تحديد»».
 - Link format unchanged: links already sent keep working.
+
+## v80 (2026-12-27) — «حدّث» always opens the Google step
+- v79 bug: a Google window that closed without reporting back (Android Back, a broken window) left the one-window flag on, so «حدّث» did nothing.
+- Fix: a tap on «حدّث» or «اختاري ملف العهدة» closes any old window and opens a new one; a window that never loads frees the button after 20 s.
+- Picker options back to exactly v78's (tick box, list view and setOrigin removed) because v78's window did open on her phone.

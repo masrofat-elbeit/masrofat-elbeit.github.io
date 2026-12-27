@@ -1020,7 +1020,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-27 · 79';
+const VER='2026-12-27 · 80';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -3876,17 +3876,17 @@ function pmBody(){const st=PM.st,me=st.ownerName||L('صاحب الحساب','the
     <p class="note" style="margin:0">${L(`ما تسجّله هنا يراه ${esc(me)}. أما أموالك الخاصة فتبقى لك، ولا يراها أحد.`,`What you record here is seen by ${esc(me)}. Your own money stays with you; nobody sees it.`)}</p>
     <button class="btn ghost full" data-act="pmLeave">${L('أزل هذه العهدة من هاتفي','Remove this allowance from my phone')}</button></div>`}
 /* v79: only ONE Google window at a time. Before, the 60-second refresh opened a new window on top of the open one, so a tapped file lost its tick and «تحديد» went grey */
-function pmPick(){if(!PICK.can()||!PM.tok||PM.pk)return;PM.pk=1;PICK.load(()=>{try{const G=google.picker,v=new G.DocsView(G.ViewId.DOCS).setMimeTypes('application/json');if(v.setFileIds)v.setFileIds(PM.st.fileId);else v.setOwnedByMe(false);if(v.setMode&&G.DocsViewMode)v.setMode(G.DocsViewMode.LIST);
+/* v80: a tap always starts over: close any Google window left from before, then open a new one. A window that never reports back frees the button after 20 seconds */
+function pmFree(){PM.pk=0;clearTimeout(PM.pkT);try{PM._pk&&PM._pk.dispose()}catch(e){}PM._pk=null}
+function pmPick(force){if(!PICK.can()||!PM.tok)return;if(PM.pk&&!force)return;pmFree();PM.pk=1;PM.pkT=setTimeout(()=>{if(PM.pk===1)pmFree()},20000);PICK.load(()=>{try{const G=google.picker,v=new G.DocsView(G.ViewId.DOCS).setMimeTypes('application/json');if(v.setFileIds)v.setFileIds(PM.st.fileId);else v.setOwnedByMe(false);
   let b=new G.PickerBuilder().addView(v).setOAuthToken(PM.tok).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setLocale(LANG==='ar'?'ar':'en').setTitle(L((PM.st.g==='f'?'اضغطي على ملف العهدة ثم «تحديد»':'اضغط على ملف العهدة ثم «تحديد»'),'Tap the allowance file, then «Select»'));
-  if(G.Feature&&G.Feature.MULTISELECT_ENABLED)b=b.enableFeature(G.Feature.MULTISELECT_ENABLED); /* a tick box on the file */
-  if(b.setOrigin)b=b.setOrigin(location.origin);
-  const pk=b.setCallback(d=>{const a=d&&d.action;if(!a||a===G.Action.LOADED||a==='loaded')return;PM.pk=0;try{pk.dispose()}catch(e){}if(a===G.Action.PICKED){PM.st.needPick=0;PM.keep();PM.sync()}else PM.re()}).build();pk.setVisible(true)}catch(e){PM.pk=0}})}
+  const pk=b.setCallback(d=>{const a=d&&d.action;if(!a)return;if(a===G.Action.LOADED||a==='loaded'){if(PM._pk===pk){PM.pk=2;clearTimeout(PM.pkT)}return}if(PM._pk!==pk)return;pmFree();if(a===G.Action.PICKED){PM.st.needPick=0;PM.keep();PM.sync()}else PM.re()}).build();PM._pk=pk;pk.setVisible(true)}catch(e){pmFree()}})}
 function pmBanner(){if(!PM.on()||!PM.st.fileId&&!PM.st.seen)return '';const st=PM.st,got=(st.given||[]).length>0;
   return `<button class="bal" type="button" data-act="pmOpen" style="width:100%;text-align:start"><span class="bi">${IC_BILL}</span><div class="w"><b>${L('عهدتك من ','Your allowance from ')}${esc(st.ownerName||L('صاحب الحساب','the account owner'))}</b><small>${got?`${L('المتبقي ','Left ')}<span class="num">${fmt(PM.left())}</span> ${(((CURS.find(x=>x[0]===st.cur)||[])[1])||esc(st.cur||CUR()))}`:L(st.g==='f'?'لم تصل العهدة بعد، اضغطي هنا':'لم تصل العهدة بعد، اضغط هنا','Not received yet, tap here')}</small></div></button>`}
 function pmAct(a,t){
-  if(a==='pmGo'){PM.ok()?PM.sync():PM.connect();return true}
+  if(a==='pmGo'){if(PM.pk)pmFree();if(!PM.ok())PM.connect();else if(PM.st&&PM.st.needPick)pmPick(1);else PM.sync();return true}
   if(a==='pmOpen'){openSheet('pmSheet');return true}
-  if(a==='pmPick'){PM.ok()?pmPick():PM.connect();return true}
+  if(a==='pmPick'){PM.ok()?pmPick(1):PM.connect();return true}
   if(a==='pmChooseOhda'){const c=t.dataset.cat||'';closeSheet();openSheet('pmSheet');setTimeout(()=>{const n=$('#pmNote'),m=$('#pmAmt');if(n&&c)n.value=catN(c);if(m){if(t.dataset.amt)m.value=t.dataset.amt;m.focus()}},250);return true}
   if(a==='pmChooseMine'){closeSheet();PRECAT=t.dataset.cat||null;PREAMT=t.dataset.amt||null;openSheet('daily');return true}
   if(a==='pmMove'){let d=null;S.periods.forEach(p=>{const x=(p.daily||[]).find(y=>y.id===EDIT);if(x)d=x});if(!d)return true;
