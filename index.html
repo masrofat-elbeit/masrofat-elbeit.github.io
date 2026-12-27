@@ -3846,7 +3846,7 @@ const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,statu
     this.client.requestAccessToken(this.pick?{prompt:'select_account'}:this.st.fileId?{prompt:''}:{prompt:'consent'});this.pick=0},
   /* v81: which Google account she signed in with, to compare with the Gmail the file was shared to */
   async who(){try{const j=await (await this.api(GD_API+'drive/v3/about?fields=user(emailAddress)')).json();const m=j&&j.user&&j.user.emailAddress;if(m){this.st.me=String(m).toLowerCase();this.keep()}}catch(e){}},
-  wrong(){const st=this.st,n=e=>{e=String(e||'').toLowerCase().trim();const [u,d]=e.split('@');return /^(gmail|googlemail)\.com$/.test(d||'')?u.split('+')[0].replace(/\./g,'')+'@gmail.com':e};return !!(st&&st.to&&st.me&&n(st.to)!==n(st.me))},
+  wrong(){const st=this.st,n=e=>{e=String(e||'').toLowerCase().trim();const [u,d]=e.split('@');return /^(gmail|googlemail)\.com$/.test(d||'')?u.split('+')[0].replace(/\./g,'')+'@gmail.com':e};return !!(st&&st.needPick&&st.to&&st.me&&n(st.to)!==n(st.me))},
   async api(url,opt={}){const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+this.tok}});if(r.status===401){this.tok=null;this.exp=0;throw {auth:1}}if(!r.ok)throw {code:r.status};return r},
   doc(d){const st=this.st;return {...(d||{}),kind:'masrofati-allowance',v:(d&&d.v)||1,pid:st.pid,name:st.name,owner:st.owner,ownerName:(d&&d.ownerName)||st.ownerName||'',amount:(d&&d.amount)!=null?d.amount:st.amount||0,cur:(d&&d.cur)||st.cur||'',given:(d&&d.given)||st.given||[],entries:unionById((d&&d.entries)||[],(st.entries||[]).map(cleanEnt)),ts:Date.now()}},
   backLink(){return PMURL+'?pf='+encodeURIComponent(this.st.fileId)+'&pid='+encodeURIComponent(this.st.pid)},
@@ -3906,9 +3906,9 @@ function pmAct(a,t){
   if(a==='pmSwitch'){PM.tok=null;PM.exp=0;PM.st.me='';PM.keep();PM.pick=1;PM.connect();return true}
   if(a==='pmChooseOhda'){const c=t.dataset.cat||'';closeSheet();openSheet('pmSheet');setTimeout(()=>{const n=$('#pmNote'),m=$('#pmAmt');if(n&&c)n.value=catN(c);if(m){if(t.dataset.amt)m.value=t.dataset.amt;m.focus()}},250);return true}
   if(a==='pmChooseMine'){closeSheet();PRECAT=t.dataset.cat||null;PREAMT=t.dataset.amt||null;openSheet('daily');return true}
-  if(a==='pmMove'){let d=null;S.periods.forEach(p=>{const x=(p.daily||[]).find(y=>y.id===EDIT);if(x)d=x});if(!d)return true;
+  if(a==='pmMove'){let d=null;S.periods.forEach(p=>{const x=(p.daily||[]).find(y=>y.id===EDIT);if(x)d=x});if(!d){toast(L('تعذّر نقل هذا المصروف، احفظه ثم حاول مرة أخرى','Could not move this expense; save it and try again'));return true}
     PM.st.entries=[...(PM.st.entries||[]),{id:uid(),date:d.date,amount:+d.amount||0,note:d.note||catN(d.cat),phone:1}];S.periods.forEach(p=>{if(p.daily)p.daily=p.daily.filter(y=>y.id!==d.id)});
-    save();PM.keep();closeSheet();render();if(PM.ok())PM.sync();toast(L('نُقل إلى العهدة ✓','Moved to the allowance ✓'));return true}
+    save();PM.keep();closeSheet();render();if(PM.ok())PM.sync();toast(PM.st.needPick||!PM.st.last?L('نُقل إلى العهدة ✓ ويُرسَل بعد إتمام الربط','Moved to the allowance ✓; it will be sent once linked'):L('نُقل إلى العهدة ✓','Moved to the allowance ✓'));return true}
   if(a==='pmLog'){const v=numv('#pmAmt');if(!(v>0)){toast(L('اكتب المبلغ','Enter the amount'));return true}
     PM.st.entries=[...(PM.st.entries||[]),{id:uid(),date:TODAY,amount:v,note:(($('#pmNote')||{}).value||'').trim(),phone:1}];PM.keep();buzz();
     if(PM.ok())PM.sync();else{toast(L('تم الحفظ على هاتفك. اضغط «حدّث وأرسل» ليصل.','Saved on your phone. Tap «Refresh and send».'));PM.re()}return true}
@@ -4474,7 +4474,7 @@ setTimeout(()=>{try{rmPush()}catch(e){}},2500); // keep the reminder dates on th
 const SC=(location.search.match(/[?&](add|tab)=(\w+)/)||[]);if(SC[1]){history.replaceState(null,'',location.pathname);if(SC[1]==='tab'&&SC[2]==='reports'&&S.periods.length)tab='reports'}
 (function(){try{const q=new URLSearchParams(location.search),pm=q.get('pm'),pf=q.get('pf'),pid=q.get('pid');
   if(pm){const o=unb64u(pm);if(o&&o.o&&o.p){PM.load();if(!PM.st||PM.st.pid!==o.p){PM.st={pid:o.p,name:o.nm||'',g:o.g||'m',owner:o.o,ownerName:o.n||'',cur:o.c||'',amount:+o.a||0,given:[],entries:[],seen:1};PM.keep()}
-    if(o.e)PM.st.to=String(o.e).toLowerCase();if(o.f&&(PM.st.fileId!==o.f||!PM.st.ofile)){PM.st.fileId=o.f;PM.st.ofile=1;PM.st.linked=1;if(o.n)PM.st.ownerName=o.n;PM.keep()} /* v77: the owner's own file */window.__pmOpen=1}history.replaceState(null,'',location.pathname)}
+    if(o.e){PM.st.to=String(o.e).toLowerCase();PM.keep()}if(o.f&&(PM.st.fileId!==o.f||!PM.st.ofile)){PM.st.fileId=o.f;PM.st.ofile=1;PM.st.linked=1;if(o.n)PM.st.ownerName=o.n;PM.keep()} /* v77: the owner's own file */window.__pmOpen=1}history.replaceState(null,'',location.pathname)}
   if(pf&&pid){PM.load();if(PM.st&&PM.st.pid===pid)window.__pmOpen=1; /* v80: this is her own allowance, not someone to link */else localStorage.setItem('masrofat_pf',JSON.stringify({f:pf,pid}));history.replaceState(null,'',location.pathname)}}catch(e){}
   PM.load();if(PM.on()&&DRIVE.on)DRIVE.loadLib();setInterval(()=>{if(document.visibilityState==='visible'&&PM.on()&&PM.ok()&&!PM.busy&&!PM.pk&&!(PM.st&&PM.st.needPick))PM.sync()},60000);
   if(window.__pmOpen&&PM.on()&&S.periods.length)PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openSheet('pmSheet')},900)); // v76: a phone that already has the app opens the allowance card at once
