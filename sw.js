@@ -1,6 +1,6 @@
 // Offline support. The app opens straight from the phone's copy, with or without internet,
 // and quietly fetches the newest version in the background for the next time it opens.
-const CACHE='masrofat-v105';
+const CACHE='masrofat-v106';
 const FONTS='masrofat-fonts'; // Google Fonts, kept across versions so the app looks the same offline
 const REM='masrofat-remind'; // reminder names and dates, written by the app on this phone (never sent anywhere)
 const FILES=['./','./index.html','./manifest.webmanifest','./mic-192.png','./mic-512.png','./mic-180.png','./qr.png','./mic-maskable-512.png','./logo.png','./privacy.html','./features.html','./picker-key.js'];
@@ -42,4 +42,7 @@ async function remind(){
   j.sent=[...sent].slice(-200);await c.put(url,new Response(JSON.stringify(j),{headers:{'Content-Type':'application/json'}}))}
 self.addEventListener('periodicsync',e=>{if(e.tag==='masrofat-due')e.waitUntil(remind())});
 self.addEventListener('message',e=>{if(e.data==='remind-now')e.waitUntil(remind())});
+// v84: someone recorded a custody expense. The message carries no numbers; the app fetches them from Google Drive when opened.
+self.addEventListener('push',e=>{e.waitUntil((async()=>{let ar=true;try{const r=await (await caches.open(REM)).match(new URL('__remind',self.registration.scope).href);if(r)ar=(await r.json()).lang!=='en'}catch(x){}
+  await self.registration.showNotification(ar?'مصروفاتي':'Masrofati',{body:ar?'وصل مصروف جديد من العهدة. اضغط لتراه.':'A new allowance expense arrived. Tap to see it.',icon:'mic-192.png',tag:'ohda',renotify:true,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',data:{url:'./index.html'}})})())});
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(ws=>{for(const w of ws)if('focus' in w)return w.focus();return clients.openWindow('./index.html')}))});

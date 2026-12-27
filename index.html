@@ -1020,7 +1020,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-27 · 83';
+const VER='2026-12-27 · 84';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -3626,6 +3626,7 @@ function pSheet(kind,o){
     <p class="note" style="margin:0">${esc(x.name)} ${pG(x,'ترى هذه العهدة فقط، ولا ترى','يرى هذه العهدة فقط، ولا يرى')} ${L('مصروفاتك أو دخلك أو بقية الأشخاص.','your spending, income or the others.')}</p>
     <div class="field"><label>${L('من يسجّل ما يُنفَق؟','Who records the spending?')}</label><div class="chips" style="flex-wrap:wrap"><button class="chip ${x.mode!=='owner'?'on':''}" data-act="pMode" data-v="self" data-id="${x.id}">${pG(x,L('هي، من هاتفها','She does'),L('هو، من هاتفه','He does'))}</button><button class="chip ${x.mode==='owner'?'on':''}" data-act="pMode" data-v="owner" data-id="${x.id}">${L('أنا أسجّل','I do')}</button></div></div>
     ${x.mode!=='owner'?`<button class="btn ghost full" data-act="pInviteOpen" data-id="${x.id}">${x.fileId||x.invited?L('أرسل الرابط مرة أخرى','Send the link again'):pG(x,L('أرسل لها الرابط','Send her the link'),L('أرسل له الرابط','Send him the link'))}</button>`:''}
+    ${x.mode!=='owner'&&PUSH.can()?(PUSH.on()?`<p class="note" style="margin:0;text-align:center">${L('🔔 الإشعارات مفعّلة على هاتفك','🔔 Notifications are on')}</p>`:`<button class="btn full" data-act="pushOn" data-id="${x.id}">${L('🔔 نبّهني فور ما ','🔔 Notify me when ')}${pG(x,'تسجّل','يسجّل')} ${esc(x.name)}</button>`):''}
     <button class="btn ghost full" data-act="pView" data-id="${x.id}">${L('اعرض ما ','See what ')}${pG(x,'تراه','يراه')} ${esc(x.name)} ${pG(x,'على هاتفها','على هاتفه')}</button>
     <button class="btn danger" data-act="pDel" data-id="${x.id}">${L('أوقف العهدة واحذفها','Stop and remove')}</button>`}
   if(kind==='pPay'){const ps=o.ids.map(PP).filter(Boolean),gift=o.gift;
@@ -3721,6 +3722,7 @@ function pExample(){const op=openP();if(!op){toast(L('ابدأ شهرك أولً
   S.people.forEach(x=>op.daily.push({id:uid(),date:op.start,cat:PCAT,amount:x.amount,note:L('مصروف ','Allowance · ')+x.name}));
   S.dist='people';save();render();toast(L('هذا مثال: الزوجة وابن وابنة وعاملة البيت. اضغط على أي شخص لترى مصروفه.','An example: a wife, two kids and a helper. Tap anyone to see their allowance.'))}
 function pAct(a,t){const id=t.dataset.id,x=id&&PP(id);
+  if(a==='pushOn'){PUSH.start(x);return true}
   if(a==='pOpen'&&x){openSheet('person',x);if(x.fileId&&DRIVE.linked()){if(DRIVE.ok())pQuick();else DRIVE.connect()}return true}
   if(a==='pQuick'){const ps=S.people||[];if(!ps.length){openSheet('pAdd');return true}if(!openP()){toast(L('ابدأ شهرك أولًا','Start your month first'));return true}
     if(ps.length===1){openSheet('pPay',{ids:[ps[0].id]});return true}openSheet('pPick');return true}
@@ -3795,7 +3797,7 @@ const pmLink=x=>PMURL+'?pm='+b64u({o:DRIVE.st.email,n:ownerName(),p:x.id,nm:x.na
    The owner always reads his own file: nothing to connect on his side. */
 async function pMakeFile(x){
   const doc={kind:'masrofati-allowance',v:2,own:1,linked:1,pid:x.id,name:x.name,owner:DRIVE.st.email,ownerName:ownerName(),amount:+x.amount||0,cur:CURC(),
-    given:(x.given||[]).map(g=>({id:g.id,date:g.date,amount:+g.amount||0,...(g.gift?{gift:1}:{})})),entries:(x.entries||[]).map(cleanEnt),ts:Date.now()};
+    given:(x.given||[]).map(g=>({id:g.id,date:g.date,amount:+g.amount||0,...(g.gift?{gift:1}:{})})),entries:(x.entries||[]).map(cleanEnt),push:PUSH.tok(),ts:Date.now()};
   if(!(x.own&&x.fileId)){const b='masrofat'+Math.random().toString(36).slice(2),meta={name:'masrofati-ohda-'+x.id+'.json',mimeType:'application/json',description:L('عهدة في تطبيق «مصروفاتي». لا تحذفه.','An allowance in Masrofati. Do not delete.')};
     const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(doc)}\r\n--${b}--`;
     const j=await (await DRIVE.api(GD_API+'upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();
@@ -3812,10 +3814,10 @@ async function pSyncOne(x){
   if(!d||d.kind!=='masrofati-allowance')throw {code:'bad'};
   const before=x.entries.length,had=new Set(x.entries.map(e=>e.id));x.entries=unionById(x.entries,(d.entries||[]).filter(e=>e.phone).map(cleanEnt));
   const nw=x.entries.filter(e=>!had.has(e.id));if(nw.length)P_NEW.push(...nw.map(e=>({n:x.name,a:e.amount,x})));
-  const doc={...d,linked:1,ownerName:ownerName()||d.ownerName||'',amount:+x.amount||0,cur:CURC(),given:(x.given||[]).map(g=>({id:g.id,date:g.date,amount:+g.amount||0,...(g.gift?{gift:1}:{})})),entries:unionById((d.entries||[]).map(cleanEnt),x.entries.map(cleanEnt)),ts:Date.now()};
+  const doc={...d,linked:1,ownerName:ownerName()||d.ownerName||'',amount:+x.amount||0,cur:CURC(),given:(x.given||[]).map(g=>({id:g.id,date:g.date,amount:+g.amount||0,...(g.gift?{gift:1}:{})})),entries:unionById((d.entries||[]).map(cleanEnt),x.entries.map(cleanEnt)),push:PUSH.tok(),ts:Date.now()};
   /* v83: write back only when something changed, so the frequent checks stay light and never undo what the person just sent */
   const same=k=>JSON.stringify(doc[k])===JSON.stringify(d[k]);
-  if(!(d.linked&&same('entries')&&same('given')&&same('amount')&&same('cur')&&same('ownerName')))await DRIVE.api(GD_API+'upload/drive/v3/files/'+x.fileId+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc)});
+  if(!(d.linked&&same('entries')&&same('given')&&same('amount')&&same('cur')&&same('ownerName')&&(doc.push||'')===(d.push||'')))await DRIVE.api(GD_API+'upload/drive/v3/files/'+x.fileId+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc)});
   x.joined=x.joined||TODAY;x.last=Date.now();delete x.err;return x.entries.length!==before}
 let P_NEW=[],P_RUN=false;
 let P_AT=0;
@@ -3832,7 +3834,27 @@ async function pSyncAll(force){if(!DRIVE.ok()||(!force&&Date.now()-P_AT<45000))r
   const nw=P_NEW.splice(0);if(nw.length)toast(nw.length===1?L(`${nw[0].n} سجّل ${fmt(nw[0].a)} ${CUR()} من العهدة`,`${nw[0].n} recorded ${fmt(nw[0].a)} ${CUR()}`):L(`وصلت ${nw.length} مصروفات جديدة من العهدة`,`${nw.length} new allowance entries`))}
 /* v83: on the owner's phone, new custody entries show within seconds while the app is open (no server: the app checks the shared file) */
 async function pQuick(){if(P_RUN||document.visibilityState!=='visible'||!DRIVE.ok()||DRIVE.busy||WIPING||!(S.people||[]).some(y=>y.fileId||(y.mode!=='owner'&&y.invited)))return;P_RUN=true;try{await pSyncAll(true)}catch(e){}P_RUN=false}
-setInterval(pQuick,12000);document.addEventListener('visibilitychange',()=>setTimeout(pQuick,800));addEventListener('online',pQuick);
+setInterval(pQuick,12000);
+/* v84: notifications on the owner's phone even when the app is closed. The server keeps only a random code and the address
+   the browser gave this phone for notifications; it never receives numbers, names or entries (see push/worker.js) */
+const PUSH_URL='';
+const PUSH={k:'masrofat_push',get(){try{return JSON.parse(localStorage.getItem(this.k)||'null')||{}}catch(e){return {}}},
+  can:()=>!!PUSH_URL&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,
+  on(){const s=this.get();return !!(this.can()&&s.t&&s.on&&Notification.permission==='granted')},
+  tok(){return this.on()?this.get().t:''},
+  async start(x){if(!this.can()){toast(L('هذا المتصفح لا يدعم الإشعارات. افتح التطبيق من Chrome أو Samsung Internet.','This browser does not support notifications.'));return}
+    if(Notification.permission==='denied'){toast(L('الإشعارات مقفلة لهذا الموقع. افتحها من إعدادات المتصفح ← الإشعارات، ثم اضغط مرة أخرى.','Notifications are blocked for this site in the browser settings.'));return}
+    let pm=Notification.permission;if(pm!=='granted'){try{pm=await Notification.requestPermission()}catch(e){pm='default'}}
+    if(pm!=='granted'){toast(L('لم تُفعَّل الإشعارات. اضغط «سماح» حين يسألك الهاتف.','Notifications were not allowed.'));return}
+    toast(L('لحظة…','One moment…'));
+    try{const reg=await navigator.serviceWorker.ready,kj=await (await fetch(PUSH_URL+'/key')).json(),raw=atob(kj.key.replace(/-/g,'+').replace(/_/g,'/')),key=Uint8Array.from(raw,c=>c.charCodeAt(0));
+      let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+      const st=this.get(),t=st.t||Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[b&63]).join('');
+      const r=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t,sub:{endpoint:sub.endpoint},old:st.ep&&st.ep!==sub.endpoint?st.ep:undefined})});if(!r.ok)throw 0;
+      localStorage.setItem(this.k,JSON.stringify({t,on:1,ep:sub.endpoint}));
+      toast(L('🔔 تم. سيصلك إشعار فور تسجيل أي مصروف من العهدة، حتى والتطبيق مغلق.','🔔 Done. You will be notified as soon as an allowance expense is recorded.'));
+      render();if(x)openSheet('person',x);setTimeout(pQuick,300)}
+    catch(e){toast(navigator.onLine?L('تعذّر تشغيل الإشعارات الآن. حاول مرة أخرى بعد قليل.','Could not turn on notifications now.'):L('يلزم اتصال بالإنترنت','You need internet'))}}};document.addEventListener('visibilitychange',()=>setTimeout(pQuick,800));addEventListener('online',pQuick);
 async function pfLink(quiet){const p=pfPending();if(!p||!DRIVE.ok())return;const x=PP(p.pid);
   if(!x){pfClear();if(!quiet)toast(L('هذا الرابط لشخص غير موجود في حسابك','This link is for a person not in your account'));return}
   const ok=async id=>{x.fileId=id;x.mode='self';x.joined=x.joined||TODAY;pfClear();try{await pSyncOne(x)}catch(e){}save();render();toast(L(`تم الربط، وسيصلك ما ${pG(x,'تسجّله','يسجّله')} ${esc(x.name)} ✓`,`Connected: you will receive what ${esc(x.name)} records ✓`))};
@@ -3876,7 +3898,8 @@ const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,statu
           if(st.ofile&&(e.code===404||e.code===403)){st.needPick=1;this.status='';this.busy=false;this.keep();this.re();this.tap=0;if(!this.wrong()&&!noPick)pmPick();return}
           if(e.code===404){st.fileId=null;this.keep();this.busy=false;return this.sync()}throw e}
         st.needPick=0;
-        const nd=this.doc(d);await this.api(GD_API+'upload/drive/v3/files/'+st.fileId+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(nd)});
+        const nd=this.doc(d),fresh=(st.entries||[]).some(e=>!e.sent);await this.api(GD_API+'upload/drive/v3/files/'+st.fileId+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(nd)});
+        if(fresh&&nd.push&&PUSH_URL)try{fetch(PUSH_URL+'/ping',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:nd.push}),keepalive:true}).catch(()=>{})}catch(e){}
         st.linked=!!nd.linked;st.given=nd.given;st.amount=nd.amount;st.cur=nd.cur;st.ownerName=nd.ownerName||st.ownerName;st.entries=nd.entries.map(e=>({...e,sent:1}))}
       st.last=Date.now();st.okAt=Date.now();const gotNow=(st.given||[]).length>0;this.status=gotNow||!(st.ofile||st.linked)?'':L(`تم الربط ✓ ولم يرسل ${st.ownerName||'صاحب الحساب'} العهدة بعد`,`Linked ✓ The account owner has not sent the allowance yet`);if(this.tap){this.tap=0;toast(this.status||L('تم التحديث ✓','Updated ✓'))}}
     catch(e){this.status=e&&e.auth?L('اضغط «حدّث» للمتابعة','Tap «Refresh» to continue'):!navigator.onLine?L('لا يوجد اتصال. ما تسجّله محفوظ على هاتفك ويُرسَل عند عودة الإنترنت.','No internet. What you record is kept on your phone and sent later.'):L('تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل.','Could not send now; try again shortly.')}
