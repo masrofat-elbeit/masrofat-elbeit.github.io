@@ -1020,7 +1020,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-27 · 77';
+const VER='2026-12-27 · 78';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1257,7 +1257,7 @@ const joinLink=id=>'https://masrofat-elbeit.github.io/?join='+encodeURIComponent
 const PICK={can:()=>!!GD_API_KEY,
   load(cb){if(window.google&&google.picker)return cb();const sc=document.createElement('script');sc.src='https://apis.google.com/js/api.js';sc.onload=()=>gapi.load('picker',cb);sc.onerror=()=>toast(L('يلزم اتصال بالإنترنت','You need internet'));document.head.appendChild(sc)},
   open(id){this.load(()=>{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('application/json');if(id&&v.setFileIds)v.setFileIds(id);else v.setOwnedByMe(false);
-    new google.picker.PickerBuilder().addView(v).setOAuthToken(DRIVE.token).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setTitle(L('اختر ملف «مصروفاتي» المشترك','Pick the shared Masrofati file'))
+    new google.picker.PickerBuilder().setLocale(LANG==='ar'?'ar':'en').addView(v).setOAuthToken(DRIVE.token).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setTitle(L('اختر ملف «مصروفاتي» المشترك','Pick the shared Masrofati file'))
       .setCallback(d=>{if(d.action===google.picker.Action.PICKED&&d.docs&&d.docs[0]){DRIVE.pj=d.docs[0].id;DRIVE.sync()}}).build().setVisible(true)})}};
 const GD_API='https://www.googleapis.com/';
 let STORE='';try{STORE=localStorage.getItem('masrofat_store')||''}catch(e){} // where the user chose to keep a copy: 'drive' | 'local' | 'account'
@@ -3817,7 +3817,7 @@ async function pfLink(quiet){const p=pfPending();if(!p||!DRIVE.ok())return;const
   try{await DRIVE.api(GD_API+'drive/v3/files/'+p.f+'?fields=id');await ok(p.f)}
   catch(e){if(e&&e.auth){if(!quiet)toast(L('اضغط «اربط» مرة أخرى','Tap «Connect» again'));return}
     if(PICK.can()){PICK.load(()=>{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('application/json');if(v.setFileIds)v.setFileIds(p.f);
-      new google.picker.PickerBuilder().addView(v).setOAuthToken(DRIVE.token).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setTitle(L('اختر ملف مصروف ','Pick the allowance file of ')+x.name)
+      new google.picker.PickerBuilder().setLocale(LANG==='ar'?'ar':'en').addView(v).setOAuthToken(DRIVE.token).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setTitle(L('اختر ملف مصروف ','Pick the allowance file of ')+x.name)
         .setCallback(dd=>{if(dd.action===google.picker.Action.PICKED&&dd.docs&&dd.docs[0])ok(dd.docs[0].id)}).build().setVisible(true)});return}
     if(!p.told){p.told=1;try{localStorage.setItem('masrofat_pf',JSON.stringify(p))}catch(e){}alert(L(`تعذّر فتح ملف مصروف ${x.name} الآن. سيحاول التطبيق مرة أخرى تلقائيًا، وإلى ذلك الحين يمكنك أن تسجّل ${pG(x,'عنها','عنه')}.`,`Could not open ${x.name}'s allowance file now. The app will try again by itself; meanwhile you can record for them.`))}
     else if(!quiet)toast(L('لم يُفتح الملف بعد، وسيحاول التطبيق مرة أخرى','Not opened yet; the app will try again'))}}
@@ -3865,7 +3865,7 @@ function pmBody(){const st=PM.st,me=st.ownerName||L('صاحب الحساب','the
     <button class="btn ghost full" data-act="pmLeave">${L('ليس الآن','Not now')}</button></div>`;
   const ents=[...(st.entries||[])].sort((a,b)=>b.date.localeCompare(a.date));
   return `<div class="pmbox" style="display:flex;flex-direction:column;gap:10px">
-    ${st.needPick?`<div class="lock" style="background:var(--accent-soft);flex-direction:column;align-items:stretch;gap:8px"><span>${L(f?'خطوة أخيرة مرة واحدة: اضغطي «Select» على ملف العهدة.':'خطوة أخيرة مرة واحدة: اضغط «Select» على ملف العهدة.','One last step, once: tap «Select» on the allowance file.')}</span><button class="btn full" data-act="pmPick">${L(f?'اختاري ملف العهدة':'اختر ملف العهدة','Pick the allowance file')}</button></div>`:''}
+    ${st.needPick?`<div class="lock" style="background:var(--accent-soft);flex-direction:column;align-items:stretch;gap:8px"><span>${L(f?'خطوة أخيرة مرة واحدة: اضغطي «اختيار» على ملف العهدة.':'خطوة أخيرة مرة واحدة: اضغط «اختيار» على ملف العهدة.','One last step, once: tap «Select» on the allowance file.')}</span><button class="btn full" data-act="pmPick">${L(f?'اختاري ملف العهدة':'اختر ملف العهدة','Pick the allowance file')}</button></div>`:''}
     ${(st.given||[]).length?`<div class="wtot"><small>${L('عهدة من ','Allowance from ')}${esc(me)}</small><b><span class="num">${fmt(left)}</span> <small>${(((CURS.find(x=>x[0]===st.cur)||[])[1])||esc(st.cur||CUR()))} ${L('متبقية','left')}</small></b><small>${L('وصلك ','You got ')}${fmt((st.given||[]).reduce((a,g)=>a+(+g.amount||0),0))} · ${L(f?'أنفقتِ':'أنفقت','spent')} ${fmt((st.entries||[]).reduce((a,e)=>a+(+e.amount||0),0))}</small></div>`:`<div class="wtot"><small>${L('عهدة من ','Allowance from ')}${esc(me)}</small><b style="font-size:20px">${L('لم تصل العهدة بعد','Not received yet')}</b></div>`}
     ${st.fileId&&!st.linked?`<div class="lock" style="background:var(--accent-soft);flex-direction:column;align-items:stretch;gap:8px"><span>${L(`إذا لم يظهر عند ${esc(me)} ما ${f?'تسجّلينه':'تسجّله'} بعد دقائق، ${f?'أرسلي':'أرسل'} له هذا الرابط.`,`If ${esc(me)} does not see your entries in a few minutes, send this link.`)}</span><button class="btn full" data-act="pmBack">${L('أرسل الرابط إلى ','Send the link to ')}${esc(me)}</button></div>`:''}
     <div class="field"><label for="pmAmt">${f?L('سجّلي مصروفًا','Record spending'):L('سجّل مصروفًا','Record spending')}</label><div class="btnrow"><input id="pmAmt" class="num" inputmode="decimal" placeholder="0" style="flex:1"><input id="pmNote" placeholder="${L('على ماذا؟','On what?')}" style="flex:2"></div></div>
@@ -3876,7 +3876,7 @@ function pmBody(){const st=PM.st,me=st.ownerName||L('صاحب الحساب','the
     <p class="note" style="margin:0">${L(`ما تسجّله هنا يراه ${esc(me)}. أما أموالك الخاصة فتبقى لك، ولا يراها أحد.`,`What you record here is seen by ${esc(me)}. Your own money stays with you; nobody sees it.`)}</p>
     <button class="btn ghost full" data-act="pmLeave">${L('أزل هذه العهدة من هاتفي','Remove this allowance from my phone')}</button></div>`}
 function pmPick(){if(!PICK.can()||!PM.tok)return;PICK.load(()=>{try{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('application/json');if(v.setFileIds)v.setFileIds(PM.st.fileId);else v.setOwnedByMe(false);
-  new google.picker.PickerBuilder().addView(v).setOAuthToken(PM.tok).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setTitle(L('اضغط «Select» على ملف العهدة','Tap «Select» on the allowance file'))
+  new google.picker.PickerBuilder().addView(v).setOAuthToken(PM.tok).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setLocale(LANG==='ar'?'ar':'en').setTitle(L('اضغط «اختيار» على ملف العهدة','Tap «Select» on the allowance file'))
     .setCallback(d=>{if(d.action===google.picker.Action.PICKED){PM.st.needPick=0;PM.keep();PM.sync()}}).build().setVisible(true)}catch(e){}})}
 function pmBanner(){if(!PM.on()||!PM.st.fileId&&!PM.st.seen)return '';const st=PM.st,got=(st.given||[]).length>0;
   return `<button class="bal" type="button" data-act="pmOpen" style="width:100%;text-align:start"><span class="bi">${IC_BILL}</span><div class="w"><b>${L('عهدتك من ','Your allowance from ')}${esc(st.ownerName||L('صاحب الحساب','the account owner'))}</b><small>${got?`${L('المتبقي ','Left ')}<span class="num">${fmt(PM.left())}</span> ${(((CURS.find(x=>x[0]===st.cur)||[])[1])||esc(st.cur||CUR()))}`:L(st.g==='f'?'لم تصل العهدة بعد، اضغطي هنا':'لم تصل العهدة بعد، اضغط هنا','Not received yet, tap here')}</small></div></button>`}
