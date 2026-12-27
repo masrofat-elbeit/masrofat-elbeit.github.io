@@ -811,3 +811,12 @@ Dark-look review of every screen (screenshots with headless Chromium, tools in /
 - privacy.html now says there is one small notifications server that never receives numbers, names or entries.
 - Blocked: the owner's only Cloudflare account (connected to Claude) holds company work (`cg-push`, subdomain `cg-facility`). Do NOT deploy there. Needs a new personal Cloudflare account. Then: create KV, generate VAPID keys (private key only as a Worker secret), upload the Worker, set `PUSH_URL`, bump VER/CACHE, test on two real phones.
 - Tested here: Worker logic in node (valid VAPID signature, rate limit, dead addresses removed, wrong origin refused); app flow in Playwright with a fake Google and fake push service on Chrome and Samsung UAs (button → saved on server → code in custody file → ring on record, no numbers in it → service worker shows the notification). Not tested: real Chrome/Samsung push delivery.
+
+## v85 (built, NOT published): one «+» for the allowance, person edits/deletes, owner only views
+- Person's allowance screen has no input box and no «حدّث»: «+ من العهدة» (gold FAB) opens `pmAdd` (amount, note tiles, «احفظ في عهدة …»). Sending is automatic; one status line («✓ كله وصل إلى …» / «يُرسَل…»). A button appears only when Google needs a tap.
+- Phone with allowance AND own spending: «العهدة | مصروفاتي» switch on Home (`PMV`, starts on «مصروفاتي» every launch); FAB reads «+ مصروف شخصي» or «+ من العهدة». The old chooser `pmChoose` is no longer opened by «+» or quick tiles.
+- Person taps an entry to edit or delete it (or «انقله لمصروفاتي»); «تراجع» toast for 5 s after saving. Sync: entries carry `u` (edit time, newer wins in `unionById`), deletions are ids in `del` on both sides. The owner never edits a person's entries; his sheet says so. «أزل العهدة» moved to Settings.
+- Owner: «🔄 اضغط لتحديث العهدة» when his Google sign-in has expired (home and person sheet).
+- A phone opened from an allowance link starts in Arabic.
+- Tested (fake Google, Chrome + Samsung UA): record, edit 500→50, delete, son with both pots, reopen, expired sign-in; owner sees each in ≤12 s; no double counting.
+- Owner tried it in a private Claude preview (fake Google, 3 phones), built from this branch with an injected fake (not in the repo).
