@@ -24,11 +24,11 @@ let fail=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x!==undefined
    await C(p,'[data-sec]');await sleep(200);ok('no errors',!e.length,e.join(';'));await c.close()}
   // c) allowance spent past its total
   {const m=JSON.parse(JSON.stringify(SEED.mona));const st=JSON.parse(m.masrofat_pm_v1);st.given=[{id:'g',date:'2026-12-01',amount:1000}];st.entries=[{id:'e',date:'2026-12-20',amount:1200,note:'x',sent:1}];m.masrofat_pm_v1=JSON.stringify(st);
-   const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);const t=await T(p);ok('overspent: «صرفت أكثر من العهدة», limit 0, left shows −200',t.includes('صرفت أكثر من العهدة')&&!/حدّك اليوم من العهدة -/.test(t)&&t.includes('-200'));await c.close()}
+   const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);const t=await T(p);ok('overspent: «صرفت أكثر من العهدة», limit 0, left shows −200',t.includes('صرفت أكثر من العهدة')&&!/حدّك اليوم من العهدة -/.test(t)&&t.includes('−200'));await c.close()}
   // e) phone with allowance + own money: overspent allowance shows no minus, and the allowance follows the calendar month (not the salary month)
   {const m=JSON.parse(JSON.stringify(SEED.karim));const st=JSON.parse(m.masrofat_pm_v1);st.given=[{id:'g',date:'2026-12-01',amount:1000}];st.entries=[{id:'e',date:'2026-12-20',amount:1200,note:'x',sent:1}];m.masrofat_pm_v1=JSON.stringify(st);
    const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);await C(p,'[data-act="pmV"][data-v="o"]');await sleep(400);const t=await T(p);
-   ok('both pots, overspent: «صرفت أكثر من العهدة», limit 0, left −200',t.includes('صرفت أكثر من العهدة')&&!/حدّك اليوم من العهدة -/.test(t)&&t.includes('-200'));await c.close()}
+   ok('both pots, overspent: «صرفت أكثر من العهدة», limit 0, left −200',t.includes('صرفت أكثر من العهدة')&&!/حدّك اليوم من العهدة -/.test(t)&&t.includes('−200'));await c.close()}
   {const m=JSON.parse(JSON.stringify(SEED.karim));const a=JSON.parse(m.masrofat_elbeit_app_v1);const op=a.periods.find(x=>!x.end);op.start=new Date(Date.now()-3*864e5).toISOString().slice(0,10);m.masrofat_elbeit_app_v1=JSON.stringify(a);
    const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);await C(p,'[data-act="pmV"][data-v="o"]');await sleep(400);
    const r=await p.evaluate(()=>[...document.querySelectorAll('.bh .mrow span')].map(x=>x.textContent));ok('both pots: allowance card runs from the 1st of the month',/^1 /.test(r[0]||''),JSON.stringify(r));ok('no errors',!e.length,e.join(';'));await c.close()}
@@ -41,7 +41,7 @@ let fail=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x!==undefined
    ok('button now says «موافق»',(await p.evaluate(()=>document.querySelector('[data-act="pmLog"]').textContent.trim()))==='موافق');
    await C(p,'[data-act="pmLog"]');await sleep(500);const s2=await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_pm_v1')));
    ok('after «موافق»: saved, allowance −100',s2.entries.length===2&&s2.given[0].amount-s2.entries.reduce((a,x)=>a+x.amount,0)===-100);
-   const t=await T(p);ok('card shows −100 and «صرفت أكثر من العهدة بـ»',t.includes('-100')&&t.includes('صرفت أكثر من العهدة'));
+   const t=await T(p);ok('card shows −100 and «صرفت أكثر من العهدة بـ»',t.includes('−100')&&t.includes('صرفت أكثر من العهدة'));
    // a new allowance of 1000 covers the minus: 900
    await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('masrofat_pm_v1'));s.given.push({id:'g2',date:'2026-12-28',amount:1000});localStorage.setItem('masrofat_pm_v1',JSON.stringify(s))});await p.reload();await sleep(1500);
    ok('new allowance 1000 → left 900',(await T(p)).includes('900'));ok('no errors',!e.length,e.join(';'));await c.close()}
@@ -53,6 +53,22 @@ let fail=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x!==undefined
   {const m=JSON.parse(JSON.stringify(SEED.karim));const a=JSON.parse(m.masrofat_elbeit_app_v1);a.periods.unshift({id:'old',key:'2026-11',start:'2026-11-01',end:'2026-11-30',salary:{amount:2000,cur:'EGP'},transfers:[],fixed:[],daily:[{id:'o1',date:'2026-11-10',cat:'أخرى',amount:300,note:''}],extra:[]});m.masrofat_elbeit_app_v1=JSON.stringify(a);
    const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);await C(p,'[data-act="pmV"][data-v="m"]');await sleep(300);await C(p,'#mPrev');await sleep(400);await C(p,'[data-act="pmV"][data-v="o"]');await sleep(400);
    const t=await T(p);ok('old month selected → «العهدة» still shows the allowance',t.includes('حدّك اليوم من العهدة')&&!t.includes('المتبقي في نهاية الشهر'));ok('no errors',!e.length,e.join(';'));await c.close()}
+  // i) no allowance yet: no «خلصت» toast, the warning says it comes off the first allowance
+  {const m=JSON.parse(JSON.stringify(SEED.mona));const st=JSON.parse(m.masrofat_pm_v1);st.given=[];st.entries=[];m.masrofat_pm_v1=JSON.stringify(st);
+   const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);await C(p,'#fab');await sleep(300);await C(p,'[data-act="pmPickO"]');await sleep(300);
+   const tt=await p.evaluate(()=>(document.querySelector('.toast,#toast')||{}).textContent||'');ok('no «العهدة خلصت» before any allowance',!tt.includes('خلصت'),tt);
+   await p.fill('#pmAmt','200');await C(p,'[data-act="pmLog"]');await sleep(300);const w=await p.evaluate(()=>(document.getElementById('pmOver')||{}).textContent||'');ok('warning: «لم تصلك عهدة بعد»',w.includes('لم تصلك عهدة بعد'),w);await c.close()}
+  // j) an allowance paid today after a minus: card shows the new left, no red «over today»
+  {const m=JSON.parse(JSON.stringify(SEED.mona));const st=JSON.parse(m.masrofat_pm_v1);const td=await (async()=>new Date().toISOString().slice(0,10))();st.given=[{id:'g',date:'2026-12-01',amount:1000},{id:'g2',date:'__T__',amount:1000}];st.entries=[{id:'e',date:'__T__',amount:1100,note:'x',sent:1}];m.masrofat_pm_v1=JSON.stringify(st);
+   const {c,p,e}=await mk(null);await c.addInitScript(ls=>{if(sessionStorage.getItem('seeded'))return;const T=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);for(const k in ls)localStorage.setItem(k,ls[k].replace(/__T__/g,T));sessionStorage.setItem('seeded','1')},m);
+   await p.goto(B);await sleep(1500);const t=await T(p);ok('new allowance today: left 900, no «أكثر من حدّك»',t.includes('900')&&!t.includes('أكثر من حدّك'));await c.close()}
+  // k) moving a personal expense into the allowance asks first too
+  {const m=JSON.parse(JSON.stringify(SEED.karim));const a=JSON.parse(m.masrofat_elbeit_app_v1);const op=a.periods.find(x=>!x.end);op.daily.push({id:'big1',date:op.start,cat:'أخرى',amount:5000,note:'كبير'});m.masrofat_elbeit_app_v1=JSON.stringify(a);
+   const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);const n0=await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_pm_v1')).entries.length);
+   await p.evaluate(()=>{const x=document.querySelector('[data-edit="daily:big1"]');if(x)x.click()});await sleep(400);const has=await C(p,'[data-act="pmMove"]');await sleep(300);
+   const w=await p.evaluate(()=>(document.getElementById('pmOver')||{}).textContent||'');const n1=await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_pm_v1')).entries.length);
+   ok('move 5000 to the allowance: warning first, nothing moved',has&&w.includes('الزيادة')&&n1===n0,w);
+   await C(p,'[data-act="pmMove"]');await sleep(500);const n2=await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_pm_v1')).entries.length);ok('after «موافق» it moves',n2===n0+1);ok('no errors',!e.length,e.join(';'));await c.close()}
   // d) owner with a valid Google sign-in: refresh on الأشخاص stays
   {const ls={...SEED.owner,masrofat_gd_tok:JSON.stringify({tok:'tok:x',exp:Date.now()+3600e3})};const {c,p,e}=await mk(ls);await p.goto(B);await sleep(1500);
    await C(p,'[data-tab="people"]');await sleep(500);await p.reload();await sleep(2500);ok('owner signed in: refresh keeps الأشخاص',(await p.evaluate(()=>document.querySelector('#app').dataset.tab))==='people');ok('no errors',!e.length,e.join(';'));await c.close()}
