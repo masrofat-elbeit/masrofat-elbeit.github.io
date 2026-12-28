@@ -20,5 +20,7 @@ done
 echo "== 3) «اعرض مثالًا» للعرض بس ومابيتحفظش"; o=$(node "$K/t87.js" 2>&1); echo "$o" | cut -c1-170
 echo "$o" | grep -q "saved has سارة true\|still example? true" && fail=1
 echo "== 4) التحديث بيسيبك في نفس الصفحة"; node "$K/t87r.js" 2>&1 | cut -c1-170
+echo "== 5) نسخة 89: رابط ?k= على موبايل جديد، العهدة | مصروفاتي من أول يوم، «+» بيسأل، عهدة اتصرفت بزيادة، التحديث والمدير داخل بجوجل"
+node "$K/t89.js" 2>&1 | tail -30 | grep -q "T89 OK" || { node "$K/t89.js" 2>&1 | grep "✗"; fail=1; }
 pkill -f "http.server 8765" 2>/dev/null
 [ $fail = 0 ] && echo "✅ كله نجح" || { echo "❌ فيه حاجة فشلت. ماتنشرش."; exit 1; }

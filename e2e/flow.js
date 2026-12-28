@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');const E=require('./e2e.js');const {sleep,click,acts,txt}=E;
 const UA=process.env.UA==='sams'?E.SAMS:E.CHR;const R=[];const log=(...a)=>{const s=a.join(' ');R.push(s);console.log(s)};
 async function ownerSees(op,amt,max){const t0=Date.now();while(Date.now()-t0<max*1000){const s=await E.S(op);const x=(s.people||[])[0];if(x&&x.entries.some(e=>e.amount===amt))return Math.round((Date.now()-t0)/1000);await sleep(1000)}return null}
-const rec=async(pp,a,n)=>{await pp.evaluate(()=>document.querySelector('#overlay [data-act="close"]')?.click());await sleep(300);await pp.evaluate(()=>document.querySelector('#fab').click());await sleep(500);await pp.fill('#pmAmt',a);await pp.fill('#pmNote',n);await click(pp,'[data-act="pmLog"]')};
+const rec=async(pp,a,n)=>{await pp.evaluate(()=>document.querySelector('#overlay [data-act="close"]')?.click());await sleep(300);await pp.evaluate(()=>document.querySelector('#fab').click());await sleep(400);await pp.evaluate(()=>document.querySelector('[data-act="pmPickO"]')?.click());await sleep(500);await pp.fill('#pmAmt',a);await pp.fill('#pmNote',n);await click(pp,'[data-act="pmLog"]')};
 (async()=>{const b=await chromium.launch();const O=await E.ctx(b,'owner@gmail.com',{owner:true});const op=O.p;
  await op.goto(E.BASE);await sleep(2500);
  await click(op,'[data-act="pOpen"][data-id="px1"]');await sleep(400);await click(op,'[data-act="pInviteOpen"]');await sleep(400);
