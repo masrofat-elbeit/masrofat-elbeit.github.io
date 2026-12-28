@@ -73,6 +73,15 @@ let fail=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x!==undefined
    const w=await p.evaluate(()=>(document.getElementById('pmOver')||{}).textContent||'');const n1=await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_pm_v1')).entries.length);
    ok('move 5000 to the allowance: warning first, nothing moved',has&&w.includes('الزيادة')&&n1===n0,w);
    await C(p,'[data-act="pmMove"]');await sleep(500);const n2=await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_pm_v1')).entries.length);ok('after «موافق» it moves',n2===n0+1);ok('no errors',!e.length,e.join(';'));await c.close()}
+  // l) editing an entry made before today's allowance keeps it «before»; the person's own clock decides (st.gs)
+  {const m=JSON.parse(JSON.stringify(SEED.mona));const st=JSON.parse(m.masrofat_pm_v1);const NOW=Date.now();
+   st.given=[{id:'g',date:'2026-12-01',amount:3000},{id:'g2',date:'__T__',at:NOW+300000,amount:1000}];st.gs={g2:NOW-60000};st.entries=[{id:'e1',date:'2026-12-20',amount:2700,note:'x',sent:1,u:1},{id:'e2',date:'__T__',amount:400,note:'y',sent:1,u:NOW-120000}];m.masrofat_pm_v1=JSON.stringify(st);
+   const {c,p,e}=await mk(null);await c.addInitScript(ls=>{if(sessionStorage.getItem('seeded'))return;const T=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);for(const k in ls)localStorage.setItem(k,ls[k].replace(/__T__/g,T));sessionStorage.setItem('seeded','1')},m);
+   await p.goto(B);await sleep(1500);let t=await T(p);ok('owner clock ahead by 5 min does not matter (phone time used): «صرفت اليوم 0»',t.includes('صرفت اليوم 0 من'));
+   await p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='pmEdit';b.dataset.id='e2';document.body.appendChild(b);b.click();b.remove()});await sleep(400);await p.fill('#pmAmt','410');await C(p,'[data-act="pmLog"]');await sleep(600);
+   t=await T(p);ok('edit of the morning entry still counts as before the allowance',t.includes('صرفت اليوم 0 من')&&!t.includes('أكثر من حدّك'));
+   await C(p,'#fab');await sleep(300);await C(p,'[data-act="pmPickO"]');await sleep(300);await p.fill('#pmAmt','50');await C(p,'[data-act="pmLog"]');await sleep(600);
+   ok('a new entry after it counts: «صرفت اليوم 50»',(await T(p)).includes('صرفت اليوم 50'));ok('no errors',!e.length,e.join(';'));await c.close()}
   // d) owner with a valid Google sign-in: refresh on الأشخاص stays
   {const ls={...SEED.owner,masrofat_gd_tok:JSON.stringify({tok:'tok:x',exp:Date.now()+3600e3})};const {c,p,e}=await mk(ls);await p.goto(B);await sleep(1500);
    await C(p,'[data-tab="people"]');await sleep(500);await p.reload();await sleep(2500);ok('owner signed in: refresh keeps الأشخاص',(await p.evaluate(()=>document.querySelector('#app').dataset.tab))==='people');ok('no errors',!e.length,e.join(';'));await c.close()}
