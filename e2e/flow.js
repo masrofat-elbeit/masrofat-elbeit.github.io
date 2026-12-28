@@ -34,7 +34,7 @@ const rec=async(pp,a,n)=>{await pp.evaluate(()=>document.querySelector('#overlay
  if(!(await pp.$('#pmAmt'))){await pp.evaluate(()=>document.querySelector('[data-act="pmOpen"]')?.click());await sleep(600)}
  await rec(pp,'75','مياه');
  log('9 sign-in expired, person tapped «احفظ» 75 once; owner sees it after (s):',await ownerSees(op,75,130),'; Google windows asked:',await pp.evaluate(()=>window.__reqs||0));
- const so2=await E.S(op);const x=so2.people[0];log('8 owner person card: given',x.given.reduce((a,g)=>a+g.amount,0),'entries',x.entries.map(e=>e.amount).join('+'),'; owner daily total',so2.periods[0].daily.reduce((a,d)=>a+d.amount,0),'(must stay',spentBefore,'= no double count)');
+ const so2=await E.S(op);const x=so2.people[0];log('8 owner person card: given',x.given.reduce((a,g)=>a+g.amount,0),'entries',x.entries.map(e=>e.amount).join('+'),'; owner daily total',so2.periods[0].daily.reduce((a,d)=>a+d.amount,0),'(must stay',spentBefore,'= no double count)');{const cf=Object.values(E.F.files).find(f=>f.name.startsWith('masrofati-ohda'));const leak=cf&&/"(gs|ec)"\s*:/.test(cf.content||'');log('10 shared file has no phone-only times (gs/ec):',!leak);if(leak)log('errors: gs/ec leaked into the shared file')}
  log('  person entries',(await E.PMst(pp)).entries.map(e=>e.amount+(e.sent?'✓':'✗')).join(' '));
  log('errors owner',JSON.stringify(op.errs),'person',JSON.stringify(pp.errs));
  require('fs').writeFileSync(E.OUT+'res-'+(process.env.TAG||'x')+'.txt',R.join('\n'));await b.close()})();
