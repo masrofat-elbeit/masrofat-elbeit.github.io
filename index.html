@@ -3967,7 +3967,7 @@ const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,statu
         st.needPick=0;
         const nd=this.doc(d),fresh=(st.entries||[]).some(e=>!e.sent)||st.dz;await this.api(GD_API+'upload/drive/v3/files/'+st.fileId+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(nd)});
         if(fresh&&nd.push&&PUSH_URL)try{fetch(PUSH_URL+'/ping',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:nd.push}),keepalive:true}).catch(()=>{})}catch(e){}
-        st.linked=!!nd.linked;st.given=nd.given;st.amount=nd.amount;st.cur=nd.cur;st.ownerName=nd.ownerName||st.ownerName;st.entries=nd.entries.map(e=>({...e,sent:1}));if(nd.del)st.del=nd.del;delete st.dz}
+        st.linked=!!nd.linked;st.given=nd.given;{st.gs=st.gs||{};const n0=Date.now();(st.given||[]).forEach(g=>{if(!st.gs[g.id])st.gs[g.id]=n0})}st.amount=nd.amount;st.cur=nd.cur;st.ownerName=nd.ownerName||st.ownerName;st.entries=nd.entries.map(e=>({...e,sent:1}));if(nd.del)st.del=nd.del;delete st.dz}
       st.last=Date.now();st.okAt=Date.now();const gotNow=(st.given||[]).length>0;this.status=gotNow||!(st.ofile||st.linked)?'':L(`تم الربط ✓ ولم يرسل ${st.ownerName||'صاحب الحساب'} العهدة بعد`,`Linked ✓ The account owner has not sent the allowance yet`);if(this.tap){this.tap=0;toast(this.status||L('تم التحديث ✓','Updated ✓'))}}
     catch(e){this.status=e&&e.auth?L('اضغط «حدّث» للمتابعة','Tap «Refresh» to continue'):!navigator.onLine?L('لا يوجد اتصال. ما تسجّله محفوظ على هاتفك ويُرسَل عند عودة الإنترنت.','No internet. What you record is kept on your phone and sent later.'):L('تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل.','Could not send now; try again shortly.')}
     this.busy=false;this.keep();this.re()},
@@ -3982,7 +3982,8 @@ function pmOverAsk(t,v,old){const room=PM.left()+old;if(!(v>room+0.001)||t.datas
 /* a minus amount reads «−100» the right way round in Arabic */
 const fmtS=n=>n<0?`<span dir="ltr">−${fmt(-n)}</span>`:fmt(n);
 /* v89: what counts as «spent today» against today's allowance limit: when an allowance arrived today, only what was spent after it (so a new allowance that covers a minus starts clean, and spending after it still counts) */
-function pmTodayOf(st){const gt=(st.given||[]).filter(g=>g.date===TODAY);const at=gt.length?Math.max(...gt.map(g=>+g.at||0)):0;return (st.entries||[]).filter(e=>e.date===TODAY&&(!at||(+e.u||0)>at)).reduce((a,e)=>a+(+e.amount||0),0)}
+/* both times are this phone's own clock: st.gs = when each allowance first reached this phone, st.ec = when each entry was first written here (an edit does not change it) */
+function pmTodayOf(st){const gs=st.gs||{},ec=st.ec||{},gt=(st.given||[]).filter(g=>g.date===TODAY);const at=gt.length?Math.max(...gt.map(g=>+gs[g.id]||+g.at||0)):0;return (st.entries||[]).filter(e=>e.date===TODAY&&(!at||(+ec[e.id]||+e.u||0)>at)).reduce((a,e)=>a+(+e.amount||0),0)}
 function pmCal(){const ms=TODAY.slice(0,8)+'01',me=addDays(addDays(ms,32).slice(0,8)+'01',-1),D=ddiff(ms,me)+1,el=ddiff(ms,TODAY)+1;return {ms,me,D,el,left:Math.max(0,D-el)}}
 function pmDash(){const st=PM.st,G=(st.given||[]).reduce((a,g)=>a+(+g.amount||0),0),lf=PM.left(),tO=(st.entries||[]).filter(e=>e.date===TODAY).reduce((a,e)=>a+(+e.amount||0),0),who=st.ownerName||L('صاحب الحساب','the account owner');
   const {ms,me,D,el,left}=pmCal(),t2=pmTodayOf(st),per=Math.max(0,lf+t2)/(left+1),can=per-t2;
@@ -4036,7 +4037,7 @@ function pmAct(a,t){
   if(a==='pmChooseMine'){closeSheet();PRECAT=t.dataset.cat||null;PREAMT=t.dataset.amt||null;openSheet('daily');return true}
   if(a==='pmMove'){let d=null;S.periods.forEach(p=>{const x=(p.daily||[]).find(y=>y.id===EDIT);if(x)d=x});if(!d){toast(L('تعذّر نقل هذا المصروف، احفظه ثم حاول مرة أخرى','Could not move this expense; save it and try again'));return true}
     if(pmOverAsk(t,+d.amount||0,0))return true;
-    PM.st.entries=[...(PM.st.entries||[]),{id:uid(),date:d.date,amount:+d.amount||0,note:d.note||catN(d.cat),phone:1,u:Date.now()}];S.periods.forEach(p=>{if(p.daily)p.daily=p.daily.filter(y=>y.id!==d.id)});
+    {const mid=uid();PM.st.entries=[...(PM.st.entries||[]),{id:mid,date:d.date,amount:+d.amount||0,note:d.note||catN(d.cat),phone:1,u:Date.now()}];(PM.st.ec=PM.st.ec||{})[mid]=Date.now()}S.periods.forEach(p=>{if(p.daily)p.daily=p.daily.filter(y=>y.id!==d.id)});
     save();PM.keep();closeSheet();render();if(PM.ok())PM.sync();else if(PM.st.fileId&&DRIVE.on&&typeof google!=='undefined'&&google.accounts)PM.connect();toast(PM.st.needPick||!PM.st.last?L('نُقل إلى العهدة ✓ ويُرسَل بعد إتمام الربط','Moved to the allowance ✓; it will be sent once linked'):L('نُقل إلى العهدة ✓','Moved to the allowance ✓'));return true}
   if(a==='pmV'){PMV=t.dataset.v;render();return true}
   if(a==='pmPickO'){fabPickClose();openSheet('pmAdd',{});if((PM.st.given||[]).length&&PM.left()<=0)toast(L('العهدة خلصت. أي مبلغ تسجّله يتخصم من العهدة الجديدة.','The allowance is used up. Anything you record comes off the next allowance.'));return true}
@@ -4051,7 +4052,7 @@ function pmAct(a,t){
   if(a==='pmLog'){const v=numv('#pmAmt');if(!(v>0)){toast(L('اكتب المبلغ','Enter the amount'));return true}
     const note=(($('#pmNote')||{}).value||'').trim(),ed=PMEDIT&&(PM.st.entries||[]).find(x=>x.id===PMEDIT),nid=uid();
     if(pmOverAsk(t,v,ed?+ed.amount||0:0))return true;
-    if(ed){PM.st.entries=PM.st.entries.map(x=>x.id===ed.id?{...x,amount:v,note,u:Date.now(),sent:0}:x)}else PM.st.entries=[...(PM.st.entries||[]),{id:nid,date:TODAY,amount:v,note,phone:1,u:Date.now()}];
+    if(ed){{const ec=PM.st.ec=PM.st.ec||{};if(!ec[ed.id])ec[ed.id]=+ed.u||Date.now()}PM.st.entries=PM.st.entries.map(x=>x.id===ed.id?{...x,amount:v,note,u:Date.now(),sent:0}:x)}else{PM.st.entries=[...(PM.st.entries||[]),{id:nid,date:TODAY,amount:v,note,phone:1,u:Date.now()}];(PM.st.ec=PM.st.ec||{})[nid]=Date.now()}
     PMEDIT=null;PM.keep();buzz();if(document.querySelector('#overlay #pmAmt')&&!document.querySelector('#overlay .pmbox'))closeSheet();
     if(PM.ok()){PM.re();ed?toast(L('تم التعديل ✓','Updated ✓')):toastAct(L('تم الحفظ ✓','Saved ✓'),L('تراجع','Undo'),'pmUndo',nid);PM.sync()}else if(PM.st.fileId&&DRIVE.on&&typeof google!=='undefined'&&google.accounts){PM.re();toast(L('تم الحفظ ✓ ويُرسَل الآن…','Saved ✓ Sending…'));PM.connect()}else{toast(L('تم الحفظ على هاتفك. اضغط «حدّث وأرسل» ليصل.','Saved on your phone. Tap «Refresh and send».'));PM.re()}return true}
   if(a==='pmBack'){window.open('https://wa.me/?text='+encodeURIComponent(L('افتح هذا الرابط ليصلك ما أسجّله في «مصروفاتي»: ','Open this link to receive what I record in Masrofati: ')+PM.backLink()),'_blank');return true}
