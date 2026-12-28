@@ -10,7 +10,7 @@ async function mk(b,role,ua){const c=await b.newContext({viewport:{width:360,hei
  await c.addInitScript(()=>{window.confirm=()=>{localStorage.setItem('__c',String(+(localStorage.getItem('__c')||0)+1));return true};window.alert=()=>{}});
  await c.addInitScript(([s,acct])=>{if(location.protocol!=='http:'||localStorage.getItem('__seeded'))return;localStorage.setItem('__seeded','1');localStorage.setItem('__acct',acct);for(const k in s)localStorage.setItem(k,s[k]);
    for(const k of ['masrofat_gd_tok','masrofat_pm_tok']){const v=localStorage.getItem(k);if(v){const o=JSON.parse(v);o.exp=Date.now()+3.4e6;localStorage.setItem(k,JSON.stringify(o))}}},[SEED[role],role+'@gmail.com']);
- const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));return {c,p}}
+ const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message+' @'+(e.stack||'').split('\n').slice(1,3).join(' ')));return {c,p}}
 const keys=p=>p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('masrofat')));
 const tap=async(p,s)=>{await p.click(s,{timeout:4000})};
 (async()=>{const b=await chromium.launch();
@@ -21,8 +21,33 @@ for(const [nm,ua] of [['chrome',null],['samsung',SAMS]]){console.log('--',nm);
   ok(role+': first tap only asks «متأكد؟», nothing deleted',(await keys(p)).includes('masrofat_pm_v1')&&!(+await p.evaluate(()=>localStorage.getItem('__c')||0)));
   await tap(p,'[data-act="deleteAll"]');await sleep(2500);const k=await keys(p);
   ok(role+': second tap deletes everything on the phone (allowance too)',!k.length,k.join(','));ok(role+': no errors',!p.errs.length,p.errs.join(';'));await c.close()}
+ for(const role of ['karim','mona'])for(const act of ['fresh','reset']){const {c,p}=await mk(b,role,ua);await p.goto(B);await sleep(2500);
+  const S0=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_elbeit_app_v1')||'{}'));const before=JSON.stringify((await S0()).periods||[]);
+  await tap(p,'[data-tab="settings"]');await sleep(500);await tap(p,'[data-open="sg_danger"]');await sleep(700);
+  await tap(p,'[data-act="'+act+'"]');await sleep(1800);ok(role+' «'+(act==='fresh'?'البدء من اليوم':'جرّب ببيانات تجريبية')+'»: first tap only asks',JSON.stringify((await S0()).periods||[])===before);
+  await tap(p,'[data-act="'+act+'"]');await sleep(1500);const ps=(await S0()).periods||[];
+  ok(role+' «'+act+'»: second tap works',act==='fresh'?ps.length===0&&!!(await p.$('#overlay .sheet, #overlay [class*="sheet"]')):ps.length>0&&JSON.stringify(ps)!==before,act+' periods '+ps.length);
+  ok(role+' «'+act+'»: no errors',!p.errs.length,p.errs.join(';'));await c.close()}
  {const {c,p}=await mk(b,'karim',ua);await p.goto(B);await sleep(2500);await tap(p,'[data-tab="settings"]');await sleep(500);
-  await tap(p,'[data-act="pmLeave"]');await sleep(1800);ok('karim: «أزل العهدة» first tap only asks',(await keys(p)).includes('masrofat_pm_v1'));
-  await tap(p,'[data-act="pmLeave"]');await sleep(1200);const st=await p.evaluate(()=>localStorage.getItem('masrofat_pm_v1'));const t=await p.evaluate(()=>document.body.innerText);
-  ok('karim: second tap removes the allowance, own money stays',(!st||st==='null')&&!t.includes('العهدة | مصروفاتي')&&!!JSON.parse(localStorage_=await p.evaluate(()=>localStorage.getItem('masrofat_elbeit_app_v1'))).periods.length);await c.close()}}
+  await tap(p,'[data-act="pmLeave"][data-k="all"]');await sleep(1800);ok('karim: «أزل العهدة» first tap only asks',(await keys(p)).includes('masrofat_pm_v1'));
+  await tap(p,'[data-act="pmLeave"][data-k="all"]');await sleep(1200);const st=await p.evaluate(()=>localStorage.getItem('masrofat_pm_v1'));const t=await p.evaluate(()=>document.body.innerText);
+  ok('karim: second tap removes the allowance, own money stays',(!st||st==='null')&&!t.includes('العهدة | مصروفاتي')&&!!JSON.parse(localStorage_=await p.evaluate(()=>localStorage.getItem('masrofat_elbeit_app_v1'))).periods.length);await c.close()}
+ // one tap, wait 6 s, one more tap: it only asks again, nothing deleted (owner too)
+ for(const role of ['owner','mona']){const {c,p}=await mk(b,role,ua);await p.goto(B);await sleep(2500);
+  await tap(p,'[data-tab="settings"]');await sleep(500);await tap(p,'[data-open="sg_danger"]');await sleep(700);
+  await tap(p,'[data-act="deleteAll"]');await sleep(6500);const txt=await p.evaluate(()=>(document.querySelector('[data-act="deleteAll"]')||{}).textContent||'');
+  ok(role+': after 6 s the button is back to normal',!txt.includes('متأكد'),txt.slice(0,40));
+  await tap(p,'[data-act="deleteAll"]');await sleep(2000);ok(role+': a single tap after 6 s deletes nothing',(await keys(p)).includes('masrofat_elbeit_app_v1')&&!(+await p.evaluate(()=>localStorage.getItem('__c')||0)));
+  await c.close()}
+ // «احذف العهدة دي بس»: the «العهدة» place stays and waits for a new allowance
+ for(const role of ['karim','mona']){const {c,p}=await mk(b,role,ua);await p.goto(B);await sleep(2500);await tap(p,'[data-tab="settings"]');await sleep(500);
+  await tap(p,'[data-act="pmLeave"][data-k="one"]');await sleep(1500);await tap(p,'[data-act="pmLeave"][data-k="one"]');await sleep(1200);
+  const st=await p.evaluate(()=>localStorage.getItem('masrofat_pm_v1'));ok(role+' «دي بس»: allowance removed',!st||st==='null');
+  await tap(p,'[data-tab="home"]');await sleep(600);let t=await p.evaluate(()=>document.body.innerText);
+  ok(role+' «دي بس»: «العهدة | مصروفاتي» stays, «مفيش عهدة دلوقتي»',!!(await p.$('.pmseg'))&&t.includes('مفيش عهدة دلوقتي'));
+  await p.reload();await sleep(2000);ok(role+' «دي بس»: still there after refresh',!!(await p.$('.pmseg')));
+  await tap(p,'[data-act="pmV"][data-v="m"]');await sleep(500);t=await p.evaluate(()=>document.body.innerText);ok(role+' «مصروفاتي» still opens',!t.includes('مفيش عهدة دلوقتي'));
+  await tap(p,'[data-act="pmV"][data-v="o"]');await sleep(400);if(await p.isVisible('#fab')){await tap(p,'#fab');await sleep(400);t=await p.evaluate(()=>document.body.innerText);ok(role+' «+» on empty «العهدة» explains',t.includes('مفيش عهدة دلوقتي. اختار'))}
+  await tap(p,'[data-tab="settings"]');await sleep(500);await tap(p,'[data-act="pmLeave"][data-k="slot"]');await sleep(800);await tap(p,'[data-tab="home"]');await sleep(500);
+  ok(role+' «شيل خانة العهدة» → «مصروفاتي» only',!(await p.$('.pmseg')));ok(role+' no errors',!p.errs.length,p.errs.join(';'));await c.close()}}
 await b.close();console.log(bad?'T89D FAIL':'T89D OK');process.exit(bad?1:0)})();
