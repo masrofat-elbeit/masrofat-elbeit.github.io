@@ -3047,7 +3047,11 @@ let LASTF=null;
 function closeSheet(fromBack){if(!sheetOpen())return;LOOK0=null;VOICE.stop();$('#overlay').innerHTML='';try{if(LASTF&&document.contains(LASTF))LASTF.focus({preventScroll:true})}catch(e){}LASTF=null;setTimeout(()=>{SYNC.flush();DRIVE.flush()},50);
   document.documentElement.classList.remove('modal');NAVSHEET=null;saveNav();
   if(!fromBack&&history.state&&history.state.sheet){SKIP_POP=true;try{history.back()}catch(e){SKIP_POP=false}}}
-function arm(t,msg){if(t.dataset.sure)return false;t.dataset.sure='1';const b=t.querySelector('b')||t,o=b.innerHTML;b.textContent=msg;clearTimeout(t._st);t._st=setTimeout(()=>{if(document.contains(t)){delete t.dataset.sure;b.innerHTML=o}},4000);return true}
+let ARM=null;const armKey=t=>[t.dataset.act||'',t.dataset.id||'',t.dataset.k||''].join('|');
+function armShow(){if(!ARM||Date.now()>ARM.until)return;document.querySelectorAll('[data-act]').forEach(t=>{if(armKey(t)===ARM.k&&!t.dataset.sure){t.dataset.sure='1';const b=t.querySelector('b')||t;b.textContent=ARM.msg}})}
+new MutationObserver(()=>{if(ARM&&Date.now()<=ARM.until)armShow()}).observe(document.documentElement,{childList:true,subtree:true});
+function arm(t,msg){const k=armKey(t);if(t.dataset.sure||(ARM&&ARM.k===k&&Date.now()<=ARM.until)){ARM=null;return false}
+  ARM={k,msg,until:Date.now()+5000};t.dataset.sure='1';const b=t.querySelector('b')||t,o=b.innerHTML;b.textContent=msg;clearTimeout(t._st);t._st=setTimeout(()=>{ARM=null;if(document.contains(t)){delete t.dataset.sure;b.innerHTML=o}},5000);return true}
 let SKIP_POP=false, NAVSHEET=null, EXIT_AT=0;
 /* remember where the user is, so a refresh keeps the same page */
 function saveNav(){try{sessionStorage.setItem('masrofat_nav',JSON.stringify({tab,curId,sheet:NAVSHEET,y:Math.round(scrollY),pv:PMV}))}catch(e){}}
@@ -4057,7 +4061,7 @@ function pmAct(a,t){
     PMEDIT=null;PM.keep();buzz();if(document.querySelector('#overlay #pmAmt')&&!document.querySelector('#overlay .pmbox'))closeSheet();
     if(PM.ok()){PM.re();ed?toast(L('تم التعديل ✓','Updated ✓')):toastAct(L('تم الحفظ ✓','Saved ✓'),L('تراجع','Undo'),'pmUndo',nid);PM.sync()}else if(PM.st.fileId&&DRIVE.on&&typeof google!=='undefined'&&google.accounts){PM.re();toast(L('تم الحفظ ✓ ويُرسَل الآن…','Saved ✓ Sending…'));PM.connect()}else{toast(L('تم الحفظ على هاتفك. اضغط «حدّث وأرسل» ليصل.','Saved on your phone. Tap «Refresh and send».'));PM.re()}return true}
   if(a==='pmBack'){window.open('https://wa.me/?text='+encodeURIComponent(L('افتح هذا الرابط ليصلك ما أسجّله في «مصروفاتي»: ','Open this link to receive what I record in Masrofati: ')+PM.backLink()),'_blank');return true}
-  if(a==='pmLeave'){if(PM.st&&PM.st.fileId&&!t.dataset.sure){t.dataset.sure='1';t.textContent=L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Tap again');return true}
+  if(a==='pmLeave'){if(PM.st&&PM.st.fileId&&arm(t,L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Tap again')))return true
     PM.st=null;PM.tok=null;PM.exp=0;try{localStorage.removeItem('masrofat_pm_tok')}catch(e){}PM.keep();closeSheet();render();return true}
   return false}
 /* ---------- books (preview) ---------- */
@@ -4097,7 +4101,7 @@ function bkAct(a,t){
   if(a==='bkGo'){S.book=t.dataset.id;save();render();scrollTo(0,0);return true}
   if(a==='bkAdd'){const n=(($('#bkIn')||{}).value||'').trim();if(!n)return true;bkEnsure();S.books.push({id:uid(),name:n,c:BKCOL[S.books.length%BKCOL.length]});save();openSheet('sg_books');render();return true}
   if(a==='bkSuggest'){bkEnsure();S.books.push({id:'mine',name:'فلوسي',c:BKCOL[1],priv:1},{id:'proj',name:'المشروع',c:BKCOL[2]});save();openSheet('sg_books');render();return true}
-  if(a==='bkDel'){const id=t.dataset.id;if(!t.dataset.sure){t.dataset.sure='1';t.textContent=L('مصروفاته ستنتقل إلى «مصروف البيت». اضغط مرة أخرى','Its entries move to the home book. Tap again');return true}
+  if(a==='bkDel'){const id=t.dataset.id;if(arm(t,L('مصروفاته ستنتقل إلى «مصروف البيت». اضغط مرة أخرى','Its entries move to the home book. Tap again')))return true;
     S.periods.forEach(p=>p.daily.forEach(d=>{if(d.bk===id)delete d.bk}));S.books=S.books.filter(b=>b.id!==id);if(S.book===id)S.book=BKH;save();openSheet('sg_books');render();return true}
   return false}
 /* ---------- render ---------- */
