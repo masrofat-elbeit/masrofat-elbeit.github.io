@@ -44,10 +44,11 @@ for(const [nm,ua] of [['chrome',null],['samsung',SAMS]]){console.log('--',nm);
   await tap(p,'[data-act="pmLeave"][data-k="one"]');await sleep(1500);await tap(p,'[data-act="pmLeave"][data-k="one"]');await sleep(1200);
   const st=await p.evaluate(()=>localStorage.getItem('masrofat_pm_v1'));ok(role+' «دي بس»: allowance removed',!st||st==='null');
   await tap(p,'[data-tab="home"]');await sleep(600);let t=await p.evaluate(()=>document.body.innerText);
-  ok(role+' «دي بس»: «العهدة | مصروفاتي» stays, «مفيش عهدة دلوقتي»',!!(await p.$('.pmseg'))&&t.includes('مفيش عهدة دلوقتي'));
+  ok(role+' «دي بس»: «العهدة | مصروفاتي» stays, «مفيش عهدة دلوقتي»',!!(await p.$('.pmseg'))&&t.includes('لا توجد عهدة الآن'));
   await p.reload();await sleep(2000);ok(role+' «دي بس»: still there after refresh',!!(await p.$('.pmseg')));
-  await tap(p,'[data-act="pmV"][data-v="m"]');await sleep(500);t=await p.evaluate(()=>document.body.innerText);ok(role+' «مصروفاتي» still opens',!t.includes('مفيش عهدة دلوقتي'));
-  await tap(p,'[data-act="pmV"][data-v="o"]');await sleep(400);if(await p.isVisible('#fab')){await tap(p,'#fab');await sleep(400);t=await p.evaluate(()=>document.body.innerText);ok(role+' «+» on empty «العهدة» explains',t.includes('مفيش عهدة دلوقتي. اختار'))}
+  await tap(p,'[data-act="pmV"][data-v="m"]');await sleep(500);t=await p.evaluate(()=>document.body.innerText);ok(role+' «مصروفاتي» still opens',!t.includes('لا توجد عهدة الآن'));
+  await tap(p,'[data-act="pmV"][data-v="o"]');await sleep(400);if(await p.isVisible('#fab')){await tap(p,'#fab');await sleep(400);t=await p.evaluate(()=>document.body.innerText);ok(role+' «+» on empty «العهدة» explains',t.includes('لا توجد عهدة الآن. اختر'))}
+  if(role==='karim'){await tap(p,'[data-tab="reports"]');await sleep(500);await tap(p,'#fab');await sleep(500);ok('karim: «+» on another page records own money',await p.isVisible('#fAmt'));await p.keyboard.press('Escape');await sleep(300)}
   await tap(p,'[data-tab="settings"]');await sleep(500);await tap(p,'[data-act="pmLeave"][data-k="slot"]');await sleep(800);await tap(p,'[data-tab="home"]');await sleep(500);
   ok(role+' «شيل خانة العهدة» → «مصروفاتي» only',!(await p.$('.pmseg')));ok(role+' no errors',!p.errs.length,p.errs.join(';'));await c.close()}}
 await b.close();console.log(bad?'T89D FAIL':'T89D OK');process.exit(bad?1:0)})();
