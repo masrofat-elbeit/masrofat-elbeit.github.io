@@ -1031,7 +1031,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-28 · 86';
+const VER='2026-12-28 · 87';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1514,7 +1514,7 @@ function installSteps(){
   if(window.matchMedia&&matchMedia('(pointer: coarse)').matches)return L(`<ol class="steps"><li>افتح قائمة المتصفح (⋮ أو ☰).</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>`,`<ol class="steps"><li>Open the browser menu (⋮ or ☰).</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`);
   return L(`<ol class="steps"><li>على الحاسوب: اضغط أيقونة التثبيت في نهاية شريط العنوان، أو ⋯ ← <b>«التطبيقات»</b> ← <b>«تثبيت»</b>.</li><li>على الهاتف: افتح الرابط نفسه في متصفح الهاتف، ثم من القائمة اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>`,`<ol class="steps"><li>On a computer: click the install icon at the end of the address bar, or ⋯ → <b>Apps</b> → <b>Install</b>.</li><li>On a phone: open the same link in the phone's browser, then choose <b>Add to Home screen</b> from the menu.</li></ol>`);
 }
-function keepMine(next){next.profile=S.profile;if(S.books&&S.books.length>1){next.books=S.books;next.book=BKH}if(S.dist)next.dist=S.dist;if(S.srcInfo)next.srcInfo=S.srcInfo;if(S.people&&S.people.length)next.people=S.people.map(x=>({...x,given:[],entries:[]}));if(S.srcs){next.srcs=[...S.srcs];next.extraSrc=[...S.srcs]}if(S.income)next.income=S.income;next.lang=S.lang;next.cur=S.cur||CURC();next.skin=S.skin;next.tint=S.tint;next.cards=S.cards;next.nav=S.nav;next.voiceAuto=S.voiceAuto;next.voiceSave=S.voiceSave;next.voiceLang=S.voiceLang;if(S.vEn)next.vEn=S.vEn;next.rateAuto=S.rateAuto;if(S.rateAuto&&RATE.buy)next.rate=RATE.buy;return next}
+function keepMine(next){exExit();next.profile=S.profile;if(S.books&&S.books.length>1){next.books=S.books;next.book=BKH}if(S.dist)next.dist=S.dist;if(S.srcInfo)next.srcInfo=S.srcInfo;if(S.people&&S.people.length)next.people=S.people.map(x=>({...x,given:[],entries:[]}));if(S.srcs){next.srcs=[...S.srcs];next.extraSrc=[...S.srcs]}if(S.income)next.income=S.income;next.lang=S.lang;next.cur=S.cur||CURC();next.skin=S.skin;next.tint=S.tint;next.cards=S.cards;next.nav=S.nav;next.voiceAuto=S.voiceAuto;next.voiceSave=S.voiceSave;next.voiceLang=S.voiceLang;if(S.vEn)next.vEn=S.vEn;next.rateAuto=S.rateAuto;if(S.rateAuto&&RATE.buy)next.rate=RATE.buy;return next}
 
 let curId=(S.periods[S.periods.length-1]||{}).id, tab='home', filter='*', QUICK=false, FSEG='all';
 const UNLOCKED=new Set();
@@ -2083,6 +2083,8 @@ function fabPickClose(){const x=document.getElementById('fabPick');if(x)x.remove
 function fabPick(){if(document.getElementById('fabPick')){fabPickClose();return}const me=PM.st.ownerName||L('صاحب الحساب','the account owner'),d=document.createElement('div');d.id='fabPick';
   const o=`<button type="button" class="fp o" data-act="pmPickO">${L('من عهدة ','From ')}${esc(me)}</button>`,m=`<button type="button" class="fp" data-act="pmPickM">${L('من مصروفاتي','From my money')}</button>`;
   d.innerHTML=pmMode()==='o'?o+m:m+o;document.body.appendChild(d)}
+document.addEventListener('click',e=>{if(!EXP)return;const t=e.target.closest('button,[data-act],[data-open],[data-edit]');if(!t)return;const a=t.dataset.act;
+  if(t.dataset.tab||['pOpen','exOut','close','back'].includes(a))return;e.stopPropagation();e.preventDefault();toast(L('هذا مثال للعرض فقط. اضغط «اخرج من المثال».','This is only an example. Tap «Leave the example».'))},true);
 document.addEventListener('click',e=>{if(document.getElementById('fabPick')&&!e.target.closest('#fabPick,#fab'))fabPickClose()},true);
 function pmSeg(){return `<div class="seg pmseg"><button type="button" data-act="pmV" data-v="o" class="${pmMode()==='o'?'on o':''}">${L('العهدة','Allowance')}</button><button type="button" data-act="pmV" data-v="m" class="${pmMode()==='m'?'on':''}">${L('مصروفاتي','My spending')}</button></div>`}
 function home(){if(pmBoth()){if(pmMode()==='o'){let top='';try{const c=calc();top=topFor(c,!!(c.p&&c.p.end))}catch(e){}return `<section>${pmSeg()}${top}${pmView(1)}</section>`}return `<section style="padding-bottom:0">${pmSeg()}</section>`+home0()}return home0()}
@@ -3625,13 +3627,14 @@ function peopleHome(){if(!peopleOn())return '';const ps=S.people||[];
   <div class="card list">${ps.map(pRow).join('')}</div></section>`}
 function people(){const ps=S.people||[];
   if(!ps.length)return `<section>${pIntro()}</section>`;
+  const exb=EXP?`<section><div class="lock" style="background:var(--accent-soft);display:flex;align-items:center;gap:10px"><span style="flex:1">${L('هذا مثال للعرض فقط. لا يُحفظ منه شيء.','This is only an example. Nothing is saved.')}</span><button class="chip" data-act="exOut">${L('اخرج من المثال','Leave the example')}</button></div></section>`:'';
   const t=ps.reduce((a,x)=>{const s=pStat(x);a.g+=s.given;a.s+=s.spent;a.l+=s.left;return a},{g:0,s:0,l:0});
-  return `<section><div class="stats">
+  return `${exb}<section><div class="stats">
     <div class="stat"><span>${L('صُرف هذا الشهر','Given this month')}</span><b>${egp(t.g)}</b></div>
     <div class="stat"><span>${L('أنفقوا منه','They spent')}</span><b>${egp(t.s)}</b></div>
     <div class="stat"><span>${L('المتبقي معهم','Left with them')}</span><b>${egp(t.l)}</b></div></div></section>
   <section><div class="card list">${ps.map(pRow).join('')}</div>
-  <div class="btnrow" style="margin-top:12px"><button class="btn" data-act="pPayAll" style="flex:2">${L('اصرف للجميع','Pay all')}</button><button class="btn ghost" data-open="pAdd" style="flex:1">+ ${L('شخص','Person')}</button></div>
+  ${EXP?`<button class="btn full" data-act="exOut" style="margin-top:12px">${L('اخرج من المثال','Leave the example')}</button>`:`<div class="btnrow" style="margin-top:12px"><button class="btn" data-act="pPayAll" style="flex:2">${L('اصرف للجميع','Pay all')}</button><button class="btn ghost" data-open="pAdd" style="flex:1">+ ${L('شخص','Person')}</button></div>`}
   <p class="note">${L('يرى كل شخص عهدته فقط، ولا تظهر مصروفاتك ودخلك ومصروفات الآخرين لأحد.','Each person sees only their own allowance. Your spending, income and the others stay private.')}</p></section>`}
 function pFromChips(){return `<div class="chips bfrom" id="pFrom" role="group" style="flex-wrap:wrap" aria-label="${L('من أي محفظة تصرفه؟','Paid from')}"><button class="chip" data-pick="cash">${L('المال الذي معك','Your cash')}</button>${S.wallets.map(w=>`<button class="chip" data-pick="${w.id}">${esc(w.name)}</button>`).join('')}</div>`}
 function pSheet(kind,o){
@@ -3751,17 +3754,26 @@ function srcRows(p){const ex=(p&&p.extra)||[],list=S.srcs||[];if(INC()!=='multi'
   return `<section><h2>${L('مصادر دخلك','Your income sources')} <span class="sub">${L('الإجمالي ','Total ')}${fmt(tot)} ${CUR()}</span></h2><div class="card list">${rows.join('')||`<p class="note" style="margin:8px 0">${L('أضف مصادرك من الإعدادات ← العملة والدخل','Add your sources in Settings → Currency and income')}</p>`}</div>${p&&!p.end?`<div class="btnrow" style="margin-top:10px"><button class="btn" data-open="extra" style="flex:1">${L('سجّل دخلًا من مصدر','Record income from a source')}</button></div>`:''}</section>`}
 function pAddDaily(amount,note,from){const op=openP();if(!op)return;if(!S.cats.includes(PCAT))S.cats.push(PCAT);
   const rec={id:uid(),date:TODAY<op.start?op.start:TODAY,cat:PCAT,amount,note};if(W(from)){rec.from=from;if(W(from).cur)rec.fxr=RATEOF(W(from).cur)||undefined}op.daily.push(rec)}
-function pExample(){const op=openP();if(!op){toast(L('ابدأ شهرك أولًا','Start your month first'));return}
+/* v87: «اعرض مثالًا» is a look only. The four pretend people live in memory: nothing is saved, synced or added to the month's spending, and leaving the people page (or «اخرج من المثال») brings back what was there. */
+let EXP=null;
+const EXN=[['سارة','الزوجة',12000],['يوسف','ابن',1500],['ملك','ابنة',1000],['فاطمة','عاملة في البيت',5000]];
+function pExample(){const op=openP();if(!op){toast(L('ابدأ شهرك أولًا','Start your month first'));return}if(EXP)return;
   const d=k=>{const x=addDays(TODAY,-k);return x<op.start?op.start:x};
-  const mk=(name,role,g,amount,mode,ents)=>({id:uid(),name,role,g,amount,mode,given:[{id:uid(),date:op.start,amount}],entries:ents.map(e=>({id:uid(),date:d(e[0]),note:e[1],amount:e[2],by:mode==='owner'?((S.profile&&S.profile.name)||L('أنت','You')):name}))});
+  const mk=(name,role,g,amount,mode,ents)=>({id:uid(),ex:1,name,role,g,amount,mode,given:[{id:uid(),date:op.start,amount}],entries:ents.map(e=>({id:uid(),date:d(e[0]),note:e[1],amount:e[2],by:mode==='owner'?((S.profile&&S.profile.name)||L('أنت','You')):name}))});
+  const real={people:S.people,dist:S.dist,has:{people:'people' in S,dist:'dist' in S}};EXP=real;
+  Object.defineProperty(S,'toJSON',{configurable:true,enumerable:false,value:function(){const o=Object.assign({},this);if(real.has.people)o.people=real.people;else delete o.people;if(real.has.dist)o.dist=real.dist;else delete o.dist;return o}});
   S.people=[mk('سارة','الزوجة','f',12000,'self',[[2,'سوبر ماركت',1850],[4,'صيدلية',420],[7,'ملابس الأولاد',3200],[12,'خضار وفاكهة',640],[18,'رحلة المدرسة',900]]),
     mk('يوسف','ابن','m',1500,'self',[[3,'كتب',350],[8,'نزهة مع أصدقائه',400],[15,'كارت شحن',100]]),
     mk('ملك','ابنة','f',1000,'owner',[[4,'أدوات رسم',280],[13,'حلويات المدرسة',150]]),
     mk('فاطمة','عاملة في البيت','f',5000,'self',[[5,'منظفات',650],[16,'مواصلات',300]])];
-  if(!S.cats.includes(PCAT))S.cats.push(PCAT);
-  S.people.forEach(x=>op.daily.push({id:uid(),date:op.start,cat:PCAT,amount:x.amount,note:L('مصروف ','Allowance · ')+x.name}));
-  S.dist='people';save();render();toast(L('هذا مثال: الزوجة وابن وابنة وعاملة البيت. اضغط على أي شخص لترى مصروفه.','An example: a wife, two kids and a helper. Tap anyone to see their allowance.'))}
+  S.dist='people';go('people')}
+function exExit(){if(!EXP)return;const r=EXP;EXP=null;delete S.toJSON;if(r.has.people)S.people=r.people;else delete S.people;if(r.has.dist)S.dist=r.dist;else delete S.dist}
+/* the example used to be saved as real data (v86 and before): take it out once, with the four «مصروف …» lines it added to the month */
+function exLegacy(){const ps=S.people||[];if(ps.length!==4||!EXN.every((e,k)=>ps[k]&&ps[k].name===e[0]&&ps[k].role===e[1]&&+ps[k].amount===e[2]&&!ps[k].fileId&&(ps[k].given||[]).length===1))return;
+  S.people=[];
+  S.periods.forEach(p=>{p.daily=p.daily.filter(d=>!(d.cat===PCAT&&EXN.some(e=>(d.note==='مصروف '+e[0]||d.note==='Allowance · '+e[0])&&+d.amount===e[2])))});save()}
 function pAct(a,t){const id=t.dataset.id,x=id&&PP(id);
+  if(a==='exOut'){exExit();go('home');return true}
   if(a==='pushOn'){PUSH.start(x);return true}
   if(a==='pRenew'){DRIVE.connect();return true}
   if(a==='pOpen'&&x){openSheet('person',x);if(x.fileId&&DRIVE.linked()){if(DRIVE.ok())pQuick();else DRIVE.connect()}return true}
@@ -4061,6 +4073,7 @@ const TABS=[
 ];
 function render(){const sw=bkSwap();try{return render0()}finally{if(sw)bkUnswap()}}
 function render0(){
+  if(EXP&&tab!=='people')exExit();
   SALCUR=null;{const op=S.periods.find(q=>!q.end);if(op&&!isRO(op)&&(yearlyIn(op)|syncWeekly(op)))save()}
   const html=document.documentElement; html.lang=LANG; html.dir=DIR(); applyTheme(); applyLook();
   document.title=L('مصروفاتي','Masrofati');
@@ -4594,6 +4607,7 @@ let HERO_DONE=false;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;bh.classList.add('intro');setTimeout(()=>bh.classList.remove('intro'),2200);
   const tx=n.textContent,v=+tx.replace(/[^\d]/g,'');if(!v||HIDE)return;const t0=performance.now(),D=950;
   const st=t=>{if(!n.isConnected)return;const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);n.textContent=p<1?Math.round(v*e).toLocaleString('en-US'):tx;if(p<1)requestAnimationFrame(st)};requestAnimationFrame(st)}}
+try{exLegacy()}catch(e){}
 render();
 if(SC[1]==='add'&&P()&&!isRO())PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openSheet('daily')},300));
 try{if(S.periods.length&&localStorage.getItem('masrofat_seen')!==NEW_V){localStorage.setItem('masrofat_seen',NEW_V);PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openSheet('whatsnew')},1400))}else if(!S.periods.length)localStorage.setItem('masrofat_seen',NEW_V)}catch(e){}
