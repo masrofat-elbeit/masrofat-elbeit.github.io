@@ -4591,7 +4591,7 @@ const SC=(location.search.match(/[?&](add|tab)=(\w+)/)||[]);if(SC[1]){history.re
   if(j&&DRIVE.on){if(DRIVE.st.fileId===j){try{localStorage.removeItem('masrofat_join')}catch(e){}return}JOIN=j;DRIVE.loadLib();PIN.whenOpen(()=>setTimeout(()=>{if(!sheetOpen())openSheet('join')},900))}})();
 if(/[?&]install=1/.test(location.search)&&!isStandalone()){history.replaceState(null,'',location.pathname);setTimeout(()=>{if(!sheetOpen())openSheet('install')},1500)}
 let NAV0=null, REOPEN=false;try{NAV0=JSON.parse(sessionStorage.getItem('masrofat_nav')||'null')}catch(e){}
-if(NAV0&&['home','daily','fixed','reports','money','wallets','settings'].includes(NAV0.tab)){tab=NAV0.tab;if(NAV0.curId&&S.periods.find(x=>x.id===NAV0.curId))curId=NAV0.curId}
+if(NAV0&&['home','daily','fixed','reports','money','wallets','settings','people'].includes(NAV0.tab)){tab=NAV0.tab;if(NAV0.curId&&S.periods.find(x=>x.id===NAV0.curId))curId=NAV0.curId}
 try{const st=history.state;
   if(st&&st.app){ // refreshed: keep the history we already have
     if(st.sheet&&NAV0&&NAV0.sheet){history.replaceState({app:1,tab,sheet:1},'');REOPEN=true}
