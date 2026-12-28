@@ -59,9 +59,13 @@ let fail=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x!==undefined
    const tt=await p.evaluate(()=>(document.querySelector('.toast,#toast')||{}).textContent||'');ok('no «العهدة خلصت» before any allowance',!tt.includes('خلصت'),tt);
    await p.fill('#pmAmt','200');await C(p,'[data-act="pmLog"]');await sleep(300);const w=await p.evaluate(()=>(document.getElementById('pmOver')||{}).textContent||'');ok('warning: «لم تصلك عهدة بعد»',w.includes('لم تصلك عهدة بعد'),w);await c.close()}
   // j) an allowance paid today after a minus: card shows the new left, no red «over today»
-  {const m=JSON.parse(JSON.stringify(SEED.mona));const st=JSON.parse(m.masrofat_pm_v1);const td=await (async()=>new Date().toISOString().slice(0,10))();st.given=[{id:'g',date:'2026-12-01',amount:1000},{id:'g2',date:'__T__',amount:1000}];st.entries=[{id:'e',date:'__T__',amount:1100,note:'x',sent:1}];m.masrofat_pm_v1=JSON.stringify(st);
+  {const m=JSON.parse(JSON.stringify(SEED.mona));const st=JSON.parse(m.masrofat_pm_v1);const td=await (async()=>new Date().toISOString().slice(0,10))();const NOW=Date.now();st.given=[{id:'g',date:'2026-12-01',amount:1000},{id:'g2',date:'__T__',at:NOW,amount:1000}];st.entries=[{id:'e',date:'__T__',amount:1100,note:'x',sent:1,u:NOW-60000}];m.masrofat_pm_v1=JSON.stringify(st);
    const {c,p,e}=await mk(null);await c.addInitScript(ls=>{if(sessionStorage.getItem('seeded'))return;const T=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);for(const k in ls)localStorage.setItem(k,ls[k].replace(/__T__/g,T));sessionStorage.setItem('seeded','1')},m);
-   await p.goto(B);await sleep(1500);const t=await T(p);ok('new allowance today: left 900, no «أكثر من حدّك»',t.includes('900')&&!t.includes('أكثر من حدّك'));await c.close()}
+   await p.goto(B);await sleep(1500);const t=await T(p);ok('new allowance today: left 900, no «أكثر من حدّك»',t.includes('900')&&!t.includes('أكثر من حدّك'));
+   const lim0=await p.evaluate(()=>+((document.querySelector('.bh .bv .num')||{}).textContent||'0').replace(/[^\d]/g,''));
+   await C(p,'#fab');await sleep(300);await C(p,'[data-act="pmPickO"]');await sleep(300);await p.fill('#pmAmt','100');await C(p,'[data-act="pmLog"]');await sleep(600);
+   const t3=await T(p);const lim1=await p.evaluate(()=>+((document.querySelector('.bh .bv .num')||{}).textContent||'0').replace(/[^\d]/g,''));
+   ok('spending after the new allowance still counts today (limit goes down by 100, «صرفت اليوم 100»)',lim0-lim1===100&&t3.includes('صرفت اليوم 100'),lim0+' → '+lim1);await c.close()}
   // k) moving a personal expense into the allowance asks first too
   {const m=JSON.parse(JSON.stringify(SEED.karim));const a=JSON.parse(m.masrofat_elbeit_app_v1);const op=a.periods.find(x=>!x.end);op.daily.push({id:'big1',date:op.start,cat:'أخرى',amount:5000,note:'كبير'});m.masrofat_elbeit_app_v1=JSON.stringify(a);
    const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);const n0=await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_pm_v1')).entries.length);
