@@ -193,6 +193,7 @@ nav.tabs div{max-width:460px;margin:0 auto;display:grid;grid-template-columns:re
 nav.tabs button{border:0;background:none;padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;line-height:1.2;text-align:center;color:var(--muted);min-height:56px}
 nav.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
 nav.tabs button.on{color:var(--accent-text);font-weight:700}
+nav.tabs[data-n="8"] button{font-size:9.5px!important;padding-left:0;padding-right:0;letter-spacing:-.2px}
 
 .scrim{position:fixed;inset:0;background:rgba(15,14,11,.5);z-index:20}
 .sheet{position:fixed;bottom:0;left:0;right:0;z-index:21;display:flex;justify-content:center}
@@ -1520,7 +1521,7 @@ let curId=(S.periods[S.periods.length-1]||{}).id, tab='home', filter='*', QUICK=
 const UNLOCKED=new Set();
 const $=s=>document.querySelector(s);
 let HIDE=false;try{HIDE=localStorage.getItem('masrofat_hide')==='1'}catch(e){} // device only: hide every amount with one tap
-const fmt=n=>HIDE?'•••':Math.round(n).toLocaleString('en-US');
+const fmt=n=>HIDE?'•••':Math.round(n)<0?'\u2066\u2212'+Math.round(-n).toLocaleString('en-US')+'\u2069':Math.round(n).toLocaleString('en-US');
 const egp=n=>`<span class="num">${fmt(n)}</span> <small class="u">${CUR()}</small>`;
 const usd=n=>`<span class="num">$${fmt(n)}</span>`;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -3967,7 +3968,7 @@ const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,statu
         st.needPick=0;
         const nd=this.doc(d),fresh=(st.entries||[]).some(e=>!e.sent)||st.dz;await this.api(GD_API+'upload/drive/v3/files/'+st.fileId+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(nd)});
         if(fresh&&nd.push&&PUSH_URL)try{fetch(PUSH_URL+'/ping',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:nd.push}),keepalive:true}).catch(()=>{})}catch(e){}
-        st.linked=!!nd.linked;st.given=nd.given;{st.gs=st.gs||{};const n0=Date.now();(st.given||[]).forEach(g=>{if(!st.gs[g.id])st.gs[g.id]=n0});const gi=new Set((st.given||[]).map(g=>g.id)),ei=new Set((st.entries||[]).map(e=>e.id));for(const k in st.gs)if(!gi.has(k))delete st.gs[k];if(st.ec)for(const k in st.ec)if(!ei.has(k))delete st.ec[k]}st.amount=nd.amount;st.cur=nd.cur;st.ownerName=nd.ownerName||st.ownerName;st.entries=nd.entries.map(e=>({...e,sent:1}));if(nd.del)st.del=nd.del;delete st.dz}
+        st.linked=!!nd.linked;st.given=nd.given;{st.gs=st.gs||{};const n0=Date.now();{const fresh=!st.gsInit;(st.given||[]).forEach(g=>{if(!st.gs[g.id])st.gs[g.id]=fresh?(+g.at||1):n0});st.gsInit=1}const gi=new Set((st.given||[]).map(g=>g.id)),ei=new Set((st.entries||[]).map(e=>e.id));for(const k in st.gs)if(!gi.has(k))delete st.gs[k];if(st.ec)for(const k in st.ec)if(!ei.has(k))delete st.ec[k]}st.amount=nd.amount;st.cur=nd.cur;st.ownerName=nd.ownerName||st.ownerName;st.entries=nd.entries.map(e=>({...e,sent:1}));if(nd.del)st.del=nd.del;delete st.dz}
       st.last=Date.now();st.okAt=Date.now();const gotNow=(st.given||[]).length>0;this.status=gotNow||!(st.ofile||st.linked)?'':L(`تم الربط ✓ ولم يرسل ${st.ownerName||'صاحب الحساب'} العهدة بعد`,`Linked ✓ The account owner has not sent the allowance yet`);if(this.tap){this.tap=0;toast(this.status||L('تم التحديث ✓','Updated ✓'))}}
     catch(e){this.status=e&&e.auth?L('اضغط «حدّث» للمتابعة','Tap «Refresh» to continue'):!navigator.onLine?L('لا يوجد اتصال. ما تسجّله محفوظ على هاتفك ويُرسَل عند عودة الإنترنت.','No internet. What you record is kept on your phone and sent later.'):L('تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل.','Could not send now; try again shortly.')}
     this.busy=false;this.keep();this.re()},
@@ -4141,8 +4142,8 @@ function render0(){
   /* full bar: the classic look adds Reports as a 7th page; the new shapes keep 3 + the centred "+" + 3 (Reports is on Home and in More) */
   const six=TABS.filter(x=>x[0]!=='reports');
   const bt=SKIN()==='beit';
-  const items=full?(cls?TABS.map(tb).join(''):six.slice(0,3).map(tb).join('')+gap+six.slice(3).map(tb).join('')):bt?[T('home'),T('wallets')].map(tb).join('')+gap+[peopleOn()?T('people'):T('reports'),T('settings')].map(tb).join(''):[T('home'),T('daily')].map(tb).join('')+gap+tb(T('wallets'))+more;
-  const n=(full?(cls?7:6):4)+(cls?0:1);
+  const clsT=TABS.filter(x=>x[0]!=='people'||peopleOn());const items=full?(cls?clsT.map(tb).join(''):six.slice(0,3).map(tb).join('')+gap+six.slice(3).map(tb).join('')):bt?[T('home'),T('wallets')].map(tb).join('')+gap+[peopleOn()?T('people'):T('reports'),T('settings')].map(tb).join(''):[T('home'),T('daily')].map(tb).join('')+gap+tb(T('wallets'))+more;
+  const n=(full?(cls?clsT.length:6):4)+(cls?0:1);
   $('#tabs').innerHTML=items;$('#tabs').style.gridTemplateColumns=`repeat(${n},1fr)`;$('#tabs').dataset.n=n;
   const p=P();
   if(!p){
