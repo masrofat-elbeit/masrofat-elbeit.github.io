@@ -1909,12 +1909,13 @@ function beitTop(c,closed){const p=c.p,today=p.daily.filter(d=>d.date===TODAY).r
     else if(can<0){warn=true;lbl=L('صرفت اليوم أكثر من حدّك','You spent more than today\'s limit');big=-can;sub=L(`حدّك اليوم ${fmt(per)} · `,`Today's limit ${fmt(per)} · `)+(c.left?L(`من الغد يمكنك ${fmt(Math.max(0,(c.free+fxL)/c.left))} في اليوم`,`From tomorrow you can spend ${fmt(Math.max(0,(c.free+fxL)/c.left))} a day`):rest)}
     else{lbl=L('يمكنك صرفه اليوم','You can spend today');big=can;sub=L(`صرفت اليوم ${fmt(today)} من ${fmt(per)} · `,`Spent today ${fmt(today)} of ${fmt(per)} · `)+rest}}
   /* v81: on the phone of someone who receives an «عهدة»: with no income of their own the card is the allowance's; with both, two limits side by side */
-  let O=null;if(!closed){try{if(PM.on()){const st=PM.st,G=(st.given||[]).reduce((a,g)=>a+(+g.amount||0),0),tO=(st.entries||[]).filter(e=>e.date===TODAY).reduce((a,e)=>a+(+e.amount||0),0),lf=PM.left(),pr=(lf+tO)/(c.left+1);
-    O={got:G>0,left:lf,spent:G-lf,today:tO,per:pr,can:pr-tO,who:st.ownerName||L('صاحب الحساب','the account owner'),f:st.g==='f'}}}catch(e){O=null}}
+  let O=null;if(!closed){try{if(PM.on()){const st=PM.st,G=(st.given||[]).reduce((a,g)=>a+(+g.amount||0),0),tO=(st.entries||[]).filter(e=>e.date===TODAY).reduce((a,e)=>a+(+e.amount||0),0),lf=PM.left(),K=pmCal(),pr=Math.max(0,lf+tO)/(K.left+1);
+    O={K,got:G>0,left:lf,spent:G-lf,today:tO,per:pr,can:pr-tO,who:st.ownerName||L('صاحب الحساب','the account owner'),f:st.g==='f'}}}catch(e){O=null}}
   const mine0=c.salaryEGP>0||c.transEGP>0||(c.extra-c.extraW)>0;if(O&&!O.got&&mine0)O=null;let mine=mine0;/* v85: on a phone with both pots the card follows «العهدة | مصروفاتي» */if(O&&mine&&pmBoth()){if(pmMode()==='m')O=null;else mine=false}const pCan=(c.free+fxL+today)/((c.left||0)+1)-today;
   const pPer=(c.free+fxL+today)/((c.left||0)+1),pShort=pPer<=0;if(O&&mine)sub=c.left?L(`باقي ${daysTxt(c.left)} في الشهر`,`${daysTxt(c.left)} left in the month`):L('آخر يوم في الشهر','Last day of the month');
-  if(O&&!mine){const dl=c.left?L(`باقي ${daysTxt(c.left)} في الشهر`,`${daysTxt(c.left)} left in the month`):L('آخر يوم في الشهر','Last day of the month');
+  if(O&&!mine){const dl=O.K.left?L(`باقي ${daysTxt(O.K.left)} في الشهر`,`${daysTxt(O.K.left)} left in the month`):L('آخر يوم في الشهر','Last day of the month');
     if(!O.got){lbl=L('عهدتك من ','Your allowance from ')+esc(O.who);big=0;sub=L('لم تصل العهدة بعد','Not received yet');warn=false}
+    else if(O.left<0){warn=true;lbl=L('صرفت أكثر من العهدة بـ','You spent more than the allowance by');big=-O.left;sub=L('حدّك اليوم من العهدة 0 · ','Today\'s allowance limit 0 · ')+dl}
     else if(O.can<0){warn=true;lbl=L('صرفت اليوم من العهدة أكثر من حدّك','You spent more of the allowance than today\'s limit');big=-O.can;sub=L(`حدّك اليوم من العهدة ${fmt(O.per)} · `,`Today's allowance limit ${fmt(O.per)} · `)+dl}
     else{warn=false;lbl=L('حدّك اليوم من العهدة','Today\'s allowance limit');big=O.can;sub=L(`صرفت اليوم ${fmt(O.today)} من ${fmt(O.per)} · `,`Spent today ${fmt(O.today)} of ${fmt(O.per)} · `)+dl}}
   const dots=[];if(!closed){p.fixed.forEach(f=>{if(!f.paid&&f.due){const d=dueDate(p,f.due);if(d)dots.push(d)}});S.plans.forEach(x=>{const i=plan(x,p.key);if(i.active&&!i.paidNow&&x.due){const d=dueDate(p,x.due);if(d)dots.push(d)}})}
@@ -1924,11 +1925,11 @@ function beitTop(c,closed){const p=c.p,today=p.daily.filter(d=>d.date===TODAY).r
     ${O&&mine?`<div class="hst bh2"><div class="tap" data-open="breakdown"><small>${L('الشخصي','Personal')}</small><div class="bv"><span class="num">${fmt(pShort?0:Math.max(0,pCan))}</span> <small>${CUR()}</small></div>${pShort?`<small class="ov">${L('ينقصك ','Short by ')}${fmt(-(c.free+fxL))}</small>`:pCan<0?`<small class="ov">${L('تجاوزت ','Over by ')}${fmt(-pCan)}</small>`:`<small>${L(`صرفت اليوم ${fmt(today)} من ${fmt(pPer)}`,`Spent ${fmt(today)} of ${fmt(pPer)}`)}</small>`}</div><div class="tap" data-act="pmOpen"><small>${L('من العهدة','Allowance')}</small><div class="bv"><span class="num">${fmt(O.got?Math.max(0,O.can):0)}</span> <small>${CUR()}</small></div>${!O.got?`<small>${L('لم تصل بعد','Not received yet')}</small>`:O.can<0?`<small class="ov">${L('تجاوزت ','Over by ')}${fmt(-O.can)}</small>`:`<small>${L(`صرفت اليوم ${fmt(O.today)} من ${fmt(O.per)}`,`Spent ${fmt(O.today)} of ${fmt(O.per)}`)}</small>`}</div></div>`
       :`<div class="bv tap" ${O?'data-act="pmOpen"':'data-open="breakdown"'}><span class="num">${fmt(Math.max(0,big))}</span> <small>${CUR()}</small></div>`}
     <div class="bs"${O&&mine?' style="text-align:center"':''}>${sub}</div>
-    <div class="mtrack" role="img" aria-label="${L(`مضى ${c.el} يومًا من ${c.D}`,`Day ${c.el} of ${c.D}`)}"><i style="width:${Math.round(c.el/c.D*100)}%"></i>${dots.map(d=>`<u style="inset-inline-start:${pos(d)}%" title="${dshort(d)}"></u>`).join('')}</div>
-    <div class="mrow"><span>${dshort(p.start)}</span><span>${dshort(c.end)}</span></div>
+    ${O&&!mine?`<div class="mtrack" role="img"><i style="width:${Math.round(O.K.el/O.K.D*100)}%"></i></div><div class="mrow"><span>${dshort(O.K.ms)}</span><span>${dshort(O.K.me)}</span></div>`:`<div class="mtrack" role="img" aria-label="${L(`مضى ${c.el} يومًا من ${c.D}`,`Day ${c.el} of ${c.D}`)}"><i style="width:${Math.round(c.el/c.D*100)}%"></i>${dots.map(d=>`<u style="inset-inline-start:${pos(d)}%" title="${dshort(d)}"></u>`).join('')}</div>
+    <div class="mrow"><span>${dshort(p.start)}</span><span>${dshort(c.end)}</span></div>`}
     <div class="hst">${closed?`<div class="tap" data-act="goMoney"><small>${L('الدخل','Income')}</small><b>${fmt(c.budget)}</b></div><div class="tap" data-go="daily"><small>${L('المصروفات','Spent')}</small><b>${fmt(c.spent)}</b></div>`
-      :O&&mine?`<div class="tap" data-open="breakdown"><small>${L('المتاح الشخصي','Your own money')}</small><b>${fmt(c.cash)}</b></div><div class="tap" data-act="pmOpen"><small>${L('المتبقي من العهدة','Allowance left')}</small><b>${fmt(O.got?O.left:0)}</b></div>`
-      :O&&!mine?`<div class="tap" data-act="pmOpen"><small>${L('المتبقي من العهدة','Allowance left')}</small><b>${fmt(O.got?O.left:0)}</b></div><div class="tap" data-act="pmOpen"><small>${L('صرفت من العهدة','Spent from the allowance')}</small><b>${fmt(O.got?O.spent:0)}</b></div>`
+      :O&&mine?`<div class="tap" data-open="breakdown"><small>${L('المتاح الشخصي','Your own money')}</small><b>${fmt(c.cash)}</b></div><div class="tap" data-act="pmOpen"><small>${L('المتبقي من العهدة','Allowance left')}</small><b>${fmt(O.got?Math.max(0,O.left):0)}</b></div>`
+      :O&&!mine?`<div class="tap" data-act="pmOpen"><small>${L('المتبقي من العهدة','Allowance left')}</small><b>${fmt(O.got?Math.max(0,O.left):0)}</b></div><div class="tap" data-act="pmOpen"><small>${L('صرفت من العهدة','Spent from the allowance')}</small><b>${fmt(O.got?O.spent:0)}</b></div>`
       :`<div class="tap" data-open="breakdown"><small>${L('المتاح معك الآن','Cash you have now')}</small><b>${fmt(c.cash)}</b></div><div class="tap" data-go="fixed"><small>${L('مستحقات لم تُدفع','Bills not paid yet')}</small><b>${fmt(unpaid)}</b></div>`}</div>
   </div>`}
 function beitAlert(p){if(!p||p.end)return '';const l=dueList(p),ro=isRO(),n=p.fixed.length;if(!n&&!l.length)return '';
@@ -3969,8 +3970,10 @@ const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,statu
     this.busy=false;this.keep();this.re()},
   re(){if(this.pk===2)return;if(!typing())render();if(document.querySelector('#overlay .pmbox'))openSheet('pmSheet')}};
 /* v88: a phone with only an «عهدة» gets the same dark card as the home page: today's limit from the allowance, the month's days, what is left and what was spent */
+/* v89: the allowance is spread over the calendar month on every phone, with or without own money */
+function pmCal(){const ms=TODAY.slice(0,8)+'01',me=addDays(addDays(ms,32).slice(0,8)+'01',-1),D=ddiff(ms,me)+1,el=ddiff(ms,TODAY)+1;return {ms,me,D,el,left:Math.max(0,D-el)}}
 function pmDash(){const st=PM.st,G=(st.given||[]).reduce((a,g)=>a+(+g.amount||0),0),lf=PM.left(),tO=(st.entries||[]).filter(e=>e.date===TODAY).reduce((a,e)=>a+(+e.amount||0),0),who=st.ownerName||L('صاحب الحساب','the account owner');
-  const ms=TODAY.slice(0,8)+'01',me=addDays(addDays(ms,32).slice(0,8)+'01',-1),D=ddiff(ms,me)+1,el=ddiff(ms,TODAY)+1,left=Math.max(0,D-el),per=(lf+tO)/(left+1),can=per-tO;
+  const {ms,me,D,el,left}=pmCal(),per=Math.max(0,lf+tO)/(left+1),can=per-tO;
   const dl=left?L(`باقي ${daysTxt(left)} في الشهر`,`${daysTxt(left)} left in the month`):L('آخر يوم في الشهر','Last day of the month');
   let lbl,big,sub,warn=false;
   if(!G){lbl=L('عهدتك من ','Your allowance from ')+esc(who);big=+st.amount||0;sub=L('لم تصل العهدة بعد','Not received yet')}
@@ -3980,7 +3983,7 @@ function pmDash(){const st=PM.st,G=(st.given||[]).reduce((a,g)=>a+(+g.amount||0)
   return `<div class="bh ${warn?'warn':''}" style="margin-bottom:12px;text-align:start"><div class="bl">${IC_SPARK}<span>${lbl}</span></div>
     <div class="bv"><span class="num">${fmt(Math.max(0,big))}</span> <small>${CUR()}</small></div><div class="bs">${sub}</div>
     <div class="mtrack" role="img"><i style="width:${Math.round(el/D*100)}%"></i></div><div class="mrow"><span>${dshort(ms)}</span><span>${dshort(me)}</span></div>
-    <div class="hst"><div><small>${L('المتبقي من العهدة','Allowance left')}</small><b>${fmt(lf)}</b></div><div><small>${L('صرفت من العهدة','Spent from the allowance')}</small><b>${fmt(G-lf)}</b></div></div></div>`}
+    <div class="hst"><div><small>${L('المتبقي من العهدة','Allowance left')}</small><b>${fmt(Math.max(0,lf))}</b></div><div><small>${L('صرفت من العهدة','Spent from the allowance')}</small><b>${fmt(G-lf)}</b></div></div></div>`}
 function pmBody(dash){const st=PM.st,me=st.ownerName||L('صاحب الحساب','the account owner'),f=st.g==='f',left=PM.left(),un=(st.entries||[]).some(e=>!e.sent);
   if(!PM.ok()&&!st.last&&!st.okAt&&!st.needPick)return `<div class="pmbox" style="display:flex;flex-direction:column;gap:10px">
     <img src="logo.png" alt="" style="width:110px;margin:0 auto;display:block"><b style="text-align:center;font-size:18px">${L('مرحبًا ','Hi ')}${esc(st.name)}</b>
@@ -4023,7 +4026,7 @@ function pmAct(a,t){
     save();PM.keep();closeSheet();render();if(PM.ok())PM.sync();else if(PM.st.fileId&&DRIVE.on&&typeof google!=='undefined'&&google.accounts)PM.connect();toast(PM.st.needPick||!PM.st.last?L('نُقل إلى العهدة ✓ ويُرسَل بعد إتمام الربط','Moved to the allowance ✓; it will be sent once linked'):L('نُقل إلى العهدة ✓','Moved to the allowance ✓'));return true}
   if(a==='pmV'){PMV=t.dataset.v;render();return true}
   if(a==='pmPickO'){fabPickClose();openSheet('pmAdd',{});return true}
-  if(a==='pmPickM'){fabPickClose();if(!S.periods.length){PMV='m';go('home');scrollTo(0,0);toast(L('ابدأ «مصروفاتي» أولًا: سجّل دخلك تحت','Start «My spending» first: enter your income below'));return true}openSheet(tab==='fixed'?'fixed':'daily');return true}
+  if(a==='pmPickM'){fabPickClose();if(!S.periods.length){PMV='m';go('home');scrollTo(0,0);toast(L('ابدأ «مصروفاتي» أولًا من تحت','Start «My spending» first, below'));return true}openSheet(tab==='fixed'?'fixed':'daily');return true}
   if(a==='pmTile'){const n=$('#pmNote');if(n)n.value=t.dataset.t;const m=$('#pmAmt');if(m&&!m.value)m.focus();return true}
   if(a==='pmEdit'){openSheet('pmAdd',{id:t.dataset.id});return true}
   if(a==='pmDel'||a==='pmUndo'||a==='pmToMine'){const id=a==='pmUndo'?t.dataset.id:PMEDIT,e=(PM.st.entries||[]).find(x=>x.id===id);if(!e){closeSheet();return true}
@@ -4621,7 +4624,7 @@ try{const st=history.state;
     else if(st.sheet){SKIP_POP=true;history.back()}
     else history.replaceState({app:1,tab,root:st.root?1:undefined},'')}
   else{history.replaceState({app:1,root:1,tab:'home'},'');history.pushState({app:1,tab:'home'},'');if(tab!=='home')history.pushState({app:1,tab},'')}}catch(e){}
-$('#fab').onclick=()=>{if(tab!=='fixed'&&PM.on()&&PM.st.fileId&&!PM.st.needPick){if(!S.periods.length||pmBoth()){fabPick();return}}openSheet(tab==='fixed'?'fixed':'daily')};
+$('#fab').onclick=()=>{if(PM.on()&&!S.periods.length&&(!PM.st.fileId||PM.st.needPick)){toast(L('ادخل بحساب Google أولًا من الشاشة','Sign in with Google on the screen first'));return}if(tab!=='fixed'&&PM.on()&&PM.st.fileId&&!PM.st.needPick){if(!S.periods.length||pmBoth()){fabPick();return}}openSheet(tab==='fixed'?'fixed':'daily')};
 $('#mPrev').onclick=()=>{const p=prevP(P());if(p){curId=p.id;QUICK=false;render()}};
 $('#mNext').onclick=()=>{const p=nextP(P());if(p){curId=p.id;QUICK=false;render()}};
 // v59: the big card's opening moment (Beit look, home, once per launch): the number counts up, the gold bar fills, one light sweep
