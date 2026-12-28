@@ -4555,7 +4555,7 @@ document.addEventListener('click',e=>{
   if(a==='voiceUndo'){const x=t.closest('.toast');if(x)x.remove();VOICE.undo();return}
   if(a==='moreGo'){const k=t.dataset.t;closeSheet();setTimeout(()=>go(k),80);return}
   if(a==='restore'){$('#restoreFile').click();return}
-  if(a==='reset'){if(S.periods.length&&!t.dataset.sure){t.dataset.sure='1';t.textContent=L('هل أنت متأكد؟ ستُحذف بياناتك. اضغط مرة أخرى','Sure? Your numbers will be deleted. Tap again');return}S=keepMine(sample());fill();srcDemo();bkDemo();curId=S.periods[S.periods.length-1].id;save();tab='home';render();toast(L('تم تحميل البيانات التجريبية','Sample numbers loaded'));return}
+  if(a==='reset'){if((S.periods.length||PM.on())&&arm(t,L('هل أنت متأكد؟ ستُحذف بياناتك. اضغط مرة أخرى','Sure? Your numbers will be deleted. Tap again')))return;S=keepMine(sample());fill();srcDemo();bkDemo();curId=S.periods[S.periods.length-1].id;save();tab='home';render();toast(L('تم تحميل البيانات التجريبية','Sample numbers loaded'));return}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
