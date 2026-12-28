@@ -24,14 +24,35 @@ let fail=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x!==undefined
    await C(p,'[data-sec]');await sleep(200);ok('no errors',!e.length,e.join(';'));await c.close()}
   // c) allowance spent past its total
   {const m=JSON.parse(JSON.stringify(SEED.mona));const st=JSON.parse(m.masrofat_pm_v1);st.given=[{id:'g',date:'2026-12-01',amount:1000}];st.entries=[{id:'e',date:'2026-12-20',amount:1200,note:'x',sent:1}];m.masrofat_pm_v1=JSON.stringify(st);
-   const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);const t=await T(p);ok('overspent: «صرفت أكثر من العهدة» and no minus limit',t.includes('صرفت أكثر من العهدة')&&!/حدّك اليوم من العهدة -/.test(t));await c.close()}
+   const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);const t=await T(p);ok('overspent: «صرفت أكثر من العهدة», limit 0, left shows −200',t.includes('صرفت أكثر من العهدة')&&!/حدّك اليوم من العهدة -/.test(t)&&t.includes('-200'));await c.close()}
   // e) phone with allowance + own money: overspent allowance shows no minus, and the allowance follows the calendar month (not the salary month)
   {const m=JSON.parse(JSON.stringify(SEED.karim));const st=JSON.parse(m.masrofat_pm_v1);st.given=[{id:'g',date:'2026-12-01',amount:1000}];st.entries=[{id:'e',date:'2026-12-20',amount:1200,note:'x',sent:1}];m.masrofat_pm_v1=JSON.stringify(st);
    const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);await C(p,'[data-act="pmV"][data-v="o"]');await sleep(400);const t=await T(p);
-   ok('both pots, overspent: «صرفت أكثر من العهدة» and no minus',t.includes('صرفت أكثر من العهدة')&&!/-\d/.test(t.replace(/\d{4}-\d\d-\d\d/g,'')),'');await c.close()}
+   ok('both pots, overspent: «صرفت أكثر من العهدة», limit 0, left −200',t.includes('صرفت أكثر من العهدة')&&!/حدّك اليوم من العهدة -/.test(t)&&t.includes('-200'));await c.close()}
   {const m=JSON.parse(JSON.stringify(SEED.karim));const a=JSON.parse(m.masrofat_elbeit_app_v1);const op=a.periods.find(x=>!x.end);op.start=new Date(Date.now()-3*864e5).toISOString().slice(0,10);m.masrofat_elbeit_app_v1=JSON.stringify(a);
    const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);await C(p,'[data-act="pmV"][data-v="o"]');await sleep(400);
    const r=await p.evaluate(()=>[...document.querySelectorAll('.bh .mrow span')].map(x=>x.textContent));ok('both pots: allowance card runs from the 1st of the month',/^1 /.test(r[0]||''),JSON.stringify(r));ok('no errors',!e.length,e.join(';'));await c.close()}
+  // f) more than what is left: warning first, saved only after «موافق», then minus
+  {const m=JSON.parse(JSON.stringify(SEED.mona));const st=JSON.parse(m.masrofat_pm_v1);st.given=[{id:'g',date:'2026-12-01',amount:1000}];st.entries=[{id:'e',date:'2026-12-20',amount:700,note:'x',sent:1}];m.masrofat_pm_v1=JSON.stringify(st);
+   const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);await C(p,'#fab');await sleep(300);await C(p,'[data-act="pmPickO"]');await sleep(400);
+   await p.fill('#pmAmt','400');await C(p,'[data-act="pmLog"]');await sleep(300);
+   const w=await p.evaluate(()=>(document.getElementById('pmOver')||{}).textContent||'');const n1=await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_pm_v1')).entries.length);
+   ok('400 over 300 left: warning «حدّك من العهدة 300 فقط، والزيادة 100», nothing saved yet',w.includes('300')&&w.includes('100')&&n1===1,w);
+   ok('button now says «موافق»',(await p.evaluate(()=>document.querySelector('[data-act="pmLog"]').textContent.trim()))==='موافق');
+   await C(p,'[data-act="pmLog"]');await sleep(500);const s2=await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_pm_v1')));
+   ok('after «موافق»: saved, allowance −100',s2.entries.length===2&&s2.given[0].amount-s2.entries.reduce((a,x)=>a+x.amount,0)===-100);
+   const t=await T(p);ok('card shows −100 and «صرفت أكثر من العهدة بـ»',t.includes('-100')&&t.includes('صرفت أكثر من العهدة'));
+   // a new allowance of 1000 covers the minus: 900
+   await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('masrofat_pm_v1'));s.given.push({id:'g2',date:'2026-12-28',amount:1000});localStorage.setItem('masrofat_pm_v1',JSON.stringify(s))});await p.reload();await sleep(1500);
+   ok('new allowance 1000 → left 900',(await T(p)).includes('900'));ok('no errors',!e.length,e.join(';'));await c.close()}
+  // g) owner sees a line when an allowance is nearly used up
+  {const o=JSON.parse(JSON.stringify(SEED.owner));const a=JSON.parse(o.masrofat_elbeit_app_v1);const x=a.people[0];const g=x.given.reduce((s,y)=>s+y.amount,0);x.entries=[{id:'z',date:new Date().toISOString().slice(0,10),note:'x',amount:g-50,by:x.name}];o.masrofat_elbeit_app_v1=JSON.stringify(a);delete o.masrofat_gd_base;
+   const {c,p,e}=await mk(o);await p.goto(B);await sleep(1500);const t=await T(p);ok('owner home: «قاربت على النفاد: المتبقي 50»',t.includes('قاربت على النفاد')&&t.includes('المتبقي 50'));
+   await C(p,'[data-tab="people"]');await sleep(400);ok('owner «الأشخاص» shows it too',(await T(p)).includes('قاربت على النفاد'));ok('no errors',!e.length,e.join(';'));await c.close()}
+  // h) an old (closed) personal month selected, then «العهدة»: still the allowance card
+  {const m=JSON.parse(JSON.stringify(SEED.karim));const a=JSON.parse(m.masrofat_elbeit_app_v1);a.periods.unshift({id:'old',key:'2026-11',start:'2026-11-01',end:'2026-11-30',salary:{amount:2000,cur:'EGP'},transfers:[],fixed:[],daily:[{id:'o1',date:'2026-11-10',cat:'أخرى',amount:300,note:''}],extra:[]});m.masrofat_elbeit_app_v1=JSON.stringify(a);
+   const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);await C(p,'[data-act="pmV"][data-v="m"]');await sleep(300);await C(p,'#mPrev');await sleep(400);await C(p,'[data-act="pmV"][data-v="o"]');await sleep(400);
+   const t=await T(p);ok('old month selected → «العهدة» still shows the allowance',t.includes('حدّك اليوم من العهدة')&&!t.includes('المتبقي في نهاية الشهر'));ok('no errors',!e.length,e.join(';'));await c.close()}
   // d) owner with a valid Google sign-in: refresh on الأشخاص stays
   {const ls={...SEED.owner,masrofat_gd_tok:JSON.stringify({tok:'tok:x',exp:Date.now()+3600e3})};const {c,p,e}=await mk(ls);await p.goto(B);await sleep(1500);
    await C(p,'[data-tab="people"]');await sleep(500);await p.reload();await sleep(2500);ok('owner signed in: refresh keeps الأشخاص',(await p.evaluate(()=>document.querySelector('#app').dataset.tab))==='people');ok('no errors',!e.length,e.join(';'));await c.close()}
