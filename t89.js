@@ -25,6 +25,13 @@ let fail=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x!==undefined
   // c) allowance spent past its total
   {const m=JSON.parse(JSON.stringify(SEED.mona));const st=JSON.parse(m.masrofat_pm_v1);st.given=[{id:'g',date:'2026-12-01',amount:1000}];st.entries=[{id:'e',date:'2026-12-20',amount:1200,note:'x',sent:1}];m.masrofat_pm_v1=JSON.stringify(st);
    const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);const t=await T(p);ok('overspent: «صرفت أكثر من العهدة» and no minus limit',t.includes('صرفت أكثر من العهدة')&&!/حدّك اليوم من العهدة -/.test(t));await c.close()}
+  // e) phone with allowance + own money: overspent allowance shows no minus, and the allowance follows the calendar month (not the salary month)
+  {const m=JSON.parse(JSON.stringify(SEED.karim));const st=JSON.parse(m.masrofat_pm_v1);st.given=[{id:'g',date:'2026-12-01',amount:1000}];st.entries=[{id:'e',date:'2026-12-20',amount:1200,note:'x',sent:1}];m.masrofat_pm_v1=JSON.stringify(st);
+   const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);await C(p,'[data-act="pmV"][data-v="o"]');await sleep(400);const t=await T(p);
+   ok('both pots, overspent: «صرفت أكثر من العهدة» and no minus',t.includes('صرفت أكثر من العهدة')&&!/-\d/.test(t.replace(/\d{4}-\d\d-\d\d/g,'')),'');await c.close()}
+  {const m=JSON.parse(JSON.stringify(SEED.karim));const a=JSON.parse(m.masrofat_elbeit_app_v1);const op=a.periods.find(x=>!x.end);op.start=new Date(Date.now()-3*864e5).toISOString().slice(0,10);m.masrofat_elbeit_app_v1=JSON.stringify(a);
+   const {c,p,e}=await mk(m);await p.goto(B);await sleep(1500);await C(p,'[data-act="pmV"][data-v="o"]');await sleep(400);
+   const r=await p.evaluate(()=>[...document.querySelectorAll('.bh .mrow span')].map(x=>x.textContent));ok('both pots: allowance card runs from the 1st of the month',/^1 /.test(r[0]||''),JSON.stringify(r));ok('no errors',!e.length,e.join(';'));await c.close()}
   // d) owner with a valid Google sign-in: refresh on الأشخاص stays
   {const ls={...SEED.owner,masrofat_gd_tok:JSON.stringify({tok:'tok:x',exp:Date.now()+3600e3})};const {c,p,e}=await mk(ls);await p.goto(B);await sleep(1500);
    await C(p,'[data-tab="people"]');await sleep(500);await p.reload();await sleep(2500);ok('owner signed in: refresh keeps الأشخاص',(await p.evaluate(()=>document.querySelector('#app').dataset.tab))==='people');ok('no errors',!e.length,e.join(';'));await c.close()}
