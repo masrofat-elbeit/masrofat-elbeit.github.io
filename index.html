@@ -1032,7 +1032,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-28 · 89';
+const VER='2026-12-28 · 90';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -2090,7 +2090,7 @@ function fabPick(){if(document.getElementById('fabPick')){fabPickClose();return}
 document.addEventListener('click',e=>{if(!EXP)return;const t=e.target.closest('button,[data-act],[data-open],[data-edit]');if(!t)return;const a=t.dataset.act;
   if(t.dataset.tab||['pOpen','exOut','close','back'].includes(a))return;e.stopPropagation();e.preventDefault();toast(L('هذا مثال للعرض فقط. اضغط «اخرج من المثال».','This is only an example. Tap «Leave the example».'))},true);
 document.addEventListener('click',e=>{if(document.getElementById('fabPick')&&!e.target.closest('#fabPick,#fab'))fabPickClose()},true);
-function pmEmpty(){return `<div class="card" style="margin-bottom:12px;text-align:center"><b>${L('مفيش عهدة دلوقتي','No allowance right now')}</b><p class="note" style="margin:6px 0 0">${L('لما يوصلك لينك عهدة جديد من أي حد، افتحه وهتظهر هنا.','When someone sends you a new allowance link, open it and it shows here.')}</p></div>`}
+function pmEmpty(){return `<div class="card" style="margin-bottom:12px;text-align:center"><b>${L('لا توجد عهدة الآن','No allowance right now')}</b><p class="note" style="margin:6px 0 0">${L(PM.st&&PM.st.g==='f'?'عندما يصلكِ رابط عهدة جديد من أي شخص، افتحيه وستظهر هنا.':'عندما يصلك رابط عهدة جديد من أي شخص، افتحه وستظهر هنا.','When someone sends you a new allowance link, open it and it shows here.')}</p></div>`}
 function pmSeg(){return `<div class="seg pmseg"><button type="button" data-act="pmV" data-v="o" class="${pmMode()==='o'?'on o':''}">${L('العهدة','Allowance')}</button><button type="button" data-act="pmV" data-v="m" class="${pmMode()==='m'?'on':''}">${L('مصروفاتي','My spending')}</button></div>`}
 function home(){if(PMSLOT()&&S.periods.length){if(pmMode()==='o')return `<section>${pmSeg()}${pmEmpty()}</section>`;return `<section style="padding-bottom:0">${pmSeg()}</section>`+home0()}if(pmBoth()){if(pmMode()==='o'){let top='';try{const op=openP(),c=calc(op||P());top=topFor(c,!op)}catch(e){}return `<section>${pmSeg()}${top}${pmView(1)}</section>`}return `<section style="padding-bottom:0">${pmSeg()}</section>`+home0()}return home0()}
 function home0(){
@@ -2658,8 +2658,8 @@ function reportsBeit(){
     ${tools}</section>`}
 
 function settings(){return settingsBeit()+(PM.on()?`<section><div class="card" style="display:flex;flex-direction:column;gap:8px"><b>${L('حذف العهدة','Remove the allowance')}</b>
-  <button class="btn ghost full" data-act="pmLeave" data-k="all"><b>${L('احذف العهدة نهائيًا','Remove the allowance for good')}</b></button><p class="note" style="margin:-4px 0 4px">${L('البرنامج يبقى «مصروفاتي» بس، ومايظهرش أي حاجة عن العهدة.','The app becomes «My spending» only, with nothing about allowances.')}</p>
-  <button class="btn ghost full" data-act="pmLeave" data-k="one"><b>${L('احذف العهدة دي بس','Remove only this allowance')}</b></button><p class="note" style="margin:-4px 0 0">${L('تفضل خانة «العهدة» موجودة، لو وصلتك عهدة تانية بعدين من نفس الشخص أو من حد تاني.','The «Allowance» place stays, in case another allowance comes later from the same person or someone else.')}</p></div></section>`:PMSLOT()?`<section><button class="btn ghost full" data-act="pmLeave" data-k="slot"><b>${L('شيل خانة «العهدة» من البرنامج','Remove the «Allowance» place from the app')}</b></button></section>`:'')} // one settings page for every look
+  <button class="btn ghost full" data-act="pmLeave" data-k="all"><b>${L('احذف العهدة نهائيًا','Remove the allowance for good')}</b></button><p class="note" style="margin:-4px 0 4px">${L('يصبح التطبيق «مصروفاتي» فقط، ولا يظهر فيه شيء عن العهدة.','The app becomes «My spending» only, with nothing about allowances.')}</p>
+  <button class="btn ghost full" data-act="pmLeave" data-k="one"><b>${L('احذف هذه العهدة فقط','Remove only this allowance')}</b></button><p class="note" style="margin:-4px 0 0">${L('تبقى خانة «العهدة» في التطبيق، إن وصلتك عهدة أخرى لاحقًا من الشخص نفسه أو من شخص آخر.','The «Allowance» place stays, in case another allowance comes later from the same person or someone else.')}</p></div></section>`:PMSLOT()?`<section><button class="btn ghost full" data-act="pmLeave" data-k="slot"><b>${L('أزل خانة «العهدة» من التطبيق','Remove the «Allowance» place from the app')}</b></button></section>`:'')} // one settings page for every look
 function settingsOld(){
   const pf=S.profile;
   return `<section>
@@ -4067,9 +4067,9 @@ function pmAct(a,t){
     PMEDIT=null;PM.keep();buzz();if(document.querySelector('#overlay #pmAmt')&&!document.querySelector('#overlay .pmbox'))closeSheet();
     if(PM.ok()){PM.re();ed?toast(L('تم التعديل ✓','Updated ✓')):toastAct(L('تم الحفظ ✓','Saved ✓'),L('تراجع','Undo'),'pmUndo',nid);PM.sync()}else if(PM.st.fileId&&DRIVE.on&&typeof google!=='undefined'&&google.accounts){PM.re();toast(L('تم الحفظ ✓ ويُرسَل الآن…','Saved ✓ Sending…'));PM.connect()}else{toast(L('تم الحفظ على هاتفك. اضغط «حدّث وأرسل» ليصل.','Saved on your phone. Tap «Refresh and send».'));PM.re()}return true}
   if(a==='pmBack'){window.open('https://wa.me/?text='+encodeURIComponent(L('افتح هذا الرابط ليصلك ما أسجّله في «مصروفاتي»: ','Open this link to receive what I record in Masrofati: ')+PM.backLink()),'_blank');return true}
-  if(a==='pmLeave'){const kk=t.dataset.k;if(kk==='slot'){try{localStorage.removeItem('masrofat_pm_slot')}catch(e){}PMV=null;closeSheet();render();toast(L('البرنامج بقى «مصروفاتي» بس','The app is now «My spending» only'));return true}
+  if(a==='pmLeave'){const kk=t.dataset.k;if(kk==='slot'){try{localStorage.removeItem('masrofat_pm_slot')}catch(e){}PMV=null;closeSheet();render();toast(L('أصبح التطبيق «مصروفاتي» فقط','The app is now «My spending» only'));return true}
     if(PM.st&&PM.st.fileId&&arm(t,L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Tap again')))return true
-    try{kk==='one'?localStorage.setItem('masrofat_pm_slot','1'):localStorage.removeItem('masrofat_pm_slot')}catch(e){}PMV=kk==='one'?'o':null;if(kk)setTimeout(()=>toast(kk==='one'?L('اتحذفت العهدة، وخانة «العهدة» لسه موجودة','The allowance was removed; the «Allowance» place stays'):L('اتحذفت العهدة، والبرنامج بقى «مصروفاتي» بس','The allowance was removed; the app is now «My spending» only')),50);
+    try{kk==='one'?localStorage.setItem('masrofat_pm_slot','1'):localStorage.removeItem('masrofat_pm_slot')}catch(e){}PMV=kk==='one'?'o':null;if(kk)setTimeout(()=>toast(kk==='one'?L('حُذفت العهدة، وبقيت خانة «العهدة»','The allowance was removed; the «Allowance» place stays'):L('حُذفت العهدة، وأصبح التطبيق «مصروفاتي» فقط','The allowance was removed; the app is now «My spending» only')),50);
     PM.st=null;PM.tok=null;PM.exp=0;try{localStorage.removeItem('masrofat_pm_tok')}catch(e){}PM.keep();closeSheet();render();return true}
   return false}
 /* ---------- books (preview) ---------- */
@@ -4653,7 +4653,7 @@ try{const st=history.state;
     else if(st.sheet){SKIP_POP=true;history.back()}
     else history.replaceState({app:1,tab,root:st.root?1:undefined},'')}
   else{history.replaceState({app:1,root:1,tab:'home'},'');history.pushState({app:1,tab:'home'},'');if(tab!=='home')history.pushState({app:1,tab},'')}}catch(e){}
-$('#fab').onclick=()=>{if(PMSLOT()&&pmMode()==='o'){toast(L('مفيش عهدة دلوقتي. اختار «مصروفاتي» لتسجيل مصروف من فلوسك','No allowance right now. Pick «My spending» to record from your own money'));return}if(PM.on()&&!S.periods.length&&(!PM.st.fileId||PM.st.needPick)){toast(L('ادخل بحساب Google أولًا من الشاشة','Sign in with Google on the screen first'));return}if(tab!=='fixed'&&PM.on()&&PM.st.fileId&&!PM.st.needPick){if(!S.periods.length||pmBoth()){fabPick();return}}openSheet(tab==='fixed'?'fixed':'daily')};
+$('#fab').onclick=()=>{if(PMSLOT()&&pmMode()==='o'&&tab==='home'){toast(L('لا توجد عهدة الآن. اختر «مصروفاتي» لتسجّل من مالك','No allowance right now. Pick «My spending» to record from your own money'));return}if(PM.on()&&!S.periods.length&&(!PM.st.fileId||PM.st.needPick)){toast(L('ادخل بحساب Google أولًا من الشاشة','Sign in with Google on the screen first'));return}if(tab!=='fixed'&&PM.on()&&PM.st.fileId&&!PM.st.needPick){if(!S.periods.length||pmBoth()){fabPick();return}}openSheet(tab==='fixed'?'fixed':'daily')};
 $('#mPrev').onclick=()=>{const p=prevP(P());if(p){curId=p.id;QUICK=false;render()}};
 $('#mNext').onclick=()=>{const p=nextP(P());if(p){curId=p.id;QUICK=false;render()}};
 // v59: the big card's opening moment (Beit look, home, once per launch): the number counts up, the gold bar fills, one light sweep
