@@ -1079,7 +1079,7 @@ const CCCUR={EG:'EGP',SA:'SAR',AE:'AED',KW:'KWD',QA:'QAR',BH:'BHD',OM:'OMR',JO:'
 const GUESS=(()=>{try{const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
   for(const c in TZCUR)if(TZCUR[c].split(' ').some(z=>tz===z||tz.startsWith(z+'/')))return c;
   for(const l of navigator.languages||[navigator.language]){const m=/[-_]([A-Za-z]{2})\b/.exec(l||'');if(m&&CCCUR[m[1].toUpperCase()])return CCCUR[m[1].toUpperCase()]}}catch(e){}return 'EGP'})();
-const CURC=()=>(S&&S.cur)||(S&&S.periods&&!S.periods.length?GUESS:'EGP');
+const CURC=()=>(S&&S.cur)||(S&&S.periods&&!S.periods.length?((()=>{try{return PM.st&&PM.st.cur}catch(e){}})()||GUESS):'EGP'); // v88: before any month, a phone with an «عهدة» uses the allowance's currency
 const pinCur=()=>{if(!S.cur){S.cur=CURC();if(S.cur!=='EGP')S.rateAuto=false}};
 const CUR=()=>{const c=CURS.find(x=>x[0]===CURC())||CURS[0];return LANG==='en'?c[0]:c[1]};
 const curOpts=()=>CURS.map(c=>`<option value="${c[0]}" ${c[0]===CURC()?'selected':''}>${LANG==='en'?c[3]+' ('+c[0]+')':c[2]+' ('+c[1]+')'}</option>`).join('');
@@ -1629,8 +1629,9 @@ function debtsSection(full){
 }
 
 /* ---------- views ---------- */
-function onboarding(){
-  if(PM.on()&&!S.periods.length)return `<div class="onb card">${pmBody()}</div>`;
+function onboarding(){const h=onboarding1();return (PM.on()&&PMOWN&&!S.periods.length?`<button class="chip" data-act="pmOwnBack" style="margin-bottom:10px">‹ ${L('ارجع إلى العهدة','Back to the allowance')}</button>`:'')+h}
+function onboarding1(){
+  if(PM.on()&&!S.periods.length&&!PMOWN){const st=PM.st,su=!PM.ok()&&!st.last&&!st.okAt&&!st.needPick;return `${su?'':pmDash()}<div class="onb card">${pmBody(su?0:1)}</div>${PM.st.fileId||PM.st.seen?`<div class="card" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"><b>${L('عندك دخل أو مصروفات خاصة بك؟','Your own income and spending?')}</b><p class="note" style="margin:0">${L('ابدأ «مصروفاتي» لفلوسك أنت. تبقى العهدة منفصلة، ولا يرى أحد مصروفاتك الخاصة.','Start your own money here. The allowance stays separate, and nobody sees your own spending.')}</p><button class="btn ghost full" data-act="pmOwn">${L('ابدأ مصروفاتي الخاصة','Start my own money')}</button></div>`:''}`}
   if(DRIVE.on&&!STORE&&!SYNC.user) return `<div class="onb"><img class="logo" src="logo.png" alt=""><div class="wm"><b>مصروفاتي</b><span>${L('دخلك ومصروف البيت','Your income and home spending')}</span></div><h2>${L('مرحبًا بك في «مصروفاتي»','Welcome to Masrofati')}</h2>${storeChoice(true)}</div>`;
   if(SYNC.on&&!SYNC.user&&!ACC_SKIP&&(!DRIVE.on||STORE==='account')){
     if(!SYNC.ready) return `<div class="onb card"><img class="logo" src="logo.png" alt=""><div class="wm"><b>مصروفاتي</b><span>${L('دخلك ومصروف البيت','Your income and home spending')}</span></div><h2>${L('مرحبًا بك في «مصروفاتي»','Welcome to Masrofati')}</h2><p class="note" style="margin:0">${esc(SYNC.status)||L('لحظة…','One moment…')}</p><button class="chip" data-act="accSkip">${L('المتابعة دون حساب','Continue without an account')}</button></div>`;
@@ -2547,7 +2548,7 @@ function setSheet(sec){
     <p class="note" style="margin:0">${L('تغيير العملة يغيّر رمزها فقط، ولا يحوّل المبالغ المسجّلة.','Changing the currency changes its symbol only; recorded amounts are not converted.')}</p>
     <div class="field"><label>${L('طبيعة الدخل','Type of income')}</label><div class="chips" id="incChips" style="flex-wrap:wrap">${incOpts()}</div></div>
     <p class="note" style="margin:0">${L('يغيّر الكلمات فقط، ولا يغيّر أي مبلغ. وراتبك بالدولار أو بأي عملة تكتبه في صفحة الدخل.','Changes the words only, not any amount. A salary in dollars or any currency goes on the Income page.')}</p>
-    <button class="btn ghost full" data-tab="money">${L('افتح صفحة الدخل','Open the Income page')}</button>`;
+    <button class="btn ghost full" ${PM.on()&&!S.periods.length?'data-act="pmOwn"':'data-tab="money"'}>${L('افتح صفحة الدخل','Open the Income page')}</button>`;
   if(sec==='rate')return `<h3>${L('سعر الدولار','Dollar rate')}</h3><div style="display:flex;flex-direction:column;gap:8px">${rateBox()}
       <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rateAuto" class="chk" ${S.rateAuto?'checked':''}> ${L('استخدم سعر الشراء من CIB تلقائيًا','Use CIB\'s buy rate automatically')}</label>
       <button class="btn ghost" data-act="rateNow">↻ ${L('تحديث السعر الآن','Get the rate now')}</button>
@@ -3755,7 +3756,7 @@ function srcRows(p){const ex=(p&&p.extra)||[],list=S.srcs||[];if(INC()!=='multi'
 function pAddDaily(amount,note,from){const op=openP();if(!op)return;if(!S.cats.includes(PCAT))S.cats.push(PCAT);
   const rec={id:uid(),date:TODAY<op.start?op.start:TODAY,cat:PCAT,amount,note};if(W(from)){rec.from=from;if(W(from).cur)rec.fxr=RATEOF(W(from).cur)||undefined}op.daily.push(rec)}
 /* v87: «اعرض مثالًا» is a look only. The four pretend people live in memory: nothing is saved, synced or added to the month's spending, and leaving the people page (or «اخرج من المثال») brings back what was there. */
-let EXP=null;
+let EXP=null,PMOWN=false; /* v88: PMOWN = a phone with only an «عهدة» chose to start its own money too */
 const EXN=[['سارة','الزوجة',12000],['يوسف','ابن',1500],['ملك','ابنة',1000],['فاطمة','عاملة في البيت',5000]];
 function pExample(){const op=openP();if(!op){toast(L('ابدأ شهرك أولًا','Start your month first'));return}if(EXP)return;
   const d=k=>{const x=addDays(TODAY,-k);return x<op.start?op.start:x};
@@ -3774,6 +3775,8 @@ function exLegacy(){const ps=S.people||[];if(ps.length!==4||!EXN.every((e,k)=>ps
   S.periods.forEach(p=>{p.daily=p.daily.filter(d=>!(d.cat===PCAT&&EXN.some(e=>(d.note==='مصروف '+e[0]||d.note==='Allowance · '+e[0])&&+d.amount===e[2])))});save()}
 function pAct(a,t){const id=t.dataset.id,x=id&&PP(id);
   if(a==='exOut'){exExit();go('home');return true}
+  if(a==='pmOwn'){PMOWN=true;closeSheet();go('home');scrollTo(0,0);return true}
+  if(a==='pmOwnBack'){PMOWN=false;render();scrollTo(0,0);return true}
   if(a==='pushOn'){PUSH.start(x);return true}
   if(a==='pRenew'){DRIVE.connect();return true}
   if(a==='pOpen'&&x){openSheet('person',x);if(x.fileId&&DRIVE.linked()){if(DRIVE.ok())pQuick();else DRIVE.connect()}return true}
@@ -3966,7 +3969,19 @@ const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,statu
     catch(e){this.status=e&&e.auth?L('اضغط «حدّث» للمتابعة','Tap «Refresh» to continue'):!navigator.onLine?L('لا يوجد اتصال. ما تسجّله محفوظ على هاتفك ويُرسَل عند عودة الإنترنت.','No internet. What you record is kept on your phone and sent later.'):L('تعذّر الإرسال الآن، حاول مرة أخرى بعد قليل.','Could not send now; try again shortly.')}
     this.busy=false;this.keep();this.re()},
   re(){if(this.pk===2)return;if(!typing())render();if(document.querySelector('#overlay .pmbox'))openSheet('pmSheet')}};
-function pmBody(){const st=PM.st,me=st.ownerName||L('صاحب الحساب','the account owner'),f=st.g==='f',left=PM.left(),un=(st.entries||[]).some(e=>!e.sent);
+/* v88: a phone with only an «عهدة» gets the same dark card as the home page: today's limit from the allowance, the month's days, what is left and what was spent */
+function pmDash(){const st=PM.st,G=(st.given||[]).reduce((a,g)=>a+(+g.amount||0),0),lf=PM.left(),tO=(st.entries||[]).filter(e=>e.date===TODAY).reduce((a,e)=>a+(+e.amount||0),0),who=st.ownerName||L('صاحب الحساب','the account owner');
+  const ms=TODAY.slice(0,8)+'01',me=addDays(addDays(ms,32).slice(0,8)+'01',-1),D=ddiff(ms,me)+1,el=ddiff(ms,TODAY)+1,left=Math.max(0,D-el),per=(lf+tO)/(left+1),can=per-tO;
+  const dl=left?L(`باقي ${daysTxt(left)} في الشهر`,`${daysTxt(left)} left in the month`):L('آخر يوم في الشهر','Last day of the month');
+  let lbl,big,sub,warn=false;
+  if(!G){lbl=L('عهدتك من ','Your allowance from ')+esc(who);big=0;sub=L('لم تصل العهدة بعد','Not received yet')}
+  else if(can<0){warn=true;lbl=L('صرفت اليوم من العهدة أكثر من حدّك','You spent more of the allowance than today\'s limit');big=-can;sub=L(`حدّك اليوم من العهدة ${fmt(per)} · `,`Today's allowance limit ${fmt(per)} · `)+dl}
+  else{lbl=L('حدّك اليوم من العهدة','Today\'s allowance limit');big=can;sub=L(`صرفت اليوم ${fmt(tO)} من ${fmt(per)} · `,`Spent today ${fmt(tO)} of ${fmt(per)} · `)+dl}
+  return `<div class="bh ${warn?'warn':''}" style="margin-bottom:12px;text-align:start"><div class="bl">${IC_SPARK}<span>${lbl}</span></div>
+    <div class="bv"><span class="num">${fmt(Math.max(0,big))}</span> <small>${CUR()}</small></div><div class="bs">${sub}</div>
+    <div class="mtrack" role="img"><i style="width:${Math.round(el/D*100)}%"></i></div><div class="mrow"><span>${dshort(ms)}</span><span>${dshort(me)}</span></div>
+    <div class="hst"><div><small>${L('المتبقي من العهدة','Allowance left')}</small><b>${fmt(lf)}</b></div><div><small>${L('صرفت من العهدة','Spent from the allowance')}</small><b>${fmt(G-lf)}</b></div></div></div>`}
+function pmBody(dash){const st=PM.st,me=st.ownerName||L('صاحب الحساب','the account owner'),f=st.g==='f',left=PM.left(),un=(st.entries||[]).some(e=>!e.sent);
   if(!PM.ok()&&!st.last&&!st.okAt&&!st.needPick)return `<div class="pmbox" style="display:flex;flex-direction:column;gap:10px">
     <img src="logo.png" alt="" style="width:110px;margin:0 auto;display:block"><b style="text-align:center;font-size:18px">${L('مرحبًا ','Hi ')}${esc(st.name)}</b>
     <p class="note" style="margin:0;text-align:center">${f?L(`أرسل لكِ ${esc(me)} عهدة. سجّلي ما تنفقينه منها، فيصل إليه. مصروفاتك الخاصة تبقى لكِ.`,`${esc(me)} sent you an allowance. Record what you spend from it and it reaches them. Your own spending stays yours.`):L(`أرسل لك ${esc(me)} عهدة. سجّل ما تنفقه منها، فيصل إليه. مصروفاتك الخاصة تبقى لك.`,`${esc(me)} sent you an allowance. Record what you spend from it and it reaches them. Your own spending stays yours.`)}</p>
@@ -3974,7 +3989,7 @@ function pmBody(){const st=PM.st,me=st.ownerName||L('صاحب الحساب','the
     ${PM.status?`<p class="note" style="margin:0;text-align:center;color:var(--bad)">${esc(PM.status)}</p>`:''}
     <p class="note" style="margin:0;text-align:center">${L(`تُحفظ عهدتك في حسابك على Google Drive، ويُفتح لـ${esc(me)} فقط. لا يمر على أي خادم آخر، ولا يراه صاحب التطبيق.`,`Your allowance is kept in your own Google Drive and opened only to ${esc(me)}. It passes through no other server; the app maker cannot see it.`)}</p>
     <button class="btn ghost full" data-act="pmLeave">${L('ليس الآن','Not now')}</button></div>`;
-  return pmView()}
+  return dash?pmView(1):pmView()}
 function pmView(noCard){const st=PM.st,me=st.ownerName||L('صاحب الحساب','the account owner'),f=st.g==='f',left=PM.left(),un=(st.entries||[]).some(e=>e.phone&&!e.sent)||!!st.dz;
   const ents=[...(st.entries||[])].sort((a,b)=>b.date.localeCompare(a.date)||(+b.u||0)-(+a.u||0));
   const stat=st.needPick||PM.wrong()?'':PM.busy&&un?`<p class="note" style="margin:0;font-weight:700">⏳ ${L('يُرسَل الآن…','Sending…')}</p>`:un?(PM.ok()&&navigator.onLine?`<p class="note" style="margin:0;font-weight:700">⏳ ${L('يُرسَل خلال ثوانٍ…','Sending in a few seconds…')}</p>`:!navigator.onLine?`<p class="note" style="margin:0;font-weight:700;color:var(--bad)">${L('لا يوجد إنترنت. ما سجّلته محفوظ على هاتفك ويُرسَل وحده عند عودته.','No internet. Saved on your phone; it is sent when the internet is back.')}</p>`:`<button class="btn full" data-act="pmGo">${L(f?'اضغطي لإرسال ما لم يصل':'اضغط لإرسال ما لم يصل','Tap to send what has not arrived')}</button>`):!PM.ok()&&DRIVE.on?`<button class="btn ghost full" data-act="pmGo">${L(f?'اضغطي لعرض آخر تحديث':'اضغط لعرض آخر تحديث','Tap to see the latest')}</button>`:st.okAt?`<p class="note" style="margin:0;font-weight:700;color:var(--good,#2E8B57)">✓ ${L('كله وصل إلى ','All received by ')}${esc(me)}</p>`:'';
@@ -4118,7 +4133,7 @@ function render0(){
     $('#mLabel').innerHTML=`${pname(p)}<small>${dshort(p.start)} ${L('←','→')} ${p.end?dshort(p.end):L('الآن','now')}</small>`;
     $('#view').innerHTML=(tab==='home'?samsungAsk():'')+(tab==='home'||(tab==='settings'&&SKIN()!=='beit')?installBanner():'')+{home,daily,fixed,reports,money,wallets,settings,people}[tab]();
   }
-  $('#mPrev').disabled=!p||!prevP(p); $('#mNext').disabled=!p||!nextP(p);
+  $('#mPrev').disabled=!p||!prevP(p); $('#mNext').disabled=!p||!nextP(p);{const mb=document.querySelector('.month');if(mb)mb.style.display=S.periods.length?'':'none'} /* v88: no empty «‹ — ›» before any month */
   const pmf=PM.on()&&!!PM.st.fileId&&!PM.st.needPick&&tab==='home',pmo=pmf&&pmMode()==='o';
   $('#fab').hidden=(!p&&!pmo)||isRO()||(SKIN()==='classic'&&(tab==='settings'||tab==='wallets'||tab==='reports'));
   $('#fab').textContent='+';$('#fab').classList.toggle('ohfab',pmo&&!pmBoth());fabPickClose();
