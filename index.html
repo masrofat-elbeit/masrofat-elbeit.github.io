@@ -1031,7 +1031,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-28 · 87';
+const VER='2026-12-28 · 88';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1152,7 +1152,7 @@ if(S&&S.periods&&!S.skin) S.skin='classic';
 /* v48: the final look (Bayt) once for everyone; the older looks stay in Settings → Look. Only the look changes, never the numbers */
 try{if(!localStorage.getItem('masrofat_look48')){if(S&&S.periods)S.skin='beit';localStorage.setItem('masrofat_look48','1')}}catch(e){}
 /* v45: someone opening the app for the first time gets English if their phone is not in Arabic (the app has Arabic and English) */
-if(!S||!S.periods){S=blank();try{const ls=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'ar'];S.lang=/^ar\b/i.test(ls[0]||'ar')||/[?&]pm=/.test(location.search)?'ar':'en'}catch(e){}}
+if(!S||!S.periods){S=blank();try{const ls=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'ar'];S.lang=/^ar\b/i.test(ls[0]||'ar')||/[?&](pm|k)=/.test(location.search)?'ar':'en'}catch(e){}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* v35: an account from before the currency choice (25 Nov 2026), switched to "$" by mistake while paid in dollars and spending in pounds:
    spending goes back to pounds, and salaries entered as "$" since then become dollar salaries. Accounts that chose $ from the start are left alone. */
@@ -3840,11 +3840,17 @@ function pAct(a,t){const id=t.dataset.id,x=id&&PP(id);
    The person's own numbers (S) are never touched: person mode lives in localStorage 'masrofat_pm_v1'. */
 const PMURL='https://masrofat-elbeit.github.io/';
 /* v82: Samsung Internet can fail inside Google's file window; the one-time step can be done in Chrome instead. Google remembers the choice for this account, so the app on Samsung Internet works after it */
-const pmChrome=()=>{const st=PM.st,q=b64u({o:st.owner,n:st.ownerName||'',p:st.pid,nm:st.name,g:st.g,c:st.cur,a:st.amount,f:st.fileId,...(st.to?{e:st.to}:{})});return 'intent://masrofat-elbeit.github.io/?pm='+q+'&ch=1#Intent;scheme=https;package=com.android.chrome;end'};
+const pmChrome=()=>{const st=PM.st,q=kPack({o:st.owner,n:st.ownerName||'',p:st.pid,nm:st.name,g:st.g,c:st.cur,a:st.amount,f:st.fileId,...(st.to?{e:st.to}:{})});return 'intent://masrofat-elbeit.github.io/?k='+q+'&ch=1#Intent;scheme=https;package=com.android.chrome;end'};
 const b64u=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
 const ownerName=()=>((S.profile&&S.profile.name)||'').trim();
-const pmLink=x=>PMURL+'?pm='+b64u({o:DRIVE.st.email,n:ownerName(),p:x.id,nm:x.name,g:x.g,c:CURC(),a:x.amount,...(x.own&&x.fileId?{f:x.fileId,...(x.sharedTo?{e:x.sharedTo}:{})}:{})});
+/* v88: a shorter link (?k=): the same facts in a fixed order with no names of fields, and «@gmail.com» left out. ?pm= links already sent still open. */
+const GM='@gmail.com',kMail=e=>{e=String(e||'').toLowerCase();return e.endsWith(GM)?e.slice(0,-GM.length):e},kMail2=e=>e&&e.indexOf('@')<0?e+GM:e;
+const kB=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),kU=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
+const kF=v=>{v=String(v==null?'':v);return v===''||/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(v)?v:'-'+kB(v)}; // plain letters stay as they are, anything else (Arabic, a dot) is packed and starts with «-»
+const kPack=o=>[kMail(o.o),o.n,o.p,o.nm,o.g==='f'?'f':'',o.c&&o.c!=='EGP'?o.c:'',o.a?o.a:'',o.f,kMail(o.e)].map(kF).join('.').replace(/\.+$/,'');
+const kOpen=t=>{const v=t.split('.').map(x=>x[0]==='-'?kU(x.slice(1)):x);const o={o:kMail2(v[0]),n:v[1]||'',p:v[2],nm:v[3]||'',g:v[4]==='f'?'f':'m',c:v[5]||'EGP',a:+v[6]||0};if(v[7])o.f=v[7];if(v[8])o.e=kMail2(v[8]);return o};
+const pmLink=x=>PMURL+'?k='+kPack({o:DRIVE.st.email,n:ownerName(),p:x.id,nm:x.name,g:x.g,c:CURC(),a:x.amount,...(x.own&&x.fileId?{f:x.fileId,...(x.sharedTo?{e:x.sharedTo}:{})}:{})});
 /* v77: one link only. The owner's app makes the عهدة file in the OWNER's Drive (with what was already paid) and shares it
    with the person's Gmail only, no email. The person picks it once in Google's own window (Picker), so the app may open it.
    The owner always reads his own file: nothing to connect on his side. */
@@ -4579,8 +4585,8 @@ setTimeout(()=>{try{rmPush()}catch(e){}},2500); // keep the reminder dates on th
 (function(){const q=new URLSearchParams(location.search),x=[q.get('st'),q.get('sx'),q.get('su')].filter(Boolean).join(' ');if(!q.has('sx')&&!q.has('st'))return;history.replaceState(null,'',location.pathname);
   if(P())PIN.whenOpen(()=>setTimeout(()=>openSheet('sms',{text:x}),400));else toast(L('ابدأ أول شهر أولًا، ثم شارك الرسالة مرة أخرى','Start your first month, then share the message again'))})();
 const SC=(location.search.match(/[?&](add|tab)=(\w+)/)||[]);if(SC[1]){history.replaceState(null,'',location.pathname);if(SC[1]==='tab'&&SC[2]==='reports'&&S.periods.length)tab='reports'}
-(function(){try{const q=new URLSearchParams(location.search),pm=q.get('pm'),pf=q.get('pf'),pid=q.get('pid');if(q.get('ch'))window.__ch=1;
-  if(pm){const o=unb64u(pm);if(o&&o.o&&o.p){PM.load();if(!PM.st||PM.st.pid!==o.p){PM.st={pid:o.p,name:o.nm||'',g:o.g||'m',owner:o.o,ownerName:o.n||'',cur:o.c||'',amount:+o.a||0,given:[],entries:[],seen:1};PM.keep()}
+(function(){try{const q=new URLSearchParams(location.search),pm=q.get('pm'),pk=q.get('k'),pf=q.get('pf'),pid=q.get('pid');if(q.get('ch'))window.__ch=1;
+  if(pm||pk){let o=null;try{o=pk?kOpen(pk):unb64u(pm)}catch(e){}if(o&&o.o&&o.p){PM.load();if(!PM.st||PM.st.pid!==o.p){PM.st={pid:o.p,name:o.nm||'',g:o.g||'m',owner:o.o,ownerName:o.n||'',cur:o.c||'',amount:+o.a||0,given:[],entries:[],seen:1};PM.keep()}
     if(o.e){PM.st.to=String(o.e).toLowerCase();PM.keep()}if(o.f&&(PM.st.fileId!==o.f||!PM.st.ofile)){PM.st.fileId=o.f;PM.st.ofile=1;PM.st.linked=1;if(o.n)PM.st.ownerName=o.n;PM.keep()} /* v77: the owner's own file */window.__pmOpen=1}history.replaceState(null,'',location.pathname)}
   if(pf&&pid){PM.load();if(PM.st&&PM.st.pid===pid)window.__pmOpen=1; /* v80: this is her own allowance, not someone to link */else localStorage.setItem('masrofat_pf',JSON.stringify({f:pf,pid}));history.replaceState(null,'',location.pathname)}}catch(e){}
   PM.load();if(PM.on()&&DRIVE.on)DRIVE.loadLib();const pmTick=()=>{if(document.visibilityState==='visible'&&PM.on()&&PM.ok()&&!PM.busy&&!PM.pk&&!(PM.st&&PM.st.needPick))PM.sync()};setInterval(pmTick,15000);addEventListener('online',pmTick);document.addEventListener('visibilitychange',pmTick);setTimeout(pmTick,1500); /* v83: was every 60 s */
