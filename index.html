@@ -1630,7 +1630,7 @@ function debtsSection(full){
 }
 
 /* ---------- views ---------- */
-function onboarding(){const h=onboarding1();return (PM.on()&&!S.periods.length&&(PM.st.fileId||PM.st.seen)&&pmMode()==='m'?pmSeg()+`<div class="card" style="margin-bottom:12px"><b>${L('مصروفاتي الخاصة','My own money')}</b><p class="note" style="margin:6px 0 0">${PM.st.g==='f'&&LANG!=='en'?'سجّلي دخلك هنا ليظهر لكِ كم تصرفين في اليوم من فلوسك أنتِ. العهدة تبقى منفصلة، ولا يرى أحد مصروفاتكِ الخاصة.':L('سجّل دخلك هنا ليظهر لك كم تصرف في اليوم من فلوسك أنت. العهدة تبقى منفصلة، ولا يرى أحد مصروفاتك الخاصة.','Enter your income here to see how much of your own money you can spend a day. The allowance stays separate, and nobody sees your own spending.')}</p></div>`:'')+h}
+function onboarding(){const h=onboarding1();if(PMSLOT())return pmSeg()+(pmMode()==='o'?pmEmpty():h);return (PM.on()&&!S.periods.length&&(PM.st.fileId||PM.st.seen)&&pmMode()==='m'?pmSeg()+`<div class="card" style="margin-bottom:12px"><b>${L('مصروفاتي الخاصة','My own money')}</b><p class="note" style="margin:6px 0 0">${PM.st.g==='f'&&LANG!=='en'?'سجّلي دخلك هنا ليظهر لكِ كم تصرفين في اليوم من فلوسك أنتِ. العهدة تبقى منفصلة، ولا يرى أحد مصروفاتكِ الخاصة.':L('سجّل دخلك هنا ليظهر لك كم تصرف في اليوم من فلوسك أنت. العهدة تبقى منفصلة، ولا يرى أحد مصروفاتك الخاصة.','Enter your income here to see how much of your own money you can spend a day. The allowance stays separate, and nobody sees your own spending.')}</p></div>`:'')+h}
 function onboarding1(){
   if(PM.on()&&!S.periods.length&&(PM.st.fileId||PM.st.seen)?pmMode()==='o':PM.on()&&!S.periods.length){const st=PM.st,su=!PM.ok()&&!st.last&&!st.okAt&&!st.needPick;return `${su?'':pmSeg()+pmDash()}<div class="onb card">${pmBody(su?0:1)}</div>`}
   if(DRIVE.on&&!STORE&&!SYNC.user) return `<div class="onb"><img class="logo" src="logo.png" alt=""><div class="wm"><b>مصروفاتي</b><span>${L('دخلك ومصروف البيت','Your income and home spending')}</span></div><h2>${L('مرحبًا بك في «مصروفاتي»','Welcome to Masrofati')}</h2>${storeChoice(true)}</div>`;
@@ -1865,7 +1865,7 @@ function applyLook(){
   const r=document.documentElement, k=SKIN();
   r.setAttribute('data-skin',k);
   if(S.tint){r.setAttribute('data-tint','');r.style.setProperty('--tint',S.tint)}else{r.removeAttribute('data-tint');r.style.removeProperty('--tint')}
-  try{localStorage.setItem('masrofat_skin',k);if(S.tint)localStorage.setItem('masrofat_tint',S.tint);else localStorage.removeItem('masrofat_tint')}catch(e){}
+  if(!WIPING)try{localStorage.setItem('masrofat_skin',k);if(S.tint)localStorage.setItem('masrofat_tint',S.tint);else localStorage.removeItem('masrofat_tint')}catch(e){}
   const F=window.SKIN_FONTS||{}, l=$('#skinFont'), href='https://fonts.googleapis.com/css2?family='+F[k]+'&display=swap';
   if(l&&F[k]&&l.href!==href)l.href=href;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#1F1D19';
@@ -2079,7 +2079,8 @@ const daysTxt=n=>LANG==='en'?`${n} day${n===1?'':'s'}`:n===1?'يوم واحد':n
 /* v85: on a phone with an allowance AND personal spending: «العهدة | مصروفاتي» at the top; «+» records into the one shown.
    It starts on «مصروفاتي» each time the app opens, so personal spending never goes to the allowance by mistake. */
 let PMV=null,PMEDIT=null;
-const pmMode=()=>!PM.on()||!(PM.st.fileId||PM.st.seen)?'m':!S.periods.length?(PMV||'o'):(PMV||'m'); // v89: a phone with an «عهدة» always has «العهدة | مصروفاتي»
+const PMSLOT=()=>{try{return !PM.on()&&localStorage.getItem('masrofat_pm_slot')==='1'}catch(e){return false}};
+const pmMode=()=>PMSLOT()?(PMV||'m'):!PM.on()||!(PM.st.fileId||PM.st.seen)?'m':!S.periods.length?(PMV||'o'):(PMV||'m'); // v89: a phone with an «عهدة» always has «العهدة | مصروفاتي»
 const pmBoth=()=>PM.on()&&!!(PM.st.fileId||PM.st.seen)&&!!S.periods.length;
 /* v85: «+» on a phone with both pots: two small choices above it, so every expense is put in the right pot on purpose */
 function fabPickClose(){const x=document.getElementById('fabPick');if(x)x.remove()}
@@ -2089,8 +2090,9 @@ function fabPick(){if(document.getElementById('fabPick')){fabPickClose();return}
 document.addEventListener('click',e=>{if(!EXP)return;const t=e.target.closest('button,[data-act],[data-open],[data-edit]');if(!t)return;const a=t.dataset.act;
   if(t.dataset.tab||['pOpen','exOut','close','back'].includes(a))return;e.stopPropagation();e.preventDefault();toast(L('هذا مثال للعرض فقط. اضغط «اخرج من المثال».','This is only an example. Tap «Leave the example».'))},true);
 document.addEventListener('click',e=>{if(document.getElementById('fabPick')&&!e.target.closest('#fabPick,#fab'))fabPickClose()},true);
+function pmEmpty(){return `<div class="card" style="margin-bottom:12px;text-align:center"><b>${L('مفيش عهدة دلوقتي','No allowance right now')}</b><p class="note" style="margin:6px 0 0">${L('لما يوصلك لينك عهدة جديد من أي حد، افتحه وهتظهر هنا.','When someone sends you a new allowance link, open it and it shows here.')}</p></div>`}
 function pmSeg(){return `<div class="seg pmseg"><button type="button" data-act="pmV" data-v="o" class="${pmMode()==='o'?'on o':''}">${L('العهدة','Allowance')}</button><button type="button" data-act="pmV" data-v="m" class="${pmMode()==='m'?'on':''}">${L('مصروفاتي','My spending')}</button></div>`}
-function home(){if(pmBoth()){if(pmMode()==='o'){let top='';try{const op=openP(),c=calc(op||P());top=topFor(c,!op)}catch(e){}return `<section>${pmSeg()}${top}${pmView(1)}</section>`}return `<section style="padding-bottom:0">${pmSeg()}</section>`+home0()}return home0()}
+function home(){if(PMSLOT()&&S.periods.length){if(pmMode()==='o')return `<section>${pmSeg()}${pmEmpty()}</section>`;return `<section style="padding-bottom:0">${pmSeg()}</section>`+home0()}if(pmBoth()){if(pmMode()==='o'){let top='';try{const op=openP(),c=calc(op||P());top=topFor(c,!op)}catch(e){}return `<section>${pmSeg()}${top}${pmView(1)}</section>`}return `<section style="padding-bottom:0">${pmSeg()}</section>`+home0()}return home0()}
 function home0(){
   if(bkOn()&&bkCur()!==BKH&&SKIN()==='beit')return bookHome();
   const c=calc(), p=c.p;
@@ -2655,7 +2657,9 @@ function reportsBeit(){
     ${budRows(p).length?budHtml(budRows(p)):`<div class="bgrp"><p class="sempty">${L('بعد أول شهر كامل نحسب ميزانية كل نوع من متوسط صرفك، ويمكنك تحديدها بنفسك.','After your first full month we work out each type from what you usually spend; you can also set them yourself.')}</p></div>`}
     ${tools}</section>`}
 
-function settings(){return settingsBeit()+(PM.on()?`<section><button class="btn ghost full" data-act="pmLeave">${L('أزل العهدة من هاتفي','Remove the allowance from my phone')}</button></section>`:'')} // one settings page for every look
+function settings(){return settingsBeit()+(PM.on()?`<section><div class="card" style="display:flex;flex-direction:column;gap:8px"><b>${L('حذف العهدة','Remove the allowance')}</b>
+  <button class="btn ghost full" data-act="pmLeave" data-k="all"><b>${L('احذف العهدة نهائيًا','Remove the allowance for good')}</b></button><p class="note" style="margin:-4px 0 4px">${L('البرنامج يبقى «مصروفاتي» بس، ومايظهرش أي حاجة عن العهدة.','The app becomes «My spending» only, with nothing about allowances.')}</p>
+  <button class="btn ghost full" data-act="pmLeave" data-k="one"><b>${L('احذف العهدة دي بس','Remove only this allowance')}</b></button><p class="note" style="margin:-4px 0 0">${L('تفضل خانة «العهدة» موجودة، لو وصلتك عهدة تانية بعدين من نفس الشخص أو من حد تاني.','The «Allowance» place stays, in case another allowance comes later from the same person or someone else.')}</p></div></section>`:PMSLOT()?`<section><button class="btn ghost full" data-act="pmLeave" data-k="slot"><b>${L('شيل خانة «العهدة» من البرنامج','Remove the «Allowance» place from the app')}</b></button></section>`:'')} // one settings page for every look
 function settingsOld(){
   const pf=S.profile;
   return `<section>
@@ -3047,11 +3051,13 @@ let LASTF=null;
 function closeSheet(fromBack){if(!sheetOpen())return;LOOK0=null;VOICE.stop();$('#overlay').innerHTML='';try{if(LASTF&&document.contains(LASTF))LASTF.focus({preventScroll:true})}catch(e){}LASTF=null;setTimeout(()=>{SYNC.flush();DRIVE.flush()},50);
   document.documentElement.classList.remove('modal');NAVSHEET=null;saveNav();
   if(!fromBack&&history.state&&history.state.sheet){SKIP_POP=true;try{history.back()}catch(e){SKIP_POP=false}}}
-let ARM=null;const armKey=t=>[t.dataset.act||'',t.dataset.id||'',t.dataset.k||''].join('|');
-function armShow(){if(!ARM||Date.now()>ARM.until)return;document.querySelectorAll('[data-act]').forEach(t=>{if(armKey(t)===ARM.k&&!t.dataset.sure){t.dataset.sure='1';const b=t.querySelector('b')||t;b.textContent=ARM.msg}})}
-new MutationObserver(()=>{if(ARM&&Date.now()<=ARM.until)armShow()}).observe(document.documentElement,{childList:true,subtree:true});
-function arm(t,msg){const k=armKey(t);if(t.dataset.sure||(ARM&&ARM.k===k&&Date.now()<=ARM.until)){ARM=null;return false}
-  ARM={k,msg,until:Date.now()+5000};t.dataset.sure='1';const b=t.querySelector('b')||t,o=b.innerHTML;b.textContent=msg;clearTimeout(t._st);t._st=setTimeout(()=>{ARM=null;if(document.contains(t)){delete t.dataset.sure;b.innerHTML=o}},5000);return true}
+let ARM=null;const armKey=t=>[t.dataset.act||'',t.dataset.id||'',t.dataset.pid||'',t.dataset.k||''].join('|');
+/* «اضغط مرة أخرى»: the first tap is remembered for 5 s by its button, even when the screen is redrawn; then every copy of that button goes back to normal */
+function armOff(){const a=ARM;ARM=null;if(!a)return;document.querySelectorAll('[data-sure]').forEach(t=>{if(armKey(t)===a.k){delete t.dataset.sure;const b=t.querySelector('b')||t;if(t._o!=null)b.innerHTML=t._o}})}
+function armShow(){if(!ARM)return;if(Date.now()>ARM.until){armOff();return}document.querySelectorAll('[data-act]').forEach(t=>{if(armKey(t)===ARM.k&&!t.dataset.sure){t.dataset.sure='1';const b=t.querySelector('b')||t;t._o=b.innerHTML;b.textContent=ARM.msg}})}
+new MutationObserver(()=>{if(ARM)armShow()}).observe(document.documentElement,{childList:true,subtree:true});
+function arm(t,msg){const k=armKey(t);if(ARM&&ARM.k===k&&Date.now()<=ARM.until){clearTimeout(ARM.tm);ARM=null;return false}
+  armOff();const b=t.querySelector('b')||t;t._o=b.innerHTML;t.dataset.sure='1';b.textContent=msg;ARM={k,msg,until:Date.now()+5000,tm:setTimeout(armOff,5000)};return true}
 let SKIP_POP=false, NAVSHEET=null, EXIT_AT=0;
 /* remember where the user is, so a refresh keeps the same page */
 function saveNav(){try{sessionStorage.setItem('masrofat_nav',JSON.stringify({tab,curId,sheet:NAVSHEET,y:Math.round(scrollY),pv:PMV}))}catch(e){}}
@@ -3941,7 +3947,7 @@ const PM={k:'masrofat_pm_v1',st:null,tok:null,exp:0,client:null,busy:false,statu
   load(){try{this.st=JSON.parse(localStorage.getItem(this.k)||'null')}catch(e){this.st=null}
     /* v83: the sign-in survives closing the app (like the owner's), so what she records after reopening is sent at once */
     try{const t=JSON.parse(localStorage.getItem('masrofat_pm_tok')||'null');if(t&&t.exp>Date.now()&&!this.tok){this.tok=t.tok;this.exp=t.exp}}catch(e){}},
-  keep(){try{this.st?localStorage.setItem(this.k,JSON.stringify(this.st)):localStorage.removeItem(this.k)}catch(e){}},
+  keep(){if(WIPING)return;try{this.st?localStorage.setItem(this.k,JSON.stringify(this.st)):localStorage.removeItem(this.k)}catch(e){}},
   on(){return !!(this.st&&this.st.pid&&this.st.owner)},
   ok(){return !!this.tok&&Date.now()<this.exp},
   left(){const st=this.st;return (st.given||[]).reduce((a,g)=>a+(+g.amount||0),0)-(st.entries||[]).reduce((a,e)=>a+(+e.amount||0),0)},
@@ -4030,7 +4036,7 @@ function pmPick(force){if(!PICK.can()||!PM.tok)return;if(PM.pk&&!force)return;pm
   let b=new G.PickerBuilder().addView(v).setOAuthToken(PM.tok).setDeveloperKey(GD_API_KEY).setAppId(GD_APP_ID).setLocale(LANG==='ar'?'ar':'en').setTitle(L((PM.st.g==='f'?'اضغطي على ملف العهدة ثم «تحديد»':'اضغط على ملف العهدة ثم «تحديد»'),'Tap the allowance file, then «Select»'));
   if(G.Feature&&G.Feature.MULTISELECT_ENABLED)b=b.enableFeature(G.Feature.MULTISELECT_ENABLED); /* a tick box on the file */
   if(b.setOrigin)b=b.setOrigin(location.origin);
-  const pk=b.setCallback(d=>{const a=d&&d.action;if(!a)return;if(a===G.Action.LOADED||a==='loaded'){if(PM._pk===pk){PM.pk=2;clearTimeout(PM.pkT)}return}if(PM._pk!==pk)return;pmFree();if(a===G.Action.PICKED){PM.st.needPick=0;PM.keep();PM.sync();if(window.__ch)setTimeout(()=>toast(L(PM.st.g==='f'?'تم ✓ ارجعي إلى «مصروفاتي» واضغطي «حدّث»':'تم ✓ ارجع إلى «مصروفاتي» واضغط «حدّث»','Done ✓ Go back to Masrofati and tap «Refresh»')),1500)}else{PM.re();toast(L('لم يُختر الملف بعد','The file was not picked yet'))}}).build();PM._pk=pk;pk.setVisible(true)}catch(e){pmFree();toast(L('تعذّر فتح نافذة Google. اضغط «حدّث» مرة أخرى','Could not open the Google window. Tap «Refresh» again'))}})}
+  const pk=b.setCallback(d=>{const a=d&&d.action;if(!a)return;if(a===G.Action.LOADED||a==='loaded'){if(PM._pk===pk){PM.pk=2;clearTimeout(PM.pkT)}return}if(PM._pk!==pk)return;pmFree();if(a===G.Action.PICKED){if(!PM.st)return;PM.st.needPick=0;PM.keep();PM.sync();if(window.__ch)setTimeout(()=>toast(L(PM.st.g==='f'?'تم ✓ ارجعي إلى «مصروفاتي» واضغطي «حدّث»':'تم ✓ ارجع إلى «مصروفاتي» واضغط «حدّث»','Done ✓ Go back to Masrofati and tap «Refresh»')),1500)}else{PM.re();toast(L('لم يُختر الملف بعد','The file was not picked yet'))}}).build();PM._pk=pk;pk.setVisible(true)}catch(e){pmFree();toast(L('تعذّر فتح نافذة Google. اضغط «حدّث» مرة أخرى','Could not open the Google window. Tap «Refresh» again'))}})}
 function pmBanner(){if(pmBoth()||!PM.on()||!PM.st.fileId&&!PM.st.seen)return '';const st=PM.st,got=(st.given||[]).length>0;
   return `<button class="bal" type="button" data-act="pmOpen" style="width:100%;text-align:start"><span class="bi">${IC_BILL}</span><div class="w"><b>${L('عهدتك من ','Your allowance from ')}${esc(st.ownerName||L('صاحب الحساب','the account owner'))}</b><small>${got?`${L('المتبقي ','Left ')}<span class="num">${fmt(PM.left())}</span> ${(((CURS.find(x=>x[0]===st.cur)||[])[1])||esc(st.cur||CUR()))}`:L(st.g==='f'?'لم تصل العهدة بعد، اضغطي هنا':'لم تصل العهدة بعد، اضغط هنا','Not received yet, tap here')}</small></div></button>`}
 function pmAct(a,t){
@@ -4061,7 +4067,9 @@ function pmAct(a,t){
     PMEDIT=null;PM.keep();buzz();if(document.querySelector('#overlay #pmAmt')&&!document.querySelector('#overlay .pmbox'))closeSheet();
     if(PM.ok()){PM.re();ed?toast(L('تم التعديل ✓','Updated ✓')):toastAct(L('تم الحفظ ✓','Saved ✓'),L('تراجع','Undo'),'pmUndo',nid);PM.sync()}else if(PM.st.fileId&&DRIVE.on&&typeof google!=='undefined'&&google.accounts){PM.re();toast(L('تم الحفظ ✓ ويُرسَل الآن…','Saved ✓ Sending…'));PM.connect()}else{toast(L('تم الحفظ على هاتفك. اضغط «حدّث وأرسل» ليصل.','Saved on your phone. Tap «Refresh and send».'));PM.re()}return true}
   if(a==='pmBack'){window.open('https://wa.me/?text='+encodeURIComponent(L('افتح هذا الرابط ليصلك ما أسجّله في «مصروفاتي»: ','Open this link to receive what I record in Masrofati: ')+PM.backLink()),'_blank');return true}
-  if(a==='pmLeave'){if(PM.st&&PM.st.fileId&&arm(t,L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Tap again')))return true
+  if(a==='pmLeave'){const kk=t.dataset.k;if(kk==='slot'){try{localStorage.removeItem('masrofat_pm_slot')}catch(e){}PMV=null;closeSheet();render();toast(L('البرنامج بقى «مصروفاتي» بس','The app is now «My spending» only'));return true}
+    if(PM.st&&PM.st.fileId&&arm(t,L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Tap again')))return true
+    try{kk==='one'?localStorage.setItem('masrofat_pm_slot','1'):localStorage.removeItem('masrofat_pm_slot')}catch(e){}PMV=kk==='one'?'o':null;if(kk)setTimeout(()=>toast(kk==='one'?L('اتحذفت العهدة، وخانة «العهدة» لسه موجودة','The allowance was removed; the «Allowance» place stays'):L('اتحذفت العهدة، والبرنامج بقى «مصروفاتي» بس','The allowance was removed; the app is now «My spending» only')),50);
     PM.st=null;PM.tok=null;PM.exp=0;try{localStorage.removeItem('masrofat_pm_tok')}catch(e){}PM.keep();closeSheet();render();return true}
   return false}
 /* ---------- books (preview) ---------- */
@@ -4645,7 +4653,7 @@ try{const st=history.state;
     else if(st.sheet){SKIP_POP=true;history.back()}
     else history.replaceState({app:1,tab,root:st.root?1:undefined},'')}
   else{history.replaceState({app:1,root:1,tab:'home'},'');history.pushState({app:1,tab:'home'},'');if(tab!=='home')history.pushState({app:1,tab},'')}}catch(e){}
-$('#fab').onclick=()=>{if(PM.on()&&!S.periods.length&&(!PM.st.fileId||PM.st.needPick)){toast(L('ادخل بحساب Google أولًا من الشاشة','Sign in with Google on the screen first'));return}if(tab!=='fixed'&&PM.on()&&PM.st.fileId&&!PM.st.needPick){if(!S.periods.length||pmBoth()){fabPick();return}}openSheet(tab==='fixed'?'fixed':'daily')};
+$('#fab').onclick=()=>{if(PMSLOT()&&pmMode()==='o'){toast(L('مفيش عهدة دلوقتي. اختار «مصروفاتي» لتسجيل مصروف من فلوسك','No allowance right now. Pick «My spending» to record from your own money'));return}if(PM.on()&&!S.periods.length&&(!PM.st.fileId||PM.st.needPick)){toast(L('ادخل بحساب Google أولًا من الشاشة','Sign in with Google on the screen first'));return}if(tab!=='fixed'&&PM.on()&&PM.st.fileId&&!PM.st.needPick){if(!S.periods.length||pmBoth()){fabPick();return}}openSheet(tab==='fixed'?'fixed':'daily')};
 $('#mPrev').onclick=()=>{const p=prevP(P());if(p){curId=p.id;QUICK=false;render()}};
 $('#mNext').onclick=()=>{const p=nextP(P());if(p){curId=p.id;QUICK=false;render()}};
 // v59: the big card's opening moment (Beit look, home, once per launch): the number counts up, the gold bar fills, one light sweep
