@@ -1032,7 +1032,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-28 · 90';
+const VER='2026-12-29 · 91';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1295,6 +1295,7 @@ const DRIVE={on:!!GD_CLIENT_ID,lib:false,libLoading:false,client:null,token:null
     if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file')){this.status=L('يجب أن توافق على أن يحفظ التطبيق ملفه على Drive','Please allow the app to save its file in Drive');rerenderDrive();return}
     this.token=r.access_token;this.exp=Date.now()+((+r.expires_in||3600)-120)*1000;
     try{localStorage.setItem('masrofat_gd_tok',JSON.stringify({tok:this.token,exp:this.exp}))}catch(e){}
+    if(DEL_AFTER){DEL_AFTER=false;deleteAll();return}
     setStore('drive');this.sync()},
   async api(url,opt={}){const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+this.token}});
     if(r.status===401){this.token=null;this.exp=0;try{localStorage.removeItem('masrofat_gd_tok')}catch(e){}throw {auth:1}}
@@ -3010,6 +3011,15 @@ function openSheet0(kind,o){
     <p class="note" style="margin:0">${L('ستظهر صفحة من Google تختار فيها حسابك وتضغط «Continue».','Google will ask you to pick your account and tap "Continue".')}</p>
     <button class="btn full" data-act="joinNow">${L('انضم بحساب Google','Join with Google')}</button>
     <button class="btn ghost full" data-act="joinLater">${L('ليس الآن','Not now')}</button>`;
+  } else if(kind==='delAll'){
+    const dl=DRIVE.linked()&&!DRIVE.st.joined&&DRIVE.st.fileId,need=dl&&!DRIVE.ok(),part=DRIVE.linked()&&!DRIVE.st.joined&&(DRIVE.st.partners||[]).length;
+    html=`<div style="text-align:center;font-size:44px;line-height:1">🗑️</div><h3 style="text-align:center">${L('حذف كل بياناتك','Delete all your data')}</h3>
+    <div class="card" style="display:flex;flex-direction:column;gap:8px"><p style="margin:0">${L('سيُحذف كل شيء نهائيًا: الشهور والمصروفات والأقساط والديون والمحافظ والعُهد وبيانات حسابك','Everything is deleted for good: months, expenses, installments, debts, wallets, allowances and your profile')}${dl?L('، ومعها ملفك على Google Drive حتى لا ترجع عند الدخول مرة أخرى',', and your file in Google Drive so nothing comes back when you sign in again'):''}.</p>
+    ${part?`<p class="note" style="margin:0;color:var(--bad,#B3261E)">${L('مصروفاتك مشتركة مع شريكك، وستُحذف عنده أيضًا.','Your spending is shared with your partner; it is deleted for them too.')}</p>`:''}
+    ${need?`<p class="note" style="margin:0">${L('لتحذف ملفك من Google Drive أيضًا، ادخل بحسابك أولًا. الزر بالأسفل يفتح Google ثم يحذف كل شيء.','To delete your Google Drive file too, sign in first. The button below opens Google, then deletes everything.')}</p>`:''}
+    <p class="note" style="margin:0">${L('لا يمكن التراجع عن ذلك.','This cannot be undone.')}</p></div>
+    <button class="btn danger full" data-act="delGo">${need?L('ادخل بحساب Google واحذف كل شيء','Sign in with Google and delete everything'):L('احذف كل شيء نهائيًا','Delete everything for good')}</button>
+    <button class="btn ghost full" data-act="closeSheet">${L('إلغاء','Cancel')}</button>`;
   } else if(kind==='ssHelp'){
     html=`<h3>${L('الوضع الليلي في متصفح سامسونج','Dark mode in Samsung Internet')}</h3><p class="note" style="margin:0">${L('ليتبع التطبيق وضع الهاتف: من إعدادات متصفح سامسونج افتح «<bdi dir="ltr" style="white-space:nowrap">Dark mode</bdi>» وأوقف «<bdi dir="ltr" style="white-space:nowrap">Force Dark mode for web content</bdi>»، ثم اختر هنا «مثل الهاتف».','To follow the phone: in Samsung Internet settings open «Dark mode», turn off «Force Dark mode for web content», then choose «Like the phone» here.')}</p>`;
   } else if(kind==='install'){
@@ -3377,15 +3387,14 @@ addEventListener('keydown',e=>{if(PIN.locked&&(/^\d$/.test(e.key)||e.key==='Back
 
 /* delete everything: the Drive file first (stop if that fails), then this phone */
 function wipeLocal(){try{caches.delete('masrofat-remind').catch(()=>{})}catch(e){}try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.periodicSync&&r.periodicSync.unregister('masrofat-due')).catch(()=>{})}catch(e){}try{Object.keys(localStorage).filter(k=>k.startsWith('masrofat')).forEach(k=>localStorage.removeItem(k))}catch(e){}try{sessionStorage.clear()}catch(e){}}
+let DEL_AFTER=false;
 async function deleteAll(){
-  if(!confirm(L('سيُحذف كل شيء نهائيًا: الشهور والمصروفات والأقساط والديون والمحافظ وبيانات حسابك'+(DRIVE.linked()?'، وملفك على Google Drive':'')+'. متابعة؟','Everything will be deleted for good: months, expenses, installments, debts, wallets and your profile'+(DRIVE.linked()?', and your file in Google Drive':'')+'. Go on?')))return;
-  if(DRIVE.linked()&&!DRIVE.st.joined&&(DRIVE.st.partners||[]).length&&!confirm(L('مصروفاتك مشتركة مع شريكك، وستُحذف عنده أيضًا. متابعة؟','Your expenses are shared with your partner; they will be deleted for them too. Go on?')))return;
   WIPING=true;clearTimeout(DRIVE.timer);DRIVE.timer=null;
   const fid=DRIVE.linked()&&!DRIVE.st.joined&&DRIVE.st.fileId;
   if(fid){if(DRIVE.ok()){try{await DRIVE.api(GD_API+'drive/v3/files/'+fid,{method:'DELETE'})}catch(e){if(!(e&&e.code===404)){WIPING=false;toast(L('تعذّر حذف الملف من Google Drive. تأكد من الإنترنت وحاول مجددًا، ولم يُحذف شيء','Could not delete the file in Google Drive. Check the internet and try again; nothing was deleted'));return}}}
-    else if(!confirm(L(`لا يمكن الوصول إلى Google Drive الآن، فسيُحذف ما على الهاتف فقط، ويبقى ملف «${GD_FILE}» على Drive تحذفه بنفسك من drive.google.com. متابعة؟`,`Google Drive cannot be reached now, so only this phone is cleared; the file "${GD_FILE}" stays in Drive for you to delete at drive.google.com. Go on?`))){WIPING=false;return}}
+    else{WIPING=false;toast(L('ادخل بحساب Google أولًا حتى يُحذف ملفك من Drive أيضًا','Sign in with Google first so your Drive file is deleted too'));return}}
   try{if(DRIVE.token&&typeof google!=='undefined'&&google.accounts)google.accounts.oauth2.revoke(DRIVE.token,()=>{})}catch(e){}
-  wipeLocal();alert(L('تم حذف كل بياناتك.','All your data was deleted.'));location.reload()}
+  wipeLocal();{const ov=$('#overlay .sheet')||$('#overlay');if(ov)ov.innerHTML=`<div style="text-align:center;padding:28px 12px"><div style="font-size:44px">✅</div><h3>${L('تم حذف كل بياناتك','All your data was deleted')}</h3></div>`}setTimeout(()=>location.reload(),1600)}
 
 /* v48: an expense from a bank or wallet message (CIB, Vodafone Cash, InstaPay…), shared to the app from the messages app or pasted.
    The message is read on the phone only and never kept. Nothing is added or taken off any wallet until the user says where it goes
@@ -4285,7 +4294,9 @@ document.addEventListener('click',e=>{
   if(a==='shareSum'){const tx=summaryText();if(navigator.share)navigator.share({title:L('ملخص الشهر','Month summary'),text:tx}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(tx).then(()=>toast(L('تم نسخ الملخص','Summary copied'))):Promise.reject()).catch(()=>prompt(L('انسخ الملخص:','Copy the summary:'),tx));return}
   if(a==='pinSet'){PIN.set();return}
   if(a==='pinOff'){PIN.off();return}
-  if(a==='deleteAll'){if(arm(t,L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Tap again')))return;deleteAll();return}
+  if(a==='closeSheet'){closeSheet();return}
+  if(a==='deleteAll'){openSheet('delAll');return}
+  if(a==='delGo'){if(DRIVE.linked()&&!DRIVE.st.joined&&DRIVE.st.fileId&&!DRIVE.ok()){DEL_AFTER=true;DRIVE.connect();return}deleteAll();return}
   if(a==='close') closeSheet();
   if(a==='refresh'){if(window.__upd)return;window.__upd=1;save(true);toast(L('جارٍ التحديث…','Updating…'));let gone=false;const go2=()=>{if(gone)return;gone=true;try{location.reload()}catch(e){}};
     const reg=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve(null);
