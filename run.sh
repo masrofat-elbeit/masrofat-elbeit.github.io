@@ -28,5 +28,14 @@ echo "== 7) «احذف كل بياناتي»: رسالة جوه البرنامج
 mkdir -p "$K/out"; node "$K/t91.js" 2>&1 | tail -2 | grep -q "ALL OK" || { node "$K/t91.js" 2>&1 | grep "✗"; fail=1; }
 echo "== 8) الدولارات اللي ماتحوّلتش بتنتقل للشهر الجديد وتتضاف على الراتب"
 node "$K/t91u.js" 2>&1 | tail -2 | grep -q "T91U OK" || { node "$K/t91u.js" 2>&1 | grep "✗"; fail=1; }
+echo "== 9) «ملخص الشهر»: مفيش مربع واقف لوحده جنبه نص فاضي"
+node "$K/t94.js" 2>&1 | tail -1 | grep -q "T94 OK" || { node "$K/t94.js" 2>&1 | grep "✗"; fail=1; }
+echo "== 10) «ملخص الشهر»: 80 حالة (جنيه/دولار، شهر مفتوح/مقفول، كل عدد مربعات)، وزرار «التقارير»، و«تعطي مصروفًا» مش مكررة في الرئيسية"
+mkdir -p "$K/out"; node "$K/t94m.js" > "$K/out/t94m.txt" 2>&1; grep -q "^BAD\|ERR" "$K/out/t94m.txt" && { grep "^BAD\|ERR" "$K/out/t94m.txt"; fail=1; }
+node "$K/t94h.js" 2>&1 | tail -1 | grep -q "T94H OK" || { node "$K/t94h.js" 2>&1 | grep "✗"; fail=1; }
+echo "== 11) الرئيسية في «البيت»: اللي ليه صفحة تانية مقفول من الأول ويتفتح من «تخصيص الشكل»؛ وعملة الصرف بالدولار في مصر بتحذّر وتتصلّح"
+node "$K/t94d.js" 2>&1 | tail -1 | grep -q "T94D OK" || { node "$K/t94d.js" 2>&1 | grep "✗"; fail=1; }
+node "$K/t94c.js" 2>&1 | tail -1 | grep -q "T94C OK" || { node "$K/t94c.js" 2>&1 | grep "✗"; fail=1; }
+node "$K/t94q.js" 2>&1 | tail -1 | grep -q "T94Q OK" || { node "$K/t94q.js" 2>&1 | grep "✗"; fail=1; }
 pkill -f "http.server 8765" 2>/dev/null
 [ $fail = 0 ] && echo "✅ كله نجح" || { echo "❌ فيه حاجة فشلت. ماتنشرش."; exit 1; }
