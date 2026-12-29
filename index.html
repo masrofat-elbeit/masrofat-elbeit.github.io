@@ -4214,7 +4214,7 @@ function render0(){
   const missing=BARPAGES.some(k=>(k!=='people'||peopleOn())&&!BK.includes(k)),showMore=missing;
   const cells=['home',...BK].map(k=>tb(T(k)));if(showMore)cells.push(more);const nA=Math.ceil(cells.length/2),nB=cells.length-nA;if(!cls)cells.splice(nA,0,gap);/* v96: no empty cell for an odd count: each side gets half the width, shared by its own pages, so «+» stays in the middle */
   const items=cells.join(''),n=cells.length;
-  $('#tabs').innerHTML=items;$('#tabs').style.gridTemplateColumns=cls?`repeat(${n},1fr)`:nB?`repeat(${nA},minmax(0,${nB}fr)) var(--gapw,64px) repeat(${nB},minmax(0,${nA}fr))`:`1fr var(--gapw,64px) 1fr`;$('#tabs').dataset.n=n;
+  $('#tabs').innerHTML=items;$('#tabs').style.gridTemplateColumns=cls?`repeat(${n},1fr)`:nB?`repeat(${nA},minmax(0,${nB}fr)) var(--gapw,64px) repeat(${nB},minmax(0,${nA}fr))`:`1fr var(--gapw,64px) 1fr`;$('#tabs').dataset.n=cls?n:2*nA+1;/* v96: the size rules for crowded bars (#tabs[data-n]) count as if both sides were full */
   const p=P();
   if(!p){
     $('#mLabel').innerHTML='—';
