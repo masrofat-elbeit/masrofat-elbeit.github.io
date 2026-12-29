@@ -1160,9 +1160,9 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 function fixCur(){if(S.cur==='USD'&&S.periods.some(p=>p.start<'2026-11-25'||p.salary.cur==='USD'||p.transfers.length)){
   S.cur='EGP';S.rateAuto=true;S.periods.forEach(p=>{if(p.start>='2026-11-25'&&p.salary.cur==='EGP')p.salary.cur='USD'});return true}}
 function fill(){['cats','fixedCats','plans','periods','debts','wallets','yearly'].forEach(k=>{if(!S[k])S[k]=[]});if(!S.extraSrc)S.extraSrc=['مكافأة','عمل إضافي','هدية','بيع غرض'];if(!S.profile)S.profile={name:'',home:'',email:'',phone:'',photo:''};if(!S.lang)S.lang='ar';if(S.rateAuto===undefined)S.rateAuto=true;fixCur();usdMig()}
-function usdMig(){if(S.usdMig)return;S.usdMig=1;try{const ps=[...S.periods].sort((a,b)=>a.start<b.start?-1:1),op=ps.find(p=>!p.end);if(!op||op.usdCarry!=null)return;const i=ps.indexOf(op),pv=ps[i-1];if(!pv||!pv.end)return;
+function usdMig(){if(S.usdMig)return;S.usdMig=1;try{const ps=[...S.periods].sort((a,b)=>a.start<b.start?-1:1),op=ps.find(p=>!p.end);if(!op||op.usdLink)return;const i=ps.indexOf(op),pv=ps[i-1];if(!pv||!pv.end)return;
   const cu=x=>x&&x.salary&&x.salary.cur&&x.salary.cur!==CURC()?x.salary.cur:null,fx=cu(op);if(!fx||cu(pv)!==fx)return;
-  const left=(+pv.salary.amount||0)+(+pv.usdCarry||0)-(+pv.usdOut||0)-(pv.transfers||[]).reduce((a,t)=>a+(+t.usd||0),0);if(left>0.005){const u=Math.round(left*100)/100;op.usdCarry=u;pv.usdOut=(+pv.usdOut||0)+u}}catch(e){}}
+  op.usdLink=1}catch(e){}}
 fill(); LANG=S.lang; try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 let WIPING=false;
 let RMT=null;
@@ -1577,6 +1577,16 @@ const wEGP=w=>w.cur?wBal(w)*RATEOF(w.cur):wBal(w); // a dollar wallet counted in
 const wAmt=(w,v)=>w&&w.cur?fxAmt(v,w.cur):fmt(v)+' '+CUR();
 const EGW=()=>S.wallets.filter(w=>!w.cur); // wallets in pounds: the only ones that take extra money, loans, savings at month end and SMS
 const wTotal=()=>S.wallets.reduce((a,w)=>a+wEGP(w),0);
+/* v91: salary dollars not converted move to the next month while both are in the same currency.
+   A month made from v91 on (or the open month at the first v91 start) has usdLink; nothing else is stored, so editing an old month, merging two phones or deleting a conversion always gives the right total. */
+const PSORT=()=>[...S.periods].sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0);
+function usdPrev(p){const ps=PSORT(),i=ps.indexOf(p);return i>0?ps[i-1]:null}
+function usdNext(p){const ps=PSORT(),i=ps.indexOf(p);return i>=0&&i<ps.length-1?ps[i+1]:null}
+function usdInOf(p,d=0){if(!p||!p.usdLink||d>60)return 0;const q=usdPrev(p),fx=FX(p);if(!q||!fx||FX(q)!==fx)return 0;return usdAvail(q,d+1)}
+function usdAvail(p,d=0){const fx=FX(p);if(!fx)return 0;return Math.max(0,(+p.salary.amount||0)+usdInOf(p,d)-(p.transfers||[]).reduce((a,t)=>a+(+t.usd||0),0))}
+function usdNeed(n,d=0){if(!n||!n.usdLink||d>60)return 0;const q=usdPrev(n);if(!q||!FX(n)||FX(q)!==FX(n))return 0;const nx=usdNext(n);return Math.max(0,(n.transfers||[]).reduce((a,t)=>a+(+t.usd||0),0)+(usdMoved(n)?usdNeed(nx,d+1):0)-(+n.salary.amount||0))}
+function usdCan(p){const fx=FX(p);if(!fx)return 0;return Math.max(0,usdAvail(p)-(usdMoved(p)?usdNeed(usdNext(p)):0))}
+function usdMoved(p){const n=usdNext(p);return !!(n&&n.usdLink&&FX(n)&&FX(n)===FX(p))}
 function calc(p=P()){
   const k=p.key;
   const fx=FX(p), salaryEGP=fx?p.salary.amount*RATEOF(fx):p.salary.amount;
@@ -1597,13 +1607,13 @@ function calc(p=P()){
   const end=endOf(p), D=ddiff(p.start,end)+1;
   const el=p.end?D:Math.max(0,Math.min(D,ddiff(p.start,TODAY)+1));
   const left=Math.max(0,D-el);
-  const usdLeft=fx?Math.max(0,p.salary.amount+(+p.usdCarry||0)-(+p.usdOut||0)-transUSD):0; // v91: dollars not converted last month come along
+  const usdIn=fx?usdInOf(p):0,usdMv=fx&&usdMoved(p)?usdAvail(p):0,usdLeft=fx?(usdMv?0:usdAvail(p)):0,usdCn=fx?usdCan(p):0; // v91: dollars not converted last month come along (worked out live)
   const cash=income-fixedPaid-daily+wallet-lent, free=income-fixedAll-daily+wallet-lent;
-  const avg=el?daily/el:0, projected=fixedAll+avg*D, budget=salaryEGP+carry+extra-extraW;
+  const avg=el?daily/el:0, projected=fixedAll+avg*D, budget=salaryEGP+(usdIn-usdMv)*RATEOF(fx)+carry+extra-extraW; // dollars that moved on are next month's money
   const tdy=p.end?0:p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0);
   const allow=p.end?0:el<1?(left?free/left:0):(free+tdy)/(left+1); // v86: dollars not yet converted are not counted until converted
   const spent=(p.end?fixedPaid:fixedAll)+daily;
-  return {p,fx,act,carry,extra,extraW,lent,toW,fromW,dailyW,salaryEGP,transUSD,transEGP,income,fixedAll,fixedPaid,daily,end,D,el,left,usdLeft,cash,free,avg,projected,budget,allow,spent};
+  return {p,fx,usdIn,usdMv,usdCn,act,carry,extra,extraW,lent,toW,fromW,dailyW,salaryEGP,transUSD,transEGP,income,fixedAll,fixedPaid,daily,end,D,el,left,usdLeft,cash,free,avg,projected,budget,allow,spent};
 }
 
 /* debts */
@@ -1979,7 +1989,7 @@ function beitTiles(c,p){const T=[],cs=homeCards();
     if(k==='salary'){const fx=FX(p);if(fx&&!p.end)return;
       if(fx&&c.usdLeft>0)t('dollar','#1E7A4C',L('من الراتب لم يُحوَّل','Salary not converted yet'),fxAmt(c.usdLeft,fx),L('من ','of ')+fxAmt(usdTot(p),fx)+(RATEOF(fx)>0?` · ≈ <span class="num">${fmt(c.usdLeft*RATEOF(fx))}</span> ${CUR()}`:''),'data-act="goMoney"');
       else{const lf=c.cash,sp=c.budget-lf,r=c.budget>0?Math.max(0,Math.min(100,Math.round(sp/c.budget*100))):0;
-        T.push(`<button class="tl mon" type="button" data-act="goMoney"><span class="m3"><span><small>${L('دخل الشهر','Income')}</small><b class="num">${fmt(c.budget)}</b></span><span><small>${L('صرفت','Spent')}</small><b class="num">${fmt(sp)}</b></span><span><small>${L('المتبقي','Left')}</small><b class="num ${lf<0?'bad':''}">${fmt(lf)}</b></span></span><span class="mbar" role="img" aria-label="${L(`صرفت ${r}% من دخل الشهر`,`Spent ${r}% of this month's income`)}"><i style="width:${r}%"></i></span><em>${L(`صرفت ${r}% من دخل الشهر`,`${r}% of this month's income spent`)}${fx?' · '+L('حُوِّل الراتب كله','All salary converted'):''}</em></button>`)}}
+        T.push(`<button class="tl mon" type="button" data-act="goMoney"><span class="m3"><span><small>${L('دخل الشهر','Income')}</small><b class="num">${fmt(c.budget)}</b></span><span><small>${L('صرفت','Spent')}</small><b class="num">${fmt(sp)}</b></span><span><small>${L('المتبقي','Left')}</small><b class="num ${lf<0?'bad':''}">${fmt(lf)}</b></span></span><span class="mbar" role="img" aria-label="${L(`صرفت ${r}% من دخل الشهر`,`Spent ${r}% of this month's income`)}"><i style="width:${r}%"></i></span><em>${L(`صرفت ${r}% من دخل الشهر`,`${r}% of this month's income spent`)}${fx?' · '+(c.usdMv>0?L('انتقل ','Moved on: ')+fxAmt(c.usdMv,fx)+L(' للشهر التالي',''):L('حُوِّل الراتب كله','All salary converted')):''}</em></button>`)}}
     if(k==='report'&&!p.end){const pl=prevSame(c);if(pl){const was=pl.reduce((a,d)=>a+d.amount,0),now=c.daily;if(was){const d=was?Math.round((now-was)/was*100):100,same=Math.abs(d)<5;
       t('chart','#2F6FA8',L('مقارنة بالشهر الماضي','Compared with last month'),same?L('مثله تقريبًا','About the same'):`${d>0?'▲':'▼'} <span class="num">${Math.abs(d)}%</span>`,same?L(`في أول ${daysGen(c.el)}`,`in the first ${daysGen(c.el)}`):d>0?L(`صرفت أكثر في أول ${daysGen(c.el)}`,`More spent in the first ${daysGen(c.el)}`):L(`صرفت أقل في أول ${daysGen(c.el)}`,`Less spent in the first ${daysGen(c.el)}`),'data-act="goReports"',same?'':d>0?'bad':'good')}}}
     if(k==='budgets'){const rows=budRows(p);if(rows.length){const over=rows.filter(r=>r.s>r.b);
@@ -2012,7 +2022,7 @@ function topFor(c,closed){
   const fx=FX(p), usdSal=!!fx;
   const rateNote=usdSal?(fx==='USD'&&CURC()==='EGP'&&S.rateAuto&&RATE.buy?L('سعر CIB ','CIB rate ')+RATE.buy:L('سعر الحساب ','Rate ')+RATEOF(fx)):'';
   const salPill=shown('salary')?`<div class="pill tap" data-act="goMoney"><span>${L('الراتب ✎','Salary ✎')}${rateNote?` · <span class="num">${rateNote}</span>`:''}</span>
-      ${usdSal?`<div class="sal3"><div><small>${L('الراتب','Salary')}</small><b>${fxAmt(p.salary.amount,fx)}</b>${+p.usdCarry>0?`<small>+ ${fxAmt(+p.usdCarry,fx)} ${L('من الشهر الماضي','from last month')}</small>`:''}</div><div><small>${L('تم تحويله','Converted')}</small><b>${fxAmt(c.transUSD,fx)}</b><small class="num">${fmt(c.transEGP)} ${CUR()}</small></div><div><small>${L('لم يُحوَّل بعد','Not converted')}</small><b>${fxAmt(c.usdLeft,fx)}</b><small class="num">≈ ${fmt(c.usdLeft*RATEOF(fx))} ${CUR()}</small></div></div>`:`<b>${salary}</b>`}</div>`:'';
+      ${usdSal?`<div class="sal3"><div><small>${L('الراتب','Salary')}</small><b>${fxAmt(p.salary.amount,fx)}</b>${usdInOf(p)>0?`<small>+ ${fxAmt(usdInOf(p),fx)} ${L('من الشهر الماضي','from last month')}</small>`:''}</div><div><small>${L('تم تحويله','Converted')}</small><b>${fxAmt(c.transUSD,fx)}</b><small class="num">${fmt(c.transEGP)} ${CUR()}</small></div><div><small>${L('لم يُحوَّل بعد','Not converted')}</small><b>${fxAmt(c.usdLeft,fx)}</b><small class="num">≈ ${fmt(c.usdLeft*RATEOF(fx))} ${CUR()}</small></div></div>`:`<b>${salary}</b>`}</div>`:'';
   const extras=`${salPill}${S.wallets.length&&shown('wallets')?`<div class="pill tap" data-go="wallets"><span>${L('المحافظ','Wallets')} · <span class="num">${fmt(wTotal())}</span> ${CUR()}</span>${wSorted().map(w=>`<div class="pr wpr"><span><i class="wdot" style="background:${wBg(w)}"></i>${esc(w.name)}</span><b>${HIDE?'••••':w.cur?fxAmt(wBal(w),w.cur)+(RATEOF(w.cur)>0?`<small> ≈ <span class="num">${fmt(wEGP(w))}</span></small>`:''):`<span class="num">${fmt(wBal(w))}</span><small> ${CUR()}</small>`}</b></div>`).join('')}</div>`:''}
       ${bills.map(f=>`<div class="pill pr tap" data-go="fixed"><span>${esc(f.name)} · ${L('لم يُدفع','not paid')}</span><b>${fmt(f.amount)}</b></div>`).join('')}`;
   if(k==='beit')return beitTop(c,closed)+(()=>{try{return pmBanner()?`<div style="margin-top:10px">${pmBanner()}</div>`:''}catch(e){return ''}})()+(usdSal&&shown('salary')&&TOPSAL?`<div class="mz" style="margin-top:10px">${salPill}</div>`:'');
@@ -2219,7 +2229,7 @@ function walletsMizan(){
     ${n?`<p class="note" style="margin:0">${L('اضغط على أي محفظة للإيداع أو السحب أو عرض حركاتها.','Tap a wallet to add, withdraw or see its moves.')}</p>`:''}
   </section>`}
 function histRow(p){
-  const c=calc(p), diff=c.income-c.carry+c.usdLeft*RATEOF(c.fx)-c.spent;
+  const c=calc(p), diff=c.income-c.carry+(c.fx?(usdAvail(p)-c.usdIn):0)*RATEOF(c.fx)-c.spent;
   return `<div class="hist ${p.id===curId?'on':''}" data-period="${p.id}">
     <b>${pname(p)} <span class="badge ${p.end?'closed':'open'}">${p.end?L('مغلق','Closed'):L('الحالي','Current')}</span></b>
     <div class="r">${fmt(c.spent)} ${CUR()}</div>
@@ -2351,7 +2361,7 @@ function money(){
       </div>
       <div class="conv"><span>${L('ستستلم','You get')}</span><b class="num" id="cvOut"></b></div>
       ${RATE.buy&&(c.fx||'USD')==='USD'?`<p class="note" style="margin:0">${L('سعر CIB: ','CIB rate: ')}<span class="num">${RATE.buy}</span> ${L('شراء','buy')} · <span class="num">${RATE.sell}</span> ${L('بيع','sell')}${RATE.at?' · '+rateTime(RATE.at):''}</p>`:''}
-      ${c.fx?`<p class="note" style="margin:0">${c.usdLeft>0?L(`متبقٍّ معك <b class="num">${fxAmt(c.usdLeft,c.fx)}</b>. حوّل ما تحتاج إلى صرفه فقط، ويبقى الباقي بعملته حتى تحوّله بسعر يومه.`,`You still have <b class="num">${fxAmt(c.usdLeft,c.fx)}</b>. Convert only what you need; the rest stays as it is until you convert it at that day's rate.`):L('تم تحويل الراتب كاملًا.','The whole salary is converted.')}</p>`:''}
+      ${c.fx?`<p class="note" style="margin:0">${c.usdMv>0?L(`انتقل إلى الشهر التالي <b class="num">${fxAmt(c.usdMv,c.fx)}</b> لم تُحوَّل بعد.${c.usdCn>0?` إذا نسيت تسجيل تحويل هنا يمكنك تسجيل حتى <b class="num">${fxAmt(c.usdCn,c.fx)}</b>.`:''}`,`<b class="num">${fxAmt(c.usdMv,c.fx)}</b> not converted moved to the next month.${c.usdCn>0?` You can still record a forgotten conversion here, up to <b class="num">${fxAmt(c.usdCn,c.fx)}</b>.`:''}`):c.usdLeft>0?L(`متبقٍّ معك <b class="num">${fxAmt(c.usdLeft,c.fx)}</b>. حوّل ما تحتاج إلى صرفه فقط، ويبقى الباقي بعملته حتى تحوّله بسعر يومه.`,`You still have <b class="num">${fxAmt(c.usdLeft,c.fx)}</b>. Convert only what you need; the rest stays as it is until you convert it at that day's rate.`):L('تم تحويل الراتب كاملًا.','The whole salary is converted.')}</p>`:''}
       <button class="btn usd full" data-act="saveTransfer">${L('سجّل هذا التحويل','Record this conversion')}</button>
     </div>
   </section>`}
@@ -2997,10 +3007,10 @@ function openSheet0(kind,o){
   } else if(kind==='conv'){
     const c=calc(),fx=c.fx||'USD';EDIT=null;
     html=`<h3>${L('تحويل مبلغ من الراتب','Convert part of the salary')}</h3>
-    <p class="note" style="margin:0">${L('المتبقي معك: ','You still have: ')}<b class="num">${fxAmt(c.usdLeft,fx)}</b></p>
+    <p class="note" style="margin:0">${L('المتبقي معك: ','You still have: ')}<b class="num">${fxAmt(c.usdCn,fx)}</b></p>
     <div class="grid2"><div class="field"><label for="cvUsd">${fx!=='USD'?L(`كم ${fxName(fx)} ستحوّل؟`,`How much ${fxName(fx)} to convert?`):L('كم دولارًا ستحوّل؟','How many dollars to convert?')}</label><input id="cvUsd" class="num" inputmode="decimal" placeholder="0" value=""></div>
     <div class="field"><label for="cvRate">${L(`سعر ${fxName(fx)}`,`${fxName(fx)} rate`)}</label><input id="cvRate" class="num" inputmode="decimal" value="${RATEOF(fx)||''}"></div></div>
-    <div class="btnrow"><button class="chip" type="button" data-act="cvAll">${L('المتبقي كله','All of it')} <span class="num">${fxAmt(c.usdLeft,fx)}</span></button></div>
+    <div class="btnrow"><button class="chip" type="button" data-act="cvAll">${L('المتبقي كله','All of it')} <span class="num">${fxAmt(c.usdCn,fx)}</span></button></div>
     <div class="conv"><span>${L('ستستلم','You get')}</span><b class="num" id="cvOut"></b></div>
     ${RATE.buy&&fx==='USD'?`<p class="note" style="margin:0">${L('سعر CIB: ','CIB rate: ')}<span class="num">${RATE.buy}</span> ${L('شراء','buy')}${RATE.at?' · '+rateTime(RATE.at):''}</p>`:''}
     <div class="btnrow bsave"><button class="btn usd full" data-act="saveTransfer">${L('سجّل هذا التحويل','Record this conversion')}</button></div>`;
@@ -3434,7 +3444,7 @@ function zNext(hawl=ZK().hawl){if(!hawl)return null;let d=hYear(hawl);const paid
 function zRows(){const op=openP(),c=op?calc(op):null,rows=[];
   S.wallets.forEach(w=>rows.push({k:'w:'+w.id,n:w.name+(w.cur?` (${fxAmt(wBal(w),w.cur)})`:''),v:wEGP(w)}));
   if(c)rows.push({k:'cash',n:L('المال الذي معك من مصروف هذا الشهر','Cash left from this month'),v:Math.max(0,c.cash)});
-  if(c&&c.usdLeft>0)rows.push({k:'fx',n:L(`راتب لم يُحوَّل بعد (${fmt(c.usdLeft)} ${fxSym(c.fx)})`,`Salary not changed yet (${fmt(c.usdLeft)} ${fxSym(c.fx)})`),v:c.usdLeft*RATEOF(c.fx)});
+  if(c&&c.usdLeft>0)rows.push({k:'fx',n:L(`راتب لم يُحوَّل بعد (${fmt(c.usdLeft)} ${fxSym(c.fx)})`,`Salary not converted yet (${fmt(c.usdLeft)} ${fxSym(c.fx)})`),v:c.usdLeft*RATEOF(c.fx)});
   const lent=S.debts.filter(d=>d.dir==='ليا').reduce((a,d)=>a+debtInfo(d).left,0);if(lent)rows.push({k:'lent',n:L('مال لك عند الآخرين','Money others owe you'),v:lent});
   const owe=S.debts.filter(d=>d.dir==='عليا').reduce((a,d)=>a+debtInfo(d).left,0);if(owe)rows.push({k:'owe',n:L('ديون عليك (تُطرح)','Debts you owe (taken off)'),v:-owe});
   return rows}
@@ -4209,8 +4219,8 @@ function updNConv(){const o=$('#nConvOut');if(!o)return;const fx=FX({salary:{cur
   :L(`الراتب <b class="num" style="font-size:inherit">${$$(a0)}</b> ≈ ${fmt(a0*r)} ${CUR()}. اكتب ما ستحوّله الآن، والباقي يبقى بعملته وتحوّله لاحقًا.`,`Salary <b class="num" style="font-size:inherit">${$$(a0)}</b> ≈ ${fmt(a0*r)} ${CUR()}. Enter what you convert now; the rest stays as it is for later.`)+cl}
 /* v91: dollars of the open month that were never converted; they move to the new month */
 /* the salary dollars of a month plus those brought from the month before */
-const usdTot=p=>(+p.salary.amount||0)+(+p.usdCarry||0)-(+p.usdOut||0);
-function usdBack(fx){const op=openP();if(!op||FX(op)!==fx)return 0;try{return calc(op).usdLeft}catch(e){return 0}}
+const usdTot=p=>(+p.salary.amount||0)+usdInOf(p);
+function usdBack(fx){const op=openP();if(!op||FX(op)!==fx)return 0;try{return usdAvail(op)}catch(e){return 0}}
 function repUI(){const r=(($('#fRep .chip.on')||{}).dataset||{}).pick||'m';$('#fWdF').hidden=$('#fWkSum').hidden=r!=='w';$('#fMonF').hidden=r!=='y';
   $('#fAmtL').textContent=r==='w'?L(`المبلغ كل أسبوع (${CUR()})`,`Amount each week (${CUR()})`):L(`المبلغ (${CUR()})`,`Amount (${CUR()})`);updWk()}
 function updWk(){const o=$('#fWkSum');if(!o||o.hidden)return;const n=weeksIn(P(),+$('#fWd').value);o.innerHTML=`<span>${L(`في هذا الشهر ${n} مرات`,`${n} times this month`)}</span><b class="num">${fmt(numv('#fAmt')*n)} ${CUR()}</b>`}
@@ -4275,7 +4285,7 @@ document.addEventListener('click',e=>{
   if(a==='bioOff'){BIO.off();toast(L('أُوقفت البصمة، والقفل بالرمز فقط','Fingerprint off; the code still locks the app'));openSheet('pin');return}
   if(a==='hideNums'){HIDE=!HIDE;try{if(HIDE)localStorage.setItem('masrofat_hide','1');else localStorage.removeItem('masrofat_hide')}catch(e){}render();toast(HIDE?L('أُخفيت المبالغ. اضغط 👁 لإظهارها','Amounts hidden. Tap 👁 to show them'):L('ظهرت المبالغ','Amounts shown'));return}
   if(a==='goReports'){go('reports');return}
-  if(a==='cvAll'){const c=calc(),i=$('#cvUsd');if(i){i.value=Math.round(c.usdLeft*100)/100;updConv()}return}
+  if(a==='cvAll'){const c=calc(),i=$('#cvUsd');if(i){i.value=Math.round(c.usdCn*100)/100;updConv()}return}
   if(a==='goFixedAll'){FSEG='all';go('fixed');return}
   if(a==='goDebts'){FSEG='all';go('fixed');setTimeout(()=>{const d=$('#debtsSec');if(d)d.scrollIntoView({block:'start'})},60);return}
   if(a==='themeDark'){setTheme(isDark()?'light':'dark');render();return}
@@ -4366,7 +4376,7 @@ document.addEventListener('click',e=>{
     if(op&&date<=op.start){toast(L('يجب أن يكون التاريخ بعد ','Date must be after ')+dshort(op.start));return}
     if(fx){setRate(fx,numv('#nRate'));if(!RATEOF(fx)){toast(L(`اكتب سعر ${fxName(fx)} ${BICUR()}`,`Enter the ${fxName(fx)} rate in ${CUR()}`));return}}
     const conv=fx&&$('#nConvF')?Math.max(0,Math.min(amount+usdBack(fx),numv('#nConv'))):0;
-    const np={id:uid(),key,start:date,end:null,salary:{amount,cur},transfers:conv>0?[{id:uid(),date,usd:conv,rate:RATEOF(fx)}]:[],fixed:[],daily:[]};
+    const np={id:uid(),key,start:date,end:null,usdLink:1,salary:{amount,cur},transfers:conv>0?[{id:uid(),date,usd:conv,rate:RATEOF(fx)}]:[],fixed:[],daily:[]};
     let msg=L('بدأ حساب ','Started ')+keyLabel(key);
     if(op){
       op.end=addDays(date,-1); delete op.planEnd;
@@ -4374,7 +4384,6 @@ document.addEventListener('click',e=>{
       const mt=op.transfers.filter(d=>d.date>=date); op.transfers=op.transfers.filter(d=>d.date<date); np.transfers.push(...mt);
       if($('#nCopy')&&$('#nCopy').checked) np.fixed=op.fixed.filter(f=>!f.yid).map(carryBill);
       const c=calc(op);
-      if(fx&&FX(op)===fx&&c.usdLeft>0.005){const u=Math.round(c.usdLeft*100)/100;np.usdCarry=u;op.usdOut=(+op.usdOut||0)+u}
       let saved=0;const sw=W((($('#nW .chip.on')||{}).dataset||{}).pick);
       if(sw&&c.cash>0){saved=Math.round(Math.min(c.cash,numv('#nSave'))*100)/100;if(saved>0)sw.moves.push({id:uid(),kind:'in',pid:op.id,date:op.end,amount:saved,note:'end'})}
       if($('#nCarry')&&$('#nCarry').checked&&c.cash-saved>0) np.carry=Math.round((c.cash-saved)*100)/100;
@@ -4528,7 +4537,7 @@ document.addEventListener('click',e=>{
   if(a==='copyFixed'){const pv=prevP(P());const p=P();const have=new Set(p.fixed.map(f=>f.name));
     pv.fixed.forEach(f=>{if(!f.yid&&!have.has(f.name))p.fixed.push(carryBill(f))});yearlyIn(p);syncWeekly(p);save();render();toast(L('تم نسخ المصروفات الأساسية','Bills copied'));return}
   if(a==='saveTransfer'){const u=numv('#cvUsd'),r=numv('#cvRate');if(!u||!r){toast(L('اكتب المبلغ والسعر','Enter amount and rate'));return}
-    {const c=calc();if(c.fx&&u>c.usdLeft+0.001){toast(L(`المتبقي ${fxAmt(c.usdLeft,c.fx)} فقط`,`Only ${fxAmt(c.usdLeft,c.fx)} left`));return}}
+    {const c=calc(),lim=c.fx?c.usdCn:0;if(c.fx&&u>lim+0.001){toast(L(`المتبقي ${fxAmt(lim,c.fx)} فقط`,`Only ${fxAmt(lim,c.fx)} left`));return}}
     const p=P();p.transfers.push({id:uid(),date:p.end?p.start:TODAY,usd:u,rate:r});save();if(sheetOpen())closeSheet();render();toast(L('تم تسجيل تحويل ','Recorded ')+fxAmt(u,FX(p)));return}
   if(a==='fresh'){if(arm(t,L('هل أنت متأكد؟ اضغط مرة أخرى وسيُحذف كل ما سبق','Sure? Tap again to delete everything')))return;
     S=keepMine({rate:S.rate,rates:S.rates,cats:S.cats,fixedCats:S.fixedCats,plans:[],debts:[],periods:[]});fill();curId=null;save();tab='home';render();openSheet('newPeriod');return}
