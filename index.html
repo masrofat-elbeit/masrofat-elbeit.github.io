@@ -1034,7 +1034,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-29 · 96';
+const VER='2026-12-29 · 95';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1622,10 +1622,9 @@ function calc(p=P()){
   const cash=income-fixedPaid-daily+wallet-lent, free=income-fixedAll-daily+wallet-lent;
   const avg=el?daily/el:0, projected=fixedAll+avg*D, budget=(fx?transEGP:salaryEGP)+carry+extra-extraW; // v93: dollars not converted are not pounds yet, they show in «المحافظ»; v91b: dollars already converted count at the rate of their own day, fixed; only dollars still not converted use today's rate; dollars that moved on are next month's money
   const tdy=p.end?0:p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0);
-  const fxE=fx&&usdLeft>0&&RATEOF(fx)>0?usdLeft*RATEOF(fx):0; // v96: the owner wants dollars still not converted counted in the daily limit, at today's rate (he converts when he needs)
-  const allow=p.end?0:el<1?(left?(free+fxE)/left:0):(free+fxE+tdy)/(left+1);
+  const allow=p.end?0:el<1?(left?free/left:0):(free+tdy)/(left+1); // v86: dollars not yet converted are not counted until converted
   const spent=(p.end?fixedPaid:fixedAll)+daily;
-  return {p,fx,fxE,usdIn,usdMv,usdCn,act,carry,extra,extraW,lent,toW,fromW,dailyW,salaryEGP,transUSD,transEGP,income,fixedAll,fixedPaid,daily,end,D,el,left,usdLeft,cash,free,avg,projected,budget,allow,spent};
+  return {p,fx,usdIn,usdMv,usdCn,act,carry,extra,extraW,lent,toW,fromW,dailyW,salaryEGP,transUSD,transEGP,income,fixedAll,fixedPaid,daily,end,D,el,left,usdLeft,cash,free,avg,projected,budget,allow,spent};
 }
 
 /* debts */
@@ -1929,14 +1928,14 @@ const BEIT_OPT=['pace','days','cats','months','report','budgets','plans','debts'
 const bOn=k=>!!(homeCards().find(x=>x.k===k)||{}).b;
 let TOPSAL=true; // v48: the compact home shows salary as a tile, not under the hero
 const BEIT_TILE=['salary','report','budgets','plans','debts'];
-function beitTop(c,closed){const p=c.p,today=p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0),fxL=c.fxE||0/* v96: dollars not converted yet count at today's rate */,unpaid=c.fixedAll-c.fixedPaid;
+function beitTop(c,closed){const p=c.p,today=p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0),fxL=0/* v86: unconverted dollars stay in «المحافظ», not in today's limit */,unpaid=c.fixedAll-c.fixedPaid;
   let lbl,big,sub,warn=false;
   if(closed){lbl=L('المتبقي في نهاية الشهر','Left at the end of the month');big=c.cash;sub=`${dshort(p.start)} ${L('إلى','to')} ${dshort(c.end)}`}
   else{const days=c.left+1,per=(c.free+fxL+today)/days,can=per-today,rest=c.left?L(`${daysTxt(c.left)} على الراتب`,`${daysTxt(c.left)} to salary`):L(`آخر يوم قبل الراتب`,`Last day before salary`);
     if(per<=0&&FX(p)&&!(p.transfers||[]).length&&c.usdLeft>0&&!isRO()){lbl=L('لم تحوّل من راتبك بعد','Nothing converted yet');big=0;sub=L('حوّل مبلغ للجنيه لتبدأ الصرف منه · ','Convert an amount to start · ')+rest} /* v94: no red «not enough» while the salary waits to be converted */
     else if(per<=0){warn=true;lbl=L(`المال لا يكفي حتى الراتب`,`Money will not last until salary`);big=-(c.free+fxL);sub=L('ينقصك هذا المبلغ لتغطية المصروفات الأساسية والمسجّلة حتى نهاية الشهر · ','You are short this much for the bills and spending until month end · ')+rest}
     else if(can<0){warn=true;lbl=L('صرفت اليوم أكثر من حدّك','You spent more than today\'s limit');big=-can;sub=L(`حدّك اليوم ${fmt(per)} · `,`Today's limit ${fmt(per)} · `)+(c.left?L(`من الغد يمكنك ${fmt(Math.max(0,(c.free+fxL)/c.left))} في اليوم`,`From tomorrow you can spend ${fmt(Math.max(0,(c.free+fxL)/c.left))} a day`):rest)}
-    else{lbl=L('يمكنك صرفه اليوم','You can spend today');big=can;sub=L(`صرفت اليوم ${fmt(today)} من ${fmt(per)} · `,`Spent today ${fmt(today)} of ${fmt(per)} · `)+rest+(fxL>0?L(` · يشمل ${fxAmt(c.usdLeft,c.fx)} لم تُحوَّل بعد`,` · includes ${fxAmt(c.usdLeft,c.fx)} not converted yet`):'')}}
+    else{lbl=L('يمكنك صرفه اليوم','You can spend today');big=can;sub=L(`صرفت اليوم ${fmt(today)} من ${fmt(per)} · `,`Spent today ${fmt(today)} of ${fmt(per)} · `)+rest}}
   /* v81: on the phone of someone who receives an «عهدة»: with no income of their own the card is the allowance's; with both, two limits side by side */
   let O=null;if(!closed){try{if(PM.on()){const st=PM.st,G=(st.given||[]).reduce((a,g)=>a+(+g.amount||0),0),tO=(st.entries||[]).filter(e=>e.date===TODAY).reduce((a,e)=>a+(+e.amount||0),0),lf=PM.left(),K=pmCal(),t2=pmTodayOf(st),pr=Math.max(0,lf+t2)/(K.left+1);
     O={K,got:G>0,left:lf,spent:G-lf,today:t2,per:pr,can:pr-t2,who:st.ownerName||L('صاحب الحساب','the account owner'),f:st.g==='f'}}}catch(e){O=null}}
