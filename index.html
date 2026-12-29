@@ -197,7 +197,7 @@ nav.tabs[data-n="8"] button{font-size:9.5px!important;padding-left:0;padding-rig
 
 .scrim{position:fixed;inset:0;background:rgba(15,14,11,.5);z-index:20}
 .sheet{position:fixed;bottom:0;left:0;right:0;z-index:21;display:flex;justify-content:center}
-.sheet>div{width:100%;max-width:460px;background:var(--card);border-radius:22px 22px 0 0;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;max-height:calc(88vh / .9);overflow:auto}
+.sheet>div{width:100%;max-width:460px;background:var(--card);border-radius:22px 22px 0 0;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;max-height:calc(88vh / var(--zm,.9));overflow:auto}
 .grab{width:40px;height:4px;border-radius:9px;background:var(--line);margin:0 auto 4px}
 .sheet h3{margin:0;font-family:var(--f-num);font-size:18px}
 .toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:13px;z-index:30;max-width:90vw;text-align:center}
@@ -439,6 +439,7 @@ details.bmore[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
 details.bmore .bmeta{justify-content:flex-start}
 details.btypes summary{padding:10px 2px}
 .wlist .item .ic svg{width:20px;height:20px}
+.lksteps{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin:-4px 0 2px}.lksteps b,.lksteps .lkb{font-weight:600;color:var(--muted);background:none;border:0;padding:0;font:inherit}.lksteps .on{color:var(--ink);font-weight:800}.lksteps .lkb{text-decoration:underline;cursor:pointer}
 .xg{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.xg:has(#xRateF[hidden]){grid-template-columns:1fr}.xsum{background:var(--card2)}.xsum span{font-weight:600}.xsum b{color:var(--accent-text)}
 .wc b{align-self:flex-start}
 .wxb{margin:6px 0 4px}.wgh{font-size:13px;font-weight:600;color:var(--muted);margin:14px 2px 6px}
@@ -2089,25 +2090,30 @@ function pvBar(){let b=document.getElementById('lookpv');if(!LOOKPV){if(b)b.remo
   <div class="pvbtns"><button class="btn ghost" data-act="lookPvBack">${L('رجوع','Back')}</button><button class="btn" data-act="lookPvOk" style="flex:2">${L('اعتمد هذا الشكل','Use this look')}</button></div>`}
 const zoomNow=()=>{try{return localStorage.getItem('masrofat_zoom')||'.9'}catch(e){return '.9'}};
 const zoomApply=()=>{try{document.documentElement.style.setProperty('--zm',zoomNow())}catch(e){}};zoomApply();
+let LOOKPG=1;
 function lookSheet(){
-  if(!LOOK0)LOOK0=JSON.parse(JSON.stringify({skin:S.skin,tint:S.tint,nav:S.nav,cards:S.cards}));
+  if(!LOOK0)LOOK0=JSON.parse(JSON.stringify({skin:S.skin,tint:S.tint,nav:S.nav,bar:S.bar,cards:S.cards}));
   const cards=homeCards();
-  return `<h3>${L('الشكل والرئيسية','Look and home')}</h3>
+  if(LOOKPG===2)return lookSheet2(cards);
+  return `<div class="lksteps"><b class="on">1 ${L('الشكل','Look')}</b><span>${L('‹','›')}</span><b>2 ${L('الرئيسية والشريط','Home and bar')}</b></div><h3>${L('اختار الشكل','Choose a look')}</h3>
     <div class="lkl">${SKINS.map(([k,n,c])=>`<button class="lkr ${SKIN()===k?'on':''}" data-act="lookTry" data-k="${k}"><i>${c.map(x=>`<u style="background:${x}"></u>`).join('')}</i><b>${n()}</b><span>${SKIN()===k?L('المستخدم الآن','In use'):L('جرّبه ‹','Try it ›')}</span></button>`).join('')}</div>
     <p class="note" style="margin:0">${L('اضغط على أي شكل، والبرنامج كله يتحوّل له وتجرّبه كأنك تستخدمه. أرقامك لا تتغير بتغيير الشكل.','Tap a look and the whole app turns into it, so you can try it as if you use it. Changing the look never changes your numbers.')}</p>
     <div class="field"><label>${L('اللون','Colour')}</label><div class="tints"><button class="def ${S.tint?'':'on'}" data-tint="" aria-label="${L('لون الشكل الأصلي','Shape colour')}"></button>${TINTS.map(t=>`<button class="${S.tint===t?'on':''}" data-tint="${t}" style="background:${t}" aria-label="${t}"></button>`).join('')}</div></div>
     <div class="field"><label for="zoomR">${L('حجم الخط','Text size')} <b class="num" id="zoomV">${Math.round(+zoomNow()/.9*100)}%</b></label>
     <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px">${L('أ','A')}</span><input type="range" id="zoomR" min=".8" max="1.3" step=".05" value="${zoomNow()}" style="flex:1;accent-color:var(--accent)" aria-label="${L('حجم الخط','Text size')}"><span style="font-size:22px;font-weight:700">${L('أ','A')}</span></div>
     ${zoomNow()!=='.9'?`<button class="chip" type="button" data-zoom=".9" style="margin-top:6px">${L('رجّع الحجم العادي','Back to normal size')}</button>`:''}</div>
-    <button class="btn ghost full" data-act="lookAdv" aria-expanded="${LOOKADV}">${L('متقدم','Advanced')} ${LOOKADV?'▴':'▾'}</button>
-    <div ${LOOKADV?'':'hidden'}>
-    <div class="field"><label>${L('الشريط السفلي','Bottom bar')}</label><div class="seg"><button class="${NAVMODE()==='short'?'on':''}" data-nav="short">${L('مختصر + «المزيد»','Short + "More"')}</button><button class="${NAVMODE()==='full'?'on':''}" data-nav="full">${L('كل الصفحات','All pages')}</button></div></div>
+    <div class="btnrow lookbar"><button class="btn ghost" data-act="lookBack">${L('رجوع','Back')}</button><button class="btn" data-act="lookDone" style="flex:2">${L('اعتماد والتالي ‹','Apply and next ›')}</button></div>`;
+}
+function lookSheet2(cards){return `<div class="lksteps"><button type="button" class="lkb" data-act="lookPg1">1 ${L('الشكل','Look')}</button><span>${L('‹','›')}</span><b class="on">2 ${L('الرئيسية والشريط','Home and bar')}</b></div><h3>${L('الرئيسية والشريط اللي تحت','Home and the bottom bar')}</h3>
+    <div class="field"><label>${L('الصفحات في الشريط اللي تحت','Pages in the bottom bar')}</label><p class="note" style="margin:0 0 6px">${L(`«الرئيسية» ثابتة. اختار لحد ${BARMAX} صفحات، والباقي تلاقيه في «المزيد».`,`Home is always there. Pick up to ${BARMAX}; the rest are in «More».`)}</p><div>${BARPAGES.filter(k=>k!=='people'||peopleOn()).map(k=>`<div class="cardrow"><label><input type="checkbox" class="chk" id="bar-${k}" data-bar="${k}" ${barKeys().includes(k)?'checked':''}> ${TABS.find(x=>x[0]===k)[2]()}</label></div>`).join('')}</div><button class="chip" type="button" data-bardef="1" style="margin-top:6px">${L('رجّع الشريط الافتراضي','Default bar')}</button></div>
     <div class="field"><label>${L('ما يظهر في الرئيسية وترتيبه','What shows on Home, and in what order')}</label>
     <div>${cards.map((x,i)=>`<div class="cardrow" ${(SKIN()==='beit'&&(x.k==='wallets'||x.k==='unpaid'))||((x.k==='people'||x.k==='srcs')&&(SKIN()!=='beit'||(x.k==='people'&&!peopleOn())||(x.k==='srcs'&&INC()!=='multi')))||(x.k==='salary'&&FX(P())&&!(SKIN()==='beit'&&isRO()))?'hidden':''}><label><input type="checkbox" class="chk" id="hc-${x.k}" data-card="${x.k}" ${(SKIN()==='beit'&&BEIT_OPT.includes(x.k)?x.b:x.on)?'checked':''}><span>${(CARDS.find(c=>c[0]===x.k)||[0,()=>x.k])[1]()}</span></label><button class="x" data-cardmove="${i}" data-dir="-1" aria-label="${L('لأعلى','Up')}" ${i?'':'disabled'}>↑</button><button class="x" data-cardmove="${i}" data-dir="1" aria-label="${L('لأسفل','Down')}" ${i<cards.length-1?'':'disabled'}>↓</button></div>`).join('')}</div></div>
-    </div>
-    <div class="btnrow lookbar"><button class="btn ghost" data-act="lookBack">${L('رجوع','Back')}</button><button class="btn" data-act="lookDone" style="flex:2">${L('اعتماد','Apply')}</button></div>`;
-}
+    
+    <div class="btnrow lookbar"><button class="btn" data-act="lookFin" style="flex:1">${L('تم','Done')}</button></div>`}
 let PRECAT=null;
+/* v95: the user picks the bottom-bar pages himself (S.bar, an ordered list; «الرئيسية» is always first). «الأشخاص» is never there unless chosen. */
+const BARPAGES=['daily','fixed','reports','money','wallets','people','settings'],BARMAX=5;
+function barKeys(){const ok=k=>BARPAGES.includes(k)&&(k!=='people'||peopleOn());if(Array.isArray(S.bar))return BARPAGES.filter(k=>S.bar.includes(k)&&ok(k));if(NAVMODE()==='full')return BARPAGES.filter(k=>ok(k)&&k!=='people'&&(SKIN()==='classic'||k!=='reports'));return SKIN()==='beit'?['wallets','reports','settings']:['daily','wallets']}
 const NAVMODE=()=>S.nav==='full'||S.nav==='short'?S.nav:'short'; /* v95: every look starts with the short bar (classic used to show all 7 pages); «متقدم» turns the full bar on */
 const daysTxt=n=>LANG==='en'?`${n} day${n===1?'':'s'}`:n===1?'يوم واحد':n===2?'يومان':n<=10?`${n} أيام`:`${n} يومًا`;
 /* v85: on a phone with an allowance AND personal spending: «العهدة | مصروفاتي» at the top; «+» records into the one shown.
@@ -2214,7 +2220,7 @@ function home0(){
   ${beitTiles(c,p)}
   ${bOn('srcs')?srcRows(p):''}
   ${homeCards().filter(x=>(BEIT_OPT.includes(x.k)?x.b:x.on)&&blocks[x.k]&&!BEIT_OFF.includes(x.k)&&!BEIT_TILE.includes(x.k)).map(x=>blocks[x.k]()).join('')}
-  <section><div class="btnrow" style="justify-content:center"><button class="chip" data-open="look">✎ ${L('تخصيص الشكل والرئيسية','Customize look and home')}</button></div></section>`;
+  <section><div class="btnrow" style="justify-content:center"><button class="chip" data-open="look" data-pg="2">✎ ${L('تخصيص الشكل والرئيسية','Customize look and home')}</button></div></section>`;
   return `<section>
     ${DRIVE.on&&!STORE&&!SYNC.user?storeChoice(false):''}${driveBar()}${driveNudge()}
     ${lockBanner(c)}
@@ -2222,7 +2228,7 @@ function home0(){
     ${!closed&&c.left<=3?`<div class="lock" style="background:var(--accent-soft)"><span>${L('اقترب موعد الدخل الجديد','Next income is close')}</span><button class="chip" data-open="newPeriod">${L('ابدأ شهرًا جديدًا','Start a new month')}</button></div>`:''}
   </section>
   ${homeCards().filter(x=>x.on&&blocks[x.k]&&!(SKIN()!=='classic'&&(x.k==='wallets'||x.k==='unpaid'||x.k==='salary'))).map(x=>blocks[x.k]()).join('')}
-  <section><div class="btnrow" style="justify-content:center"><button class="chip" data-act="goReports">📊 ${L('التقارير','Reports')}</button><button class="chip" data-open="look">✎ ${L('تخصيص الشكل والرئيسية','Customize look and home')}</button></div></section>`;
+  <section><div class="btnrow" style="justify-content:center"><button class="chip" data-act="goReports">📊 ${L('التقارير','Reports')}</button><button class="chip" data-open="look" data-pg="2">✎ ${L('تخصيص الشكل والرئيسية','Customize look and home')}</button></div></section>`;
 }
 const walletRow=(w,home)=>{const m=wMoves(w)[0];if(home===true&&w.cur)return `<div class="item tap" data-wallet="${w.id}"><div class="ic usd">${esc(initial(w.name))}</div><div class="txt"><b>${esc(w.name)}</b><span>${m?L('آخر حركة ','Last move ')+dshort(m.date):''}</span></div><div class="amt">${fmt(wEGP(w))}<small>${CUR()}</small></div></div>`;return `<div class="item tap" data-wallet="${w.id}"><div class="ic usd">${esc(initial(w.name))}</div><div class="txt"><b>${esc(w.name)}</b><span>${m?L('آخر حركة ','Last move ')+dshort(m.date):L('اضغط للإيداع أو السحب','Tap to add or withdraw')}</span>${goalHtml(w)}</div><div class="amt">${w.cur?fxAmt(wBal(w),w.cur):fmt(wBal(w))}<small>${w.cur?(RATEOF(w.cur)>0?`≈ ${fmt(wEGP(w))} ${CUR()}`:''):CUR()}</small></div></div>`};
 function wallets(){return walletsBeit()}
@@ -2806,7 +2812,7 @@ function refreshCatsInSheet(list,pick){
   if(list==='cats')$('#fCats').innerHTML=S.cats.map(c=>`<button class="chip ${c===pick?'on':''}" data-pick="${esc(c)}">${esc(catN(c))}</button>`).join('');
   else $('#fCat').innerHTML=S.fixedCats.map(c=>`<option value="${esc(c)}" ${c===pick?'selected':''}>${esc(catN(c))}</option>`).join('');
 }
-function openSheet(kind,o){const sw=bkSwap();try{return openSheet0(kind,o)}finally{if(sw)bkUnswap()}}
+function openSheet(kind,o){const ob=document.querySelector('.sheet>div'),keep=ob&&ob.dataset.kind===kind?ob.scrollTop:null;const sw=bkSwap();try{return openSheet0(kind,o)}finally{if(sw)bkUnswap();const nb=document.querySelector('.sheet>div');if(nb){nb.dataset.kind=kind;if(keep!=null)nb.scrollTop=keep}}}
 function openSheet0(kind,o){
   EDIT=o&&o.id?o.id:null;
   const p=P();
@@ -2999,7 +3005,7 @@ function openSheet0(kind,o){
   } else if(kind==='sms'){
     if(!o||!o.keep)SMS=o&&o.text?parseSms(o.text):null;html=smsSheet();EDIT=null;
   } else if(kind==='more'){
-    html=`<h3>${L('المزيد','More')}</h3>${[...(SKIN()==='beit'&&NAVMODE()==='short'?[['daily',L('المصروفات اليومية','Daily expenses'),L('كل ما صرفته يومًا بيوم، والبحث','Everything you spent, day by day, and search')]]:[]),['reports',L('التقارير','Reports'),L('أين ذهب المال، والميزانية، والمقارنة بالشهور الماضية، وتصدير Excel','Where the money went, budgets, past months and Excel export')],['fixed',L('المصروفات الأساسية','Bills'),L('الإيجار والفواتير والأقساط والديون','Rent, bills, installments and debts')],['money',L('الدخل','Income'),L('الراتب، وبدء شهر جديد، والدخل الإضافي','Salary, new month and extra income')],['settings',L('الإعدادات','Settings'),L('الحساب، والشكل، والعملة، والنسخ الاحتياطي','Account, look, currency and backup')]].map(([k,n,d])=>`<button class="opt" data-act="moreGo" data-t="${k}"><span><b>${n}</b><small>${d}</small></span></button>`).join('')}
+    const inBar=barKeys();html=`<h3>${L('المزيد','More')}</h3>${[['daily',L('المصروفات اليومية','Daily expenses'),L('كل ما صرفته يومًا بيوم، والبحث','Everything you spent, day by day, and search')],['wallets',L('المحافظ','Wallets'),L('أرصدتك والتحويل بينها','Your balances and moving money')],['reports',L('التقارير','Reports'),L('أين ذهب المال، والميزانية، والمقارنة بالشهور الماضية، وتصدير Excel','Where the money went, budgets, past months and Excel export')],['fixed',L('المصروفات الأساسية','Bills'),L('الإيجار والفواتير والأقساط والديون','Rent, bills, installments and debts')],['money',L('الدخل','Income'),L('الراتب، وبدء شهر جديد، والدخل الإضافي','Salary, new month and extra income')],['settings',L('الإعدادات','Settings'),L('الحساب، والشكل، والعملة، والنسخ الاحتياطي','Account, look, currency and backup')],...(peopleOn()?[['people',L('الأشخاص','People'),L('العهدة والمصروف لكل شخص، وما صرفه','Allowances for each person and what they spent')]]:[])].filter(([k])=>!inBar.includes(k)).map(([k,n,d])=>`<button class="opt" data-act="moreGo" data-t="${k}"><span><b>${n}</b><small>${d}</small></span></button>`).join('')}
     <button class="opt" data-open="reminders"><span><b>⏰ ${L('التذكير بالمواعيد','Payment reminders')}</b><small>${L('إشعار قبل الأقساط والجمعية والفواتير والزكاة، حتى لو كان التطبيق مغلقًا','A notification before installments, circles, bills and zakat, even with the app closed')}</small></span></button>
     <button class="opt" data-open="zakat"><span><b>🕌 ${L('حاسبة الزكاة','Zakat calculator')}</b><small>${L('من أرصدة محافظك ومالك في التطبيق، مع موعدها كل عام هجري','From your wallets and money in the app, with its date every hijri year')}</small></span></button>
     <button class="opt" data-open="sms"><span><b>📩 ${L('مصروف من رسالة البنك أو المحفظة','An expense from a bank or wallet message')}</b><small>${L('CIB وفودافون كاش وInstaPay: يقرأ المبلغ ويسألك أين تضيفه','CIB, Vodafone Cash, InstaPay: reads the amount and asks where it goes')}</small></span></button>
@@ -3119,7 +3125,7 @@ addEventListener('popstate',e=>{
 addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();if(e.key==='Enter'&&e.target.id==='vText'){e.preventDefault();VOICE.run(e.target.value)}});
 /* swipe a sheet down to close it */
 let DRAG=null;
-document.addEventListener('touchstart',e=>{const box=e.target.closest('.sheet>div');if(!box)return;
+document.addEventListener('touchstart',e=>{const box=e.target.closest('.sheet>div');if(!box||e.target.closest('input[type=range]'))return;
   if(box.scrollTop>2&&!e.target.closest('.grab,.sheethead'))return;
   DRAG={y:e.touches[0].clientY,box,dy:0,on:false}},{passive:true});
 document.addEventListener('touchmove',e=>{if(!DRAG)return;const dy=e.touches[0].clientY-DRAG.y;
@@ -4198,13 +4204,14 @@ function render0(){
   document.querySelector('meta[name=apple-mobile-web-app-title]').content=L('مصروفاتي','Masrofati');
   const tb=([k,ic,lb])=>`<button data-tab="${k}" class="${k===tab?'on':''}"><svg viewBox="0 0 24 24">${ic}</svg>${lb()}</button>`;
   const cls=SKIN()==='classic', gap=cls?'':'<span class="tabgap"></span>';
-  const more=`<button data-open="more" class="${(SKIN()==='beit'&&NAVMODE()==='short'?['fixed','money','settings','daily']:['fixed','money','settings','reports']).includes(tab)?'on':''}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>${L('المزيد','More')}</button>`;
+  const BK=barKeys();
+  const more=`<button data-open="more" class="${!['home',...BK].includes(tab)?'on':''}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>${L('المزيد','More')}</button>`;
   const T=k=>TABS.find(x=>x[0]===k), full=NAVMODE()==='full';
   /* full bar: the classic look adds Reports as a 7th page; the new shapes keep 3 + the centred "+" + 3 (Reports is on Home and in More) */
-  const six=TABS.filter(x=>x[0]!=='reports');
   const bt=SKIN()==='beit';
-  const clsT=TABS.filter(x=>x[0]!=='people'||peopleOn());const items=full?(cls?clsT.map(tb).join(''):six.slice(0,3).map(tb).join('')+gap+six.slice(3).map(tb).join('')):bt?[T('home'),T('wallets')].map(tb).join('')+gap+[peopleOn()?T('people'):T('reports'),T('settings')].map(tb).join(''):[T('home'),T('daily')].map(tb).join('')+gap+tb(T('wallets'))+more;
-  const n=(full?(cls?clsT.length:6):4)+(cls?0:1);
+  const missing=BARPAGES.some(k=>(k!=='people'||peopleOn())&&!BK.includes(k)),showMore=missing;
+  const cells=['home',...BK].map(k=>tb(T(k)));if(showMore)cells.push(more);if(!cls)cells.splice(Math.ceil(cells.length/2),0,gap);
+  const items=cells.join(''),n=cells.length;
   $('#tabs').innerHTML=items;$('#tabs').style.gridTemplateColumns=`repeat(${n},1fr)`;$('#tabs').dataset.n=n;
   const p=P();
   if(!p){
@@ -4250,7 +4257,7 @@ function updWk(){const o=$('#fWkSum');if(!o||o.hidden)return;const n=weeksIn(P()
 /* moving money between the month's cash and the wallets, pounds or dollars */
 const xCur=id=>id==='cash'?'':((W(id)||{}).cur||'');
 /* v95: the rate is typed as «1 foreign = ? app»; for an app abroad sending to a pounds account it is typed «1 app = ? ج.م» and turned round here */
-const xInv=(fc,tc)=>{const fo=fc||tc;return fo==='EGP'&&CURC()!=='EGP'};
+const xInv=(fc,tc)=>{if(fc&&tc&&fc!==tc)return false;const fo=fc||tc;return fo==='EGP'&&CURC()!=='EGP'};
 function xCalc(){const f=(($('#xFrom .chip.on')||{}).dataset||{}).pick||'cash',to=(($('#xTo .chip.on')||{}).dataset||{}).pick||'cash',a=numv('#xAmt'),fc=xCur(f),tc=xCur(to),rr=numv('#xRate')||0,inv=xInv(fc,tc),r=inv?(rr?1/rr:0):rr;
   const both=!!(fc&&tc&&fc!==tc),out=fc===tc?a:both?a*rr:!fc?(r?a/r:0):!tc?a*r:a;
   /* «مصروف» is offered when the money goes INTO a wallet and its value in the app currency is known */
@@ -4292,6 +4299,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.inc){S.income=t.dataset.inc;if(S.income==='multi'&&!S.srcs){S.srcs=[];S.extraSrc=[]}if(S.income==='multi'&&!S.periods.length&&tab!=='settings'){ONBSTEP='src';save();render();scrollTo(0,0);return}save();render();toast(L('تم الحفظ','Saved'));return}
   if(t.dataset.dist){S.dist=t.dataset.dist;if(S.dist==='people'&&!S.periods.length){ONBSTEP='people';save();render();scrollTo(0,0);return}save();render();return}
   if(t.dataset.zoom){try{localStorage.setItem('masrofat_zoom',t.dataset.zoom)}catch(e){}zoomApply();render();openSheet('look');toast(L('رجع الخط لحجمه العادي','Text size back to normal'));return}
+  if(t.dataset.bardef){delete S.bar;delete S.nav;save();render();openSheet('look');toast(L('رجع الشريط الافتراضي','Default bar back'));return}
   if(t.dataset.nav){S.nav=t.dataset.nav;save();render();openSheet('look');return}
   if(t.dataset.skin){S.skin=t.dataset.skin;save();render();openSheet('look');return}
   if(t.dataset.tint!==undefined&&t.closest('.tints')){S.tint=t.dataset.tint||undefined;if(!S.tint)delete S.tint;save();render();openSheet('look');return}
@@ -4301,7 +4309,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.tab){go(t.dataset.tab);return}
   if(t.dataset.go){go(t.dataset.go);return}
   if(t.dataset.filter){filter=t.dataset.filter;render();return}
-  if(t.dataset.open){if(isRO()&&!['sms','zakat','reminders','plan','newPeriod','walletEdit','more','look','share','search','budgets','pin','whatsnew','breakdown','wconv','pAdd','shareApp'].includes(t.dataset.open)&&!t.dataset.open.startsWith('sg_')){toast(RO_MSG());return}openSheet(t.dataset.open);return}
+  if(t.dataset.open){if(isRO()&&!['sms','zakat','reminders','plan','newPeriod','walletEdit','more','look','share','search','budgets','pin','whatsnew','breakdown','wconv','pAdd','shareApp'].includes(t.dataset.open)&&!t.dataset.open.startsWith('sg_')){toast(RO_MSG());return}if(t.dataset.open==='look'){LOOKPG=+t.dataset.pg===2?2:1;LOOKADV=true}openSheet(t.dataset.open);return}
   if(t.dataset.smsw){const k=t.dataset.smsw;t.parentNode.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===t));
     if(k==='skip'){SMS=null;closeSheet();toast(L('لم يُضَف شيء','Nothing was added'));return}
     $('#smF').hidden=false;document.querySelectorAll('[data-smf]').forEach(x=>x.hidden=x.dataset.smf!==k);$('#smF').dataset.k=k;return}
@@ -4622,13 +4630,15 @@ document.addEventListener('click',e=>{
   if(a==='featSend'){const t=L('مميزات تطبيق «مصروفاتي» لحساب المصروفات والدخل:','Masrofati app features:');if(navigator.share)navigator.share({title:L('مصروفاتي','Masrofati'),text:t,url:FEAT_URL}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(t+' '+FEAT_URL);return}
   if(a==='shareCopy'){const done=()=>toast(L('تم نسخ الرابط','Link copied'));(navigator.clipboard?navigator.clipboard.writeText(APP_URL).then(done):Promise.reject()).catch(()=>{prompt(L('انسخ الرابط:','Copy the link:'),APP_URL)});return}
   if(a==='backup'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='masrofat-elbeit-backup-'+TODAY+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(L('تم تنزيل النسخة الاحتياطية','Backup downloaded'));return}
-  if(a==='lookDone'){LOOK0=null;closeSheet();toast(L('تم اعتماد الشكل','Look applied'));return}
-  if(a==='lookBack'){const o=LOOK0;LOOK0=null;if(o){['skin','tint','nav','cards'].forEach(k=>{if(o[k]===undefined)delete S[k];else S[k]=o[k]});save();render()}closeSheet();return}
+  if(a==='lookDone'){LOOK0=null;LOOKPG=2;toast(L('تم اعتماد الشكل','Look applied'));openSheet('look');const b=$('.sheet>div');if(b)b.scrollTop=0;return}
+  if(a==='lookPg1'){LOOKPG=1;openSheet('look');const b=$('.sheet>div');if(b)b.scrollTop=0;return}
+  if(a==='lookFin'){LOOK0=null;LOOKPG=1;closeSheet();toast(L('تم الحفظ','Saved'));return}
+  if(a==='lookBack'){const o=LOOK0;LOOK0=null;LOOKPG=1;if(o){['skin','tint','nav','bar','cards'].forEach(k=>{if(o[k]===undefined)delete S[k];else S[k]=o[k]});save();render()}closeSheet();return}
   if(a==='lookTry'){lookTry(t.dataset.k);return}
   if(a==='lookPv'&&LOOKPV){const i=SKINS.findIndex(x=>x[0]===LOOKPV.k),k=SKINS[(i+ +t.dataset.d+SKINS.length)%SKINS.length][0];LOOKPV.k=k;S.skin=k;render();scrollTo(0,0);pvBar();return}
   if(a==='lookPvOk'){LOOKPV=null;LOOK0=null;pvBar();save();render();toast(L('تم اختيار الشكل','Look chosen'));return}
   if(a==='lookPvBack'){const o=LOOKPV&&LOOKPV.snap;LOOKPV=null;pvBar();if(o){['skin','tint','nav','cards'].forEach(k=>{if(o[k]===undefined)delete S[k];else S[k]=o[k]});save();render()}openSheet('look');return}
-  if(a==='lookAdv'){LOOKADV=!LOOKADV;openSheet('look');return}
+  if(a==='lookAdv'){LOOKADV=!LOOKADV;openSheet('look');if(LOOKADV)setTimeout(()=>{const b=$('[data-act="lookAdv"]');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})},60);return} /* v95: «متقدم» opens straight on its options */
   if(a==='voiceOpen'){openVoice(true);return}
   if(a==='voiceMic'){if(VOICE.on)VOICE.stop();else VOICE.listen();return}
   if(a==='voiceSaveAll'){VOICE.saveAll(VOICE.pending);return}
@@ -4651,6 +4661,7 @@ document.addEventListener('change',e=>{
   if(t.id==='fWd')updWk();
   if(t.id==='voiceAuto'||t.id==='vListenOpen'){S.voiceAuto=t.checked;save();toast(t.checked?L('سيستمع إليك التطبيق عند فتحه','The app will listen when it opens'):L('لن يستمع التطبيق عند فتحه','The app will not listen when it opens'));return}
   if(t.id==='vSaveNow'){S.voiceSave=t.checked?'auto':'confirm';save();toast(t.checked?L('سيُحفظ المصروف مباشرة','Expenses will be saved right away'):L('ستراجع المصروف قبل الحفظ','You will check expenses before saving'));return}
+  if(t.dataset.bar){const k=t.dataset.bar;let b=barKeys().filter(x=>x!==k);if(t.checked){if(b.length>=BARMAX){t.checked=false;toast(L(`الشريط ياخد ${BARMAX} صفحات بالكتير غير «الرئيسية». شيل واحدة الأول.`,`Up to ${BARMAX} pages. Remove one first.`));return}b.push(k)}S.bar=BARPAGES.filter(x=>b.includes(x));delete S.nav;save();render();return}
   if(t.dataset.card){const cs=homeCards(),x=cs.find(y=>y.k===t.dataset.card);if(x){if(SKIN()==='beit'&&BEIT_OPT.includes(x.k))x.b=t.checked?1:0;else x.on=t.checked;S.cards=cs;save();render()}return}
   if(t.id==='nCurSel'||t.id==='salCurChipsSel'){curUI(t.id.replace(/Sel$/,''));return}
   if(t.id==='curSel'){const old=S.cur;if(t.value==='EGP'&&old&&old!=='EGP'&&EGY)toEGP(old);S.cur=t.value;if(S.cur!=='EGP')S.rateAuto=false;else S.rateAuto=true;S.curAsked=1;save();render();if(t.closest('.setsheet'))openSheet('set',{sec:'cur'});toast(L('تم تغيير العملة','Currency changed'));return}
