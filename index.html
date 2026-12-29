@@ -193,7 +193,7 @@ nav.tabs div{max-width:460px;margin:0 auto;display:grid;grid-template-columns:re
 nav.tabs button{border:0;background:none;padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;line-height:1.2;text-align:center;color:var(--muted);min-height:56px}
 nav.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
 nav.tabs button.on{color:var(--accent-text);font-weight:700}
-nav.tabs[data-n="8"] button{font-size:9.5px!important;padding-left:0;padding-right:0;letter-spacing:-.2px}
+#tabs[data-n="7"],#tabs[data-n="8"],#tabs[data-n="9"]{zoom:min(1,calc(.9 / var(--zm,.9)));--gapw:calc(64px * max(1,calc(var(--zm,.9) / .9)))}#tabs[data-n="8"] button,#tabs[data-n="9"] button{font-size:9.5px!important;padding-left:0;padding-right:0;letter-spacing:-.2px}#tabs[data-n="9"] button{font-size:8.8px!important}
 
 .scrim{position:fixed;inset:0;background:rgba(15,14,11,.5);z-index:20}
 .sheet{position:fixed;bottom:0;left:0;right:0;z-index:21;display:flex;justify-content:center}
@@ -1276,7 +1276,7 @@ const GD_FILE='masrofat-elbeit-data.json';
    GD_API_KEY (Google Picker) is only needed when the partner's app cannot open the shared file directly. null = no Picker. */
 const GD_API_KEY=(window.MASROFATI_PICKER_KEY&&String(window.MASROFATI_PICKER_KEY).trim())||null; // v77: Google Picker key, from picker-key.js (the app owner adds it once)
 const GD_APP_ID=GD_CLIENT_ID?GD_CLIENT_ID.split('-')[0]:'';
-const PERSONAL=['profile','lang','skin','tint','cards','nav','voiceAuto','voiceSave','voiceLang','vEn'];
+const PERSONAL=['profile','lang','skin','tint','cards','nav','bar','voiceAuto','voiceSave','voiceLang','vEn'];
 const SHARED=()=>DRIVE.linked()&&(!!DRIVE.st.joined||(DRIVE.st.partners||[]).length>0);
 const myName=()=>((S.profile&&S.profile.name)||(DRIVE.st.email||'').split('@')[0]||'').trim();
 const joinLink=id=>'https://masrofat-elbeit.github.io/?join='+encodeURIComponent(id);
@@ -1530,7 +1530,7 @@ function installSteps(){
   if(window.matchMedia&&matchMedia('(pointer: coarse)').matches)return L(`<ol class="steps"><li>افتح قائمة المتصفح (⋮ أو ☰).</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>`,`<ol class="steps"><li>Open the browser menu (⋮ or ☰).</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`);
   return L(`<ol class="steps"><li>على الحاسوب: اضغط أيقونة التثبيت في نهاية شريط العنوان، أو ⋯ ← <b>«التطبيقات»</b> ← <b>«تثبيت»</b>.</li><li>على الهاتف: افتح الرابط نفسه في متصفح الهاتف، ثم من القائمة اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>`,`<ol class="steps"><li>On a computer: click the install icon at the end of the address bar, or ⋯ → <b>Apps</b> → <b>Install</b>.</li><li>On a phone: open the same link in the phone's browser, then choose <b>Add to Home screen</b> from the menu.</li></ol>`);
 }
-function keepMine(next){exExit();next.profile=S.profile;if(S.books&&S.books.length>1){next.books=S.books;next.book=BKH}if(S.dist)next.dist=S.dist;if(S.srcInfo)next.srcInfo=S.srcInfo;if(S.people&&S.people.length)next.people=S.people.map(x=>({...x,given:[],entries:[]}));if(S.srcs){next.srcs=[...S.srcs];next.extraSrc=[...S.srcs]}if(S.income)next.income=S.income;next.lang=S.lang;next.cur=S.cur||CURC();next.skin=S.skin;next.tint=S.tint;next.cards=S.cards;next.nav=S.nav;next.voiceAuto=S.voiceAuto;next.voiceSave=S.voiceSave;next.voiceLang=S.voiceLang;if(S.vEn)next.vEn=S.vEn;next.rateAuto=S.rateAuto;if(S.rateAuto&&RATE.buy)next.rate=RATE.buy;return next}
+function keepMine(next){exExit();next.profile=S.profile;if(S.books&&S.books.length>1){next.books=S.books;next.book=BKH}if(S.dist)next.dist=S.dist;if(S.srcInfo)next.srcInfo=S.srcInfo;if(S.people&&S.people.length)next.people=S.people.map(x=>({...x,given:[],entries:[]}));if(S.srcs){next.srcs=[...S.srcs];next.extraSrc=[...S.srcs]}if(S.income)next.income=S.income;next.lang=S.lang;next.cur=S.cur||CURC();next.skin=S.skin;next.tint=S.tint;next.cards=S.cards;next.nav=S.nav;if(S.bar)next.bar=S.bar;next.voiceAuto=S.voiceAuto;next.voiceSave=S.voiceSave;next.voiceLang=S.voiceLang;if(S.vEn)next.vEn=S.vEn;next.rateAuto=S.rateAuto;if(S.rateAuto&&RATE.buy)next.rate=RATE.buy;return next}
 
 let curId=(S.periods[S.periods.length-1]||{}).id, tab='home', filter='*', QUICK=false, FSEG='all';
 const UNLOCKED=new Set();
@@ -4212,9 +4212,9 @@ function render0(){
   /* full bar: the classic look adds Reports as a 7th page; the new shapes keep 3 + the centred "+" + 3 (Reports is on Home and in More) */
   const bt=SKIN()==='beit';
   const missing=BARPAGES.some(k=>(k!=='people'||peopleOn())&&!BK.includes(k)),showMore=missing;
-  const cells=['home',...BK].map(k=>tb(T(k)));if(showMore)cells.push(more);if(!cls)cells.splice(Math.ceil(cells.length/2),0,gap);
+  const cells=['home',...BK].map(k=>tb(T(k)));if(showMore)cells.push(more);if(!cls){if(cells.length%2)cells.push('<span aria-hidden="true"></span>');cells.splice(cells.length/2,0,gap)}
   const items=cells.join(''),n=cells.length;
-  $('#tabs').innerHTML=items;$('#tabs').style.gridTemplateColumns=`repeat(${n},1fr)`;$('#tabs').dataset.n=n;
+  $('#tabs').innerHTML=items;$('#tabs').style.gridTemplateColumns=cls?`repeat(${n},1fr)`:`repeat(${(n-1)/2},1fr) var(--gapw,64px) repeat(${(n-1)/2},1fr)`;$('#tabs').dataset.n=n;
   const p=P();
   if(!p){
     $('#mLabel').innerHTML='—';
