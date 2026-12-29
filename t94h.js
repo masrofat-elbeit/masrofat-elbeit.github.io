@@ -11,7 +11,7 @@ for(const [nm,ua,w] of [['chrome',null,390],['samsung',SAMS,360]]){
  let t=await p.evaluate(()=>document.querySelector('#view').innerText);ok(nm+': Home has no «هل تعطي مصروفًا لأحد؟»',!t.includes('هل تعطي مصروفًا لأحد'));
  const btn=await p.$('#view [data-act="goReports"]');ok(nm+': «التقارير» button next to «ملخص الشهر»',!!btn&&(await btn.innerText()).includes('التقارير'));
  if(btn){await btn.click();await sleep(700);ok(nm+': it opens Reports',await p.evaluate(()=>document.querySelector('#app').dataset.tab==='reports'))}
- await p.click('[data-tab="people"]').catch(()=>{});await sleep(600);t=await p.evaluate(()=>document.querySelector('#view').innerText);ok(nm+': «الأشخاص» still has it',t.includes('هل تعطي مصروفًا لأحد'));
+ await p.click('#tabs [data-open="more"]').catch(()=>{});await sleep(500);await p.click('#overlay [data-act="moreGo"][data-t="people"]').catch(()=>{});await sleep(800);t=await p.evaluate(()=>document.querySelector('#view').innerText);ok(nm+': «الأشخاص» still has it',t.includes('هل تعطي مصروفًا لأحد'));
  ok('no errors',!errs.length,errs.join(';'));await c.close()
  // no repeat: a user whose bottom bar already has «التقارير» (no people) gets no extra button on Home
  {const a=JSON.parse(SEED.owner.masrofat_elbeit_app_v1);a.people=[];a.dist='me';const s={...SEED.owner,masrofat_elbeit_app_v1:JSON.stringify(a),masrofat_look48:'1',masrofat_skin:'beit'};delete s.masrofat_gd;delete s.masrofat_gd_tok;

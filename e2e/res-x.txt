@@ -1,5 +1,5 @@
 1 owner made the custody file and shared it: true hany@gmail.com
-  invite acts: back profile hideNums voiceOpen open:reminders open:share install installHide open:breakdown open:newPeriod open:daily pPayAll pOpen#px1 goReports goMoney open:look close pSendWa#px1
+  invite acts: back profile hideNums voiceOpen open:reminders open:share pOpen#px1 pPayAll open:pAdd open:more close pSendWa#px1
 2 WhatsApp link made: true https://masrofat-elbeit.github.io/?k=owner.-2KPYrdmF2K8.px1.-2YfYp9mG2Yo...3000.F2.hany length 87
   pay sheet: اصرف عهدة هاني × ه هاني السائق من أي محفظة تصرفه؟ المال الذي معك يُسجَّل في مصروفاتك تحت «العهدة»، ويُخصم من المحفظة التي تختارها. لا يخصم التطبيق شيئًا من تلقاء نفسه. اصرف
 3 owner paid 3000; owner daily total now 3100 (100 before + 3000 custody)
@@ -8,8 +8,8 @@
 5 person signed in; pickers opened: 1 needPick 0 given [3000]
   person sheet: 
 6 person recorded 250; owner sees it after (s): 5
-7 after reopening the app, person recorded 120 (no «حدّث» tap); owner sees it after (s): 7
-9 sign-in expired, person tapped «احفظ» 75 once; owner sees it after (s): 7 ; Google windows asked: 1
+7 after reopening the app, person recorded 120 (no «حدّث» tap); owner sees it after (s): 6
+9 sign-in expired, person tapped «احفظ» 75 once; owner sees it after (s): 8 ; Google windows asked: 1
 8 owner person card: given 3000 entries 250+120+75 ; owner daily total 3100 (must stay 3100 = no double count)
 10 shared file has no phone-only times (gs/ec): true
   person entries 75✓ 120✓ 250✓

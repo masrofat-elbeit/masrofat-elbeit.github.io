@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const base=()=>({skin:'beit',lang:'ar',theme:'light',rate:53.8,dist:'people',periods:[{id:'p1',key:'2026-12',start:'2026-11-29',end:null,salary:{amount:30000,cur:'EGP'},transfers:[],fixed:[],
+const base=()=>({skin:'beit',bar:['wallets','people','settings'],lang:'ar',theme:'light',rate:53.8,dist:'people',periods:[{id:'p1',key:'2026-12',start:'2026-11-29',end:null,salary:{amount:30000,cur:'EGP'},transfers:[],fixed:[],
  daily:[{id:'d1',date:'2026-12-10',cat:'أكل',amount:2000,note:''}],extra:[]}],wallets:[],debts:[],plans:[]});
 const legacy=()=>{const s=base();const N=[['سارة','الزوجة',12000],['يوسف','ابن',1500],['ملك','ابنة',1000],['فاطمة','عاملة في البيت',5000]];
  s.people=N.map((n,k)=>({id:'x'+k,name:n[0],role:n[1],g:'f',amount:n[2],mode:'self',given:[{id:'g'+k,date:'2026-11-29',amount:n[2]}],entries:[{id:'e'+k,date:'2026-12-05',note:'x',amount:100}]}));
@@ -11,7 +11,7 @@ const legacy=()=>{const s=base();const N=[['سارة','الزوجة',12000],['ي
  const p=await c.newPage();const e=[];p.on('pageerror',x=>e.push(x.message));await p.goto('http://localhost:8765/index.html');await sleep(1500);
  const LS=()=>p.evaluate(()=>localStorage.getItem('masrofat_elbeit_app_v1'));
  await p.evaluate(()=>{const o=document.querySelector('#overlay [data-act="close"]');o&&o.click()});await sleep(300);
- await p.evaluate(()=>document.querySelector('[data-act="pExample"]').click());await sleep(700);
+ await p.evaluate(()=>(document.querySelector('[data-act="pExample"]')||(document.querySelector('[data-tab="people"]').click(),document.querySelector('[data-act="pExample"]'))).click());await sleep(700);
  const t1=await p.evaluate(()=>document.body.innerText);
  console.log(ua,'A banner',t1.includes('هذا مثال للعرض فقط'),'payAll shown',t1.includes('اصرف للجميع'),'saved has سارة',(await LS()).includes('سارة'));
  await p.screenshot({path:__dirname+'/out/ex1-'+ua+'.png'});
@@ -26,7 +26,7 @@ const legacy=()=>{const s=base();const N=[['سارة','الزوجة',12000],['ي
  const st=JSON.parse(await LS());
  console.log(ua,'C after back: still example?',t3.includes('سارة'),'saved people',JSON.stringify(st.people),'daily',st.periods[0].daily.length,'errors',e);
  // the same with «اخرج من المثال»
- await p.evaluate(()=>document.querySelector('[data-act="pExample"]').click());await sleep(500);await p.evaluate(()=>document.querySelector('[data-act="exOut"]').click());await sleep(500);
+ await p.evaluate(()=>(document.querySelector('[data-act="pExample"]')||(document.querySelector('[data-tab="people"]').click(),document.querySelector('[data-act="pExample"]'))).click());await sleep(500);await p.evaluate(()=>document.querySelector('[data-act="exOut"]').click());await sleep(500);
  console.log(ua,'D exOut: still example?',(await p.evaluate(()=>document.body.innerText)).includes('سارة'),'saved has سارة',(await LS()).includes('سارة'));
  await c.close();
  // legacy

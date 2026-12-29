@@ -4,14 +4,14 @@ async function ownerSees(op,amt,max){const t0=Date.now();while(Date.now()-t0<max
 const rec=async(pp,a,n)=>{await pp.evaluate(()=>document.querySelector('#overlay [data-act="close"]')?.click());await sleep(300);await pp.evaluate(()=>document.querySelector('#fab').click());await sleep(400);await pp.evaluate(()=>document.querySelector('[data-act="pmPickO"]')?.click());await sleep(500);await pp.fill('#pmAmt',a);await pp.fill('#pmNote',n);await click(pp,'[data-act="pmLog"]')};
 (async()=>{const b=await chromium.launch();const O=await E.ctx(b,'owner@gmail.com',{owner:true});const op=O.p;
  await op.goto(E.BASE);await sleep(2500);
- await click(op,'[data-act="pOpen"][data-id="px1"]');await sleep(400);await click(op,'[data-act="pInviteOpen"]');await sleep(400);
+ await op.evaluate(()=>{if(!document.querySelector('[data-act="pOpen"][data-id="px1"]')){const t=document.querySelector('#tabs [data-tab="people"]');if(t)t.click();else{document.querySelector('#tabs [data-open="more"]').click();document.querySelector('#overlay [data-act="moreGo"][data-t="people"]').click()}}});await sleep(600);await click(op,'[data-act="pOpen"][data-id="px1"]');await sleep(400);await click(op,'[data-act="pInviteOpen"]');await sleep(400);
  await op.fill('#piMail','hany@gmail.com');await click(op,'[data-act="pPrep"]');await sleep(2000);
  const f=Object.values(E.F.files).find(f=>f.name.startsWith('masrofati-ohda'));log('1 owner made the custody file and shared it:',!!f,f&&f.perms.join(','));
  log('  invite acts:',await acts(op));
  await click(op,'[data-act="pSendWa"]');await sleep(500);const wa=await op.evaluate(()=>window.__opened||'');const link=decodeURIComponent((wa.match(/text=(.*)$/)||[])[1]||'').match(/https:\/\/masrofat-elbeit\.github\.io\/\?(pm|k)=\S+/);
  log('2 WhatsApp link made:',!!link,link&&link[0],'length',link&&link[0].length);
  await op.evaluate(()=>document.querySelector('#overlay [data-act="close"]')?.click());await sleep(300);
- await click(op,'[data-act="pOpen"][data-id="px1"]');await sleep(400);await click(op,'[data-act="pPayOne"]');await sleep(500);
+ await op.evaluate(()=>{if(!document.querySelector('[data-act="pOpen"][data-id="px1"]')){const t=document.querySelector('#tabs [data-tab="people"]');if(t)t.click();else{document.querySelector('#tabs [data-open="more"]').click();document.querySelector('#overlay [data-act="moreGo"][data-t="people"]').click()}}});await sleep(600);await click(op,'[data-act="pOpen"][data-id="px1"]');await sleep(400);await click(op,'[data-act="pPayOne"]');await sleep(500);
  await op.fill('#pa_px1','3000');log('  pay sheet:',(await txt(op)).slice(0,200));await op.evaluate(()=>{const c=document.querySelector('#pFrom .chip');c&&c.click()});await sleep(200);await click(op,'[data-act="pPayGo"]');await sleep(800);
  const so=await E.S(op);const spentBefore=so.periods[0].daily.reduce((a,d)=>a+d.amount,0);log('3 owner paid 3000; owner daily total now',spentBefore,'(100 before + 3000 custody)');
  // let the owner's sync push «given» into the file

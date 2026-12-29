@@ -37,5 +37,11 @@ echo "== 11) الرئيسية في «البيت»: اللي ليه صفحة تا
 node "$K/t94d.js" 2>&1 | tail -1 | grep -q "T94D OK" || { node "$K/t94d.js" 2>&1 | grep "✗"; fail=1; }
 node "$K/t94c.js" 2>&1 | tail -1 | grep -q "T94C OK" || { node "$K/t94c.js" 2>&1 | grep "✗"; fail=1; }
 node "$K/t94q.js" 2>&1 | tail -1 | grep -q "T94Q OK" || { node "$K/t94q.js" 2>&1 | grep "✗"; fail=1; }
+echo "== 12) التحويل بين المحافظ: «تحويشة ولا مصروف؟»، ريال ← البنك الأهلي بالجنيه، والسعر «1 ر.س = كام جنيه»"
+node "$K/t95x.js" 2>&1 | tail -1 | grep -q "T95X OK" || { node "$K/t95x.js" 2>&1 | grep "✗"; fail=1; }
+node "$K/t95z.js" 2>&1 | tail -1 | grep -q "T95Z OK" || { node "$K/t95z.js" 2>&1 | grep "✗"; fail=1; }
+node "$K/t95n.js" 2>&1 | tail -1 | grep -q "T95N OK" || { node "$K/t95n.js" 2>&1 | grep "✗"; fail=1; }
+node "$K/t95f.js" 2>&1 | tail -1 | grep -q "T95F OK" || { node "$K/t95f.js" 2>&1 | grep "✗"; fail=1; }
+node "$K/t95g.js" 2>&1 | tail -1 | grep -q "T95G OK" || { node "$K/t95g.js" 2>&1 | grep "✗"; fail=1; }
 pkill -f "http.server 8765" 2>/dev/null
 [ $fail = 0 ] && echo "✅ كله نجح" || { echo "❌ فيه حاجة فشلت. ماتنشرش."; exit 1; }

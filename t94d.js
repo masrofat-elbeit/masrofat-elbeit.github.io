@@ -15,7 +15,7 @@ for(const [nm,ua,w] of [['chrome',null,390],['samsung',SAMS,360]]){
  ok(nm+': month summary and quick add still there',/ملخص الشهر/.test(t)&&/دخل الشهر/.test(t));
  ok(nm+': no allowances LIST on Home by default',!(await p.$('#view [data-act="pOpen"]')));
  await p.evaluate(()=>{const b=document.createElement('button');b.dataset.open='look';document.body.appendChild(b);b.click();b.remove()});await sleep(700);
- await p.click('[data-act="lookAdv"]');await sleep(600);for(const k of ['plans','debts','people']){const has=await p.evaluate(k=>{const e=document.getElementById('hc-'+k);if(!e)return false;e.click();return !e.closest('[hidden]')},k);ok(nm+': switch for '+k+' shown in «تخصيص الشكل والرئيسية»',has);await sleep(250)}await sleep(300);
+ await p.click('[data-act="lookDone"]');await sleep(700);for(const k of ['plans','debts','people']){const has=await p.evaluate(k=>{const e=document.getElementById('hc-'+k);if(!e)return false;e.click();return !e.closest('[hidden]')},k);ok(nm+': switch for '+k+' shown in «تخصيص الشكل والرئيسية»',has);await sleep(250)}await sleep(300);
  await p.evaluate(()=>{const b=document.createElement('button');b.dataset.act='closeSheet';document.body.appendChild(b);b.click();b.remove()});await sleep(700);t=await txt();
  ok(nm+': turned on → «الأقساط والجمعيات» and «عليك للآخرين» back',/الأقساط والجمعيات/.test(t)&&/عليك للآخرين/.test(t),JSON.stringify(await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_elbeit_app_v1')).cards.filter(x=>['plans','debts','people'].includes(x.k))))+' | '+(t.match(/ملخص الشهر[\s\S]{0,200}/)||[''])[0].replace(/\s+/g,' '));
  ok(nm+': turned on → allowances list back',!!(await p.$('#view [data-act="pOpen"]')));

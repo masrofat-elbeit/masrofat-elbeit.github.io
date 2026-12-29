@@ -85,13 +85,13 @@ let fail=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x!==undefined
   // m) own money below zero reads «−»; classic bottom bar fits one row
   {const o=JSON.parse(JSON.stringify(SEED.owner));const a=JSON.parse(o.masrofat_elbeit_app_v1);a.periods.find(x=>!x.end).daily.push({id:'dn',date:'2026-12-20',cat:a.cats[0],amount:15000,note:''});a.skin='classic';o.masrofat_elbeit_app_v1=JSON.stringify(a);delete o.masrofat_gd_base;
    const {c,p,e}=await mk(o);await p.goto(B);await sleep(1500);const t=await T(p);ok('own money minus shows «−», no plain «-» before a number',/\u2212[\d,]+/.test(t)&&!/(^|\s)-\d/.test(t));
-   const ys=await p.evaluate(()=>[...document.querySelectorAll('#tabs button')].map(b=>Math.round(b.getBoundingClientRect().top)));ok('classic bottom bar: one row',ys.length>=7&&new Set(ys).size===1,JSON.stringify(ys));ok('no errors',!e.length,e.join(';'));await c.close()}
+   const ys=await p.evaluate(()=>[...document.querySelectorAll('#tabs button')].map(b=>Math.round(b.getBoundingClientRect().top)));ok('classic bottom bar: one row',ys.length>=3&&new Set(ys).size===1,JSON.stringify(ys));ok('no errors',!e.length,e.join(';'));await c.close()}
   // n) update day: an allowance already on the phone keeps today's earlier spending counted
   {const m=JSON.parse(JSON.stringify(SEED.mona));const st=JSON.parse(m.masrofat_pm_v1);st.given=[{id:'gT',date:'__T__',amount:3000}];st.entries=[{id:'e1',date:'__T__',amount:250,note:'x',sent:1,u:Date.now()-3600e3}];delete st.gs;delete st.ec;delete st.gsInit;m.masrofat_pm_v1=JSON.stringify(st);
    const {c,p,e}=await mk(null);await c.addInitScript(ls=>{if(sessionStorage.getItem('seeded'))return;const T=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);for(const k in ls)localStorage.setItem(k,ls[k].replace(/__T__/g,T));sessionStorage.setItem('seeded','1')},m);
    await p.goto(B);await sleep(3500);ok('update day: «صرفت اليوم 250» still counted',(await T(p)).includes('صرفت اليوم 250'));await c.close()}
   // d) owner with a valid Google sign-in: refresh on الأشخاص stays
   {const ls={...SEED.owner,masrofat_gd_tok:JSON.stringify({tok:'tok:x',exp:Date.now()+3600e3})};const {c,p,e}=await mk(ls);await p.goto(B);await sleep(1500);
-   await C(p,'[data-tab="people"]');await sleep(500);await p.reload();await sleep(2500);ok('owner signed in: refresh keeps الأشخاص',(await p.evaluate(()=>document.querySelector('#app').dataset.tab))==='people');ok('no errors',!e.length,e.join(';'));await c.close()}
+   await C(p,'#tabs [data-open="more"]');await sleep(500);await C(p,'#overlay [data-act="moreGo"][data-t="people"]');await sleep(700);await p.reload();await sleep(2500);ok('owner signed in: refresh keeps الأشخاص',(await p.evaluate(()=>document.querySelector('#app').dataset.tab))==='people');ok('no errors',!e.length,e.join(';'));await c.close()}
  }
  await b.close();console.log(fail?'T89 FAIL':'T89 OK');process.exit(fail)})();
