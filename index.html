@@ -2115,7 +2115,7 @@ function lookSheet2(cards){return `<div class="lksteps"><button type="button" cl
 let PRECAT=null;
 /* v95: the user picks the bottom-bar pages himself (S.bar, an ordered list; «الرئيسية» is always first). «الأشخاص» is never there unless chosen. */
 const BARPAGES=['daily','fixed','reports','money','wallets','people','settings'],BARMAX=5;
-function barKeys(){const ok=k=>BARPAGES.includes(k)&&(k!=='people'||peopleOn());if(Array.isArray(S.bar))return BARPAGES.filter(k=>S.bar.includes(k)&&ok(k));if(NAVMODE()==='full')return BARPAGES.filter(k=>ok(k)&&k!=='people'&&(SKIN()==='classic'||k!=='reports'));return SKIN()==='beit'?['wallets','reports','settings']:['daily','wallets']}
+function barKeys(){const ok=k=>BARPAGES.includes(k)&&(k!=='people'||peopleOn());if(Array.isArray(S.bar))return BARPAGES.filter(k=>S.bar.includes(k)&&ok(k));if(NAVMODE()==='full')return BARPAGES.filter(k=>ok(k)&&k!=='people'&&(SKIN()==='classic'||k!=='reports'));return SKIN()==='beit'?['daily','wallets','reports','settings']:['daily','wallets']}/* v96: the default «البيت» bar is 3 + 3 around «+» */
 const NAVMODE=()=>S.nav==='full'||S.nav==='short'?S.nav:'short'; /* v95: every look starts with the short bar (classic used to show all 7 pages); «متقدم» turns the full bar on */
 const daysTxt=n=>LANG==='en'?`${n} day${n===1?'':'s'}`:n===1?'يوم واحد':n===2?'يومان':n<=10?`${n} أيام`:`${n} يومًا`;
 /* v85: on a phone with an allowance AND personal spending: «العهدة | مصروفاتي» at the top; «+» records into the one shown.
