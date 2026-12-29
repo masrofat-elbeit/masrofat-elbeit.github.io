@@ -1032,7 +1032,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-29 · 92';
+const VER='2026-12-29 · 93';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1609,7 +1609,7 @@ function calc(p=P()){
   const left=Math.max(0,D-el);
   const usdIn=fx?usdInOf(p):0,usdMv=fx&&usdMoved(p)?usdAvail(p):0,usdLeft=fx?(usdMv?0:usdAvail(p)):0,usdCn=fx?usdCan(p):0; // v91: dollars not converted last month come along (worked out live)
   const cash=income-fixedPaid-daily+wallet-lent, free=income-fixedAll-daily+wallet-lent;
-  const avg=el?daily/el:0, projected=fixedAll+avg*D, budget=(fx?transEGP+usdLeft*RATEOF(fx):salaryEGP)+carry+extra-extraW; // v91b: dollars already converted count at the rate of their own day, fixed; only dollars still not converted use today's rate; dollars that moved on are next month's money
+  const avg=el?daily/el:0, projected=fixedAll+avg*D, budget=(fx?transEGP:salaryEGP)+carry+extra-extraW; // v93: dollars not converted are not pounds yet, they show in «المحافظ»; v91b: dollars already converted count at the rate of their own day, fixed; only dollars still not converted use today's rate; dollars that moved on are next month's money
   const tdy=p.end?0:p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0);
   const allow=p.end?0:el<1?(left?free/left:0):(free+tdy)/(left+1); // v86: dollars not yet converted are not counted until converted
   const spent=(p.end?fixedPaid:fixedAll)+daily;
@@ -1888,7 +1888,7 @@ function walletsCard(){
   const n=S.wallets.length, tot=wTotal();
   return `<section>
     <h2>${L('المحافظ','Wallets')} <button class="chip" data-go="wallets">${L('التفاصيل','Details')}</button></h2>
-    <div class="card list">${n?S.wallets.map(walletRow).join('')+`<div class="item"><div class="txt"><b>${L('الإجمالي','Total')}</b></div><div class="amt">${fmt(tot)}<small>${CUR()}</small></div></div>`:`<div class="empty">${L('لا توجد محافظ بعد','No wallets yet')}</div><button class="btn ghost full" data-open="walletEdit">${L('+ إضافة محفظة','+ Add a wallet')}</button>`}</div>
+    <div class="card list">${n?S.wallets.map(w=>walletRow(w,true)).join('')+`<div class="item"><div class="txt"><b>${L('الإجمالي','Total')}</b></div><div class="amt">${fmt(tot)}<small>${CUR()}</small></div></div>`:`<div class="empty">${L('لا توجد محافظ بعد','No wallets yet')}</div><button class="btn ghost full" data-open="walletEdit">${L('+ إضافة محفظة','+ Add a wallet')}</button>`}</div>
   </section>`;
 }
 /* the top of Home in each new shape: same numbers, different picture */
@@ -1987,9 +1987,9 @@ function beitTiles(c,p){const T=[],cs=homeCards();
   const t=(i,col,lbl,val,sub,attr,cls)=>T.push(`<button class="tl" type="button" ${attr}><span class="si" style="color:${col}">${svgI(i)}</span><small>${lbl}</small><b class="${cls||''}">${val}</b>${sub?`<em>${sub}</em>`:''}</button>`);
   cs.forEach(x=>{if(x.on===false)return;const k=x.k;
     if(k==='salary'){const fx=FX(p);if(fx&&!p.end)return;
-      if(fx&&c.usdLeft>0)t('dollar','#1E7A4C',L('من الراتب لم يُحوَّل','Salary not converted yet'),fxAmt(c.usdLeft,fx),L('من ','of ')+fxAmt(usdTot(p),fx)+(RATEOF(fx)>0?` · ≈ <span class="num">${fmt(c.usdLeft*RATEOF(fx))}</span> ${CUR()}`:''),'data-act="goMoney"');
+      if(false&&fx&&c.usdLeft>0)t('dollar','#1E7A4C',L('من الراتب لم يُحوَّل','Salary not converted yet'),fxAmt(c.usdLeft,fx),L('من ','of ')+fxAmt(usdTot(p),fx)+(RATEOF(fx)>0?` · ≈ <span class="num">${fmt(c.usdLeft*RATEOF(fx))}</span> ${CUR()}`:''),'data-act="goMoney"');
       else{const lf=c.cash,sp=c.budget-lf,r=c.budget>0?Math.max(0,Math.min(100,Math.round(sp/c.budget*100))):0;
-        T.push(`<button class="tl mon" type="button" data-act="goMoney"><span class="m3"><span><small>${L('دخل الشهر','Income')}</small><b class="num">${fmt(c.budget)}</b></span><span><small>${L('صرفت','Spent')}</small><b class="num">${fmt(sp)}</b></span><span><small>${L('المتبقي','Left')}</small><b class="num ${lf<0?'bad':''}">${fmt(lf)}</b></span></span><span class="mbar" role="img" aria-label="${L(`صرفت ${r}% من دخل الشهر`,`Spent ${r}% of this month's income`)}"><i style="width:${r}%"></i></span><em>${L(`صرفت ${r}% من دخل الشهر`,`${r}% of this month's income spent`)}${fx?' · '+(c.usdMv>0?L('انتقل ','Moved on: ')+fxAmt(c.usdMv,fx)+L(' للشهر التالي',''):L('حُوِّل الراتب كله','All salary converted')):''}</em></button>`)}}
+        T.push(`<button class="tl mon" type="button" data-act="goMoney"><span class="m3"><span><small>${L('دخل الشهر','Income')}</small><b class="num">${fmt(c.budget)}</b></span><span><small>${L('صرفت','Spent')}</small><b class="num">${fmt(sp)}</b></span><span><small>${L('المتبقي','Left')}</small><b class="num ${lf<0?'bad':''}">${fmt(lf)}</b></span></span><span class="mbar" role="img" aria-label="${L(`صرفت ${r}% من دخل الشهر`,`Spent ${r}% of this month's income`)}"><i style="width:${r}%"></i></span><em>${L(`صرفت ${r}% من دخل الشهر`,`${r}% of this month's income spent`)}</em></button>`)}}
     if(k==='report'&&!p.end){const pl=prevSame(c);if(pl){const was=pl.reduce((a,d)=>a+d.amount,0),now=c.daily;if(was){const d=was?Math.round((now-was)/was*100):100,same=Math.abs(d)<5;
       t('chart','#2F6FA8',L('مقارنة بالشهر الماضي','Compared with last month'),same?L('مثله تقريبًا','About the same'):`${d>0?'▲':'▼'} <span class="num">${Math.abs(d)}%</span>`,same?L(`في أول ${daysGen(c.el)}`,`in the first ${daysGen(c.el)}`):d>0?L(`صرفت أكثر في أول ${daysGen(c.el)}`,`More spent in the first ${daysGen(c.el)}`):L(`صرفت أقل في أول ${daysGen(c.el)}`,`Less spent in the first ${daysGen(c.el)}`),'data-act="goReports"',same?'':d>0?'bad':'good')}}}
     if(k==='budgets'){const rows=budRows(p);if(rows.length){const over=rows.filter(r=>r.s>r.b);
@@ -2015,17 +2015,17 @@ function topFor(c,closed){
   const leftLbl=closed?L('المتبقي في نهاية الشهر','Left at month end'):L('المتبقي','Left');
   const daysLbl=closed?L('أيام الشهر','Days in month'):L('باقي على الدخل','Until next income');
   const days=daysTxt(closed?c.D:c.left);
-  const ofTxt=`<span class="num">${fmt(spent)}</span> ${L('من','of')} <span class="num">${fmt(c.budget)}</span>`;
+  const ofTxt=c.fx&&!(c.budget>0)?L('لم تحوّل شيئًا من الراتب بعد','Nothing converted from the salary yet'):`<span class="num">${fmt(spent)}</span> ${L('من','of')} <span class="num">${fmt(c.budget)}</span>`;
   /* the same light cards under every shape: wallets, then bills still to pay */
   const shown=x=>(homeCards().find(y=>y.k===x)||{}).on!==false;
   const bills=closed||!shown('unpaid')?[]:p.fixed.filter(f=>!f.paid).slice(0,2);
   const fx=FX(p), usdSal=!!fx;
   const rateNote=usdSal?(fx==='USD'&&CURC()==='EGP'&&S.rateAuto&&RATE.buy?L('سعر CIB ','CIB rate ')+RATE.buy:L('سعر الحساب ','Rate ')+RATEOF(fx)):'';
-  const salPill=shown('salary')?`<div class="pill tap" data-act="goMoney"><span>${L('الراتب ✎','Salary ✎')}${rateNote?` · <span class="num">${rateNote}</span>`:''}</span>
+  const salPill=shown('salary')&&!usdSal?`<div class="pill tap" data-act="goMoney"><span>${L('الراتب ✎','Salary ✎')}${rateNote?` · <span class="num">${rateNote}</span>`:''}</span>
       ${usdSal?`<div class="sal3"><div><small>${L('الراتب','Salary')}</small><b>${fxAmt(p.salary.amount,fx)}</b>${usdInOf(p)>0?`<small>+ ${fxAmt(usdInOf(p),fx)} ${L('من الشهر الماضي','from last month')}</small>`:''}</div><div><small>${L('تم تحويله','Converted')}</small><b>${fxAmt(c.transUSD,fx)}</b><small class="num">${fmt(c.transEGP)} ${CUR()}</small></div><div><small>${L('لم يُحوَّل بعد','Not converted')}</small><b>${fxAmt(c.usdLeft,fx)}</b><small class="num">≈ ${fmt(c.usdLeft*RATEOF(fx))} ${CUR()}</small></div></div>`:`<b>${salary}</b>`}</div>`:'';
-  const extras=`${salPill}${S.wallets.length&&shown('wallets')?`<div class="pill tap" data-go="wallets"><span>${L('المحافظ','Wallets')} · <span class="num">${fmt(wTotal())}</span> ${CUR()}</span>${wSorted().map(w=>`<div class="pr wpr"><span><i class="wdot" style="background:${wBg(w)}"></i>${esc(w.name)}</span><b>${HIDE?'••••':w.cur?fxAmt(wBal(w),w.cur)+(RATEOF(w.cur)>0?`<small> ≈ <span class="num">${fmt(wEGP(w))}</span></small>`:''):`<span class="num">${fmt(wBal(w))}</span><small> ${CUR()}</small>`}</b></div>`).join('')}</div>`:''}
+  const extras=`${salPill}${S.wallets.length&&shown('wallets')?`<div class="pill tap" data-go="wallets"><span>${L('المحافظ','Wallets')} · <span class="num">${fmt(wTotal())}</span> ${CUR()}</span>${wSorted().map(w=>`<div class="pr wpr"><span><i class="wdot" style="background:${wBg(w)}"></i>${esc(w.name)}</span><b>${HIDE?'••••':w.cur?`<span class="num">${fmt(wEGP(w))}</span><small> ${CUR()}</small>`:`<span class="num">${fmt(wBal(w))}</span><small> ${CUR()}</small>`}</b></div>`).join('')}</div>`:''}
       ${bills.map(f=>`<div class="pill pr tap" data-go="fixed"><span>${esc(f.name)} · ${L('لم يُدفع','not paid')}</span><b>${fmt(f.amount)}</b></div>`).join('')}`;
-  if(k==='beit')return beitTop(c,closed)+(()=>{try{return pmBanner()?`<div style="margin-top:10px">${pmBanner()}</div>`:''}catch(e){return ''}})()+(usdSal&&shown('salary')&&TOPSAL?`<div class="mz" style="margin-top:10px">${salPill}</div>`:'');
+  if(k==='beit')return beitTop(c,closed)+(()=>{try{return pmBanner()?`<div style="margin-top:10px">${pmBanner()}</div>`:''}catch(e){return ''}})()+(false&&usdSal&&shown('salary')&&TOPSAL?`<div class="mz" style="margin-top:10px">${salPill}</div>`:'');
   const two=(a,b)=>`<div class="mz2">${a}${b}</div>`;
   const pill=(l,v,attr='')=>`<div class="pill ${attr?'tap':''}" ${attr}><span>${l}</span><b>${v}</b></div>`;
   let top='';
@@ -2033,7 +2033,7 @@ function topFor(c,closed){
       ${two(pill(leftLbl+' ⓘ',`${fmt(c.cash)} ${CUR()}`,'data-open="breakdown"'),pill(daysLbl,days,'data-act="goMoney"'))}`;
   else if(k==='raseed') top=`<div class="tap" data-open="breakdown"><div class="muted" style="font-size:13px">${leftLbl} ⓘ</div><div class="bignum" style="font-size:40px"><span class="num">${fmt(c.cash)}</span> <small style="font-size:16px;font-weight:500">${CUR()}</small></div></div>
       <div class="qbar"><i style="width:${pct}%"></i></div>
-      <div class="muted" style="font-size:12.5px">${L('صرفت','Spent')} ${ofTxt} ${CUR()} · ${range}</div>
+      <div class="muted" style="font-size:12.5px">${c.fx&&!(c.budget>0)?ofTxt:`${L('صرفت','Spent')} ${ofTxt} ${CUR()}`} · ${range}</div>
       ${two(pill(L('صرفت','Spent'),`<span class="num">${pct}%</span>`,'data-go="daily"'),pill(daysLbl,days,'data-act="goMoney"'))}
       ${closed||isRO()?'':`<div class="qchips">${S.cats.slice(0,6).map(x=>`<button data-qcat="${esc(x)}">+ ${esc(catN(x))}</button>`).join('')}</div>`}`;
   else if(k==='daftar') top=`<div class="ledgerpage">
@@ -2083,7 +2083,7 @@ function lookSheet(){
     <div ${LOOKADV?'':'hidden'}>
     <div class="field"><label>${L('الشريط السفلي','Bottom bar')}</label><div class="seg"><button class="${NAVMODE()==='short'?'on':''}" data-nav="short">${L('مختصر + «المزيد»','Short + "More"')}</button><button class="${NAVMODE()==='full'?'on':''}" data-nav="full">${L('كل الصفحات','All pages')}</button></div></div>
     <div class="field"><label>${L('ما يظهر في الرئيسية وترتيبه','What shows on Home, and in what order')}</label>
-    <div>${cards.map((x,i)=>`<div class="cardrow" ${SKIN()==='beit'&&(x.k==='wallets'||x.k==='unpaid')?'hidden':''}><label><input type="checkbox" class="chk" id="hc-${x.k}" data-card="${x.k}" ${(SKIN()==='beit'&&BEIT_OPT.includes(x.k)?x.b:x.on)?'checked':''}><span>${(CARDS.find(c=>c[0]===x.k)||[0,()=>x.k])[1]()}</span></label><button class="x" data-cardmove="${i}" data-dir="-1" aria-label="${L('لأعلى','Up')}" ${i?'':'disabled'}>↑</button><button class="x" data-cardmove="${i}" data-dir="1" aria-label="${L('لأسفل','Down')}" ${i<cards.length-1?'':'disabled'}>↓</button></div>`).join('')}</div></div>
+    <div>${cards.map((x,i)=>`<div class="cardrow" ${(SKIN()==='beit'&&(x.k==='wallets'||x.k==='unpaid'))||(x.k==='salary'&&FX(P())&&!(SKIN()==='beit'&&isRO()))?'hidden':''}><label><input type="checkbox" class="chk" id="hc-${x.k}" data-card="${x.k}" ${(SKIN()==='beit'&&BEIT_OPT.includes(x.k)?x.b:x.on)?'checked':''}><span>${(CARDS.find(c=>c[0]===x.k)||[0,()=>x.k])[1]()}</span></label><button class="x" data-cardmove="${i}" data-dir="-1" aria-label="${L('لأعلى','Up')}" ${i?'':'disabled'}>↑</button><button class="x" data-cardmove="${i}" data-dir="1" aria-label="${L('لأسفل','Down')}" ${i<cards.length-1?'':'disabled'}>↓</button></div>`).join('')}</div></div>
     </div>
     <div class="btnrow lookbar"><button class="btn ghost" data-act="lookBack">${L('رجوع','Back')}</button><button class="btn" data-act="lookDone" style="flex:2">${L('اعتماد','Apply')}</button></div>`;
 }
@@ -2129,13 +2129,13 @@ function home0(){
       <div class="stat"><span>${L('متوسط الصرف اليومي','Average per day')}</span><b>${egp(c.avg)}</b><em class="muted">${L('دون المصروفات الأساسية','Excluding bills')}</em></div>
       ${closed?`<div class="stat"><span>${L('إجمالي المصروفات','Total spent')}</span><b>${egp(c.spent)}</b><em class="muted">${L('أساسية','Bills')} ${fmt(c.fixedPaid)} + ${L('يومية','daily')} ${fmt(c.daily)}</em></div>`
       :`<div class="stat"><span>${L('يمكنك صرف في اليوم','You can spend per day')}</span><b class="${c.allow<=0||c.allow<c.avg?'bad':'good'}">${egp(Math.max(0,c.allow))}</b><em class="${c.allow<=0?'bad':'muted'}">${c.allow<=0?L('المال لا يكفي بقية الشهر','Money will not last the month'):L(`لبقية الشهر (${c.left+1} يومًا)`,`For the rest (${c.left+1} days)`)}</em></div>`}
-      <div class="stat"><span>${closed?L('المصروفات مقارنة بالراتب','Spent vs salary'):L('المتوقع في نهاية الشهر','Expected by month end')}</span><b class="${v>c.budget?'bad':''}">${egp(v)}</b><em class="${v>c.budget?'bad':'good'}">${v>c.budget?L('أكثر من الراتب بـ ','Over salary by ')+fmt(v-c.budget):L('أقل من الراتب بـ ','Under salary by ')+fmt(c.budget-v)}</em></div>
-      <div class="stat"><span>${L('المتبقي بعد الأساسية','Left after bills')}</span><b>${egp(c.free)}</b><em class="${c.free<0?'bad':'muted'}">${c.free<0?L('المصروفات أكثر من المتاح معك','Bills and spending exceed what you have'):c.usdLeft?`+ ${fxH(c.usdLeft,c.fx)} ${c.fx==='USD'?L('ما زال بالدولار','still in dollars'):L('لم يُحوَّل بعد','not converted yet')}`:L('بعد كل المصروفات الأساسية','After all bills')}</em></div>
+      <div class="stat"><span>${closed?(c.fx?L('المصروفات مقارنة بما حوّلته','Spent vs what you converted'):L('المصروفات مقارنة بالراتب','Spent vs salary')):L('المتوقع في نهاية الشهر','Expected by month end')}</span><b class="${v>c.budget?'bad':''}">${egp(v)}</b><em class="${v>c.budget?'bad':'good'}">${v>c.budget?(c.fx?L('أكثر مما حوّلته بـ ','Over what you converted by '):L('أكثر من الراتب بـ ','Over salary by '))+fmt(v-c.budget):(c.fx?L('أقل مما حوّلته بـ ','Under what you converted by '):L('أقل من الراتب بـ ','Under salary by '))+fmt(c.budget-v)}</em></div>
+      <div class="stat"><span>${L('المتبقي بعد الأساسية','Left after bills')}</span><b>${egp(c.free)}</b><em class="${c.free<0?'bad':'muted'}">${c.free<0?L('المصروفات أكثر من المتاح معك','Bills and spending exceed what you have'):L('بعد كل المصروفات الأساسية','After all bills')}</em></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <div style="display:flex;justify-content:space-between;font-size:13px"><span>${L('المصروف من الراتب','Used of salary')}</span><b class="num">${Math.round(used/Math.max(1,c.budget)*100)}%</b></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span>${(c.fx?L('المصروف مما حوّلته','Used of what you converted'):L('المصروف من الراتب','Used of salary'))}</span><b class="num">${c.budget>0?Math.min(999,Math.round(used/c.budget*100))+'%':(c.fx?L('لم تحوّل شيئًا بعد','Nothing converted yet'):'—')}</b></div>
       <div class="meter"><i style="width:${c.fixedPaid/tot*100}%;background:var(--usd)"></i><i style="width:${c.daily/tot*100}%;background:var(--accent)"></i></div>
-      <div class="legend"><span><i style="background:var(--usd)"></i>${L('أساسية مدفوعة','Bills paid')} ${fmt(c.fixedPaid)}</span><span><i style="background:var(--accent)"></i>${L('يومية','Daily')} ${fmt(c.daily)}</span><span><i style="background:var(--accent-soft)"></i>${L('الراتب ≈','Salary ≈')} ${fmt(c.budget)} ${CUR()}</span></div>
+      <div class="legend"><span><i style="background:var(--usd)"></i>${L('أساسية مدفوعة','Bills paid')} ${fmt(c.fixedPaid)}</span><span><i style="background:var(--accent)"></i>${L('يومية','Daily')} ${fmt(c.daily)}</span><span><i style="background:var(--accent-soft)"></i>${c.fx?L('ما حوّلته','Converted'):L('الراتب ≈','Salary ≈')} ${fmt(c.budget)} ${CUR()}</span></div>
     </div>
   </section>`,
     days:()=>`<section>
@@ -2173,10 +2173,8 @@ function home0(){
       <div class="big tap" data-open="breakdown"><span class="num">${fmt(c.cash)}</span> <small>${CUR()}</small> <small style="font-size:14px;opacity:.7">ⓘ</small></div>
       <div class="lbl" style="margin-top:4px">${L('من','From')} ${dshort(p.start)} ${L('إلى','to')} ${dshort(c.end)}${closed?'':L(' (متوقع)',' (expected)')}</div>${c.carry?`<div class="lbl" style="margin-top:2px">${L('منها','Includes')} <span class="num">${fmt(c.carry)}</span> ${CUR()} ${L('متبقٍّ من الشهر الماضي','left from last month')}</div>`:''}${c.extra-c.extraW>0?`<div class="lbl" style="margin-top:2px">${L('منها','Includes')} <span class="num">${fmt(c.extra-c.extraW)}</span> ${CUR()} ${L('دخل إضافي غير الراتب','extra money besides salary')}</div>`:''}</div>
       <div class="row">
-        <div class="tap" data-act="goMoney"><span>${L('الراتب ✎','Salary ✎')}</span><b>${c.fx?fxAmt(p.salary.amount,c.fx):fmt(p.salary.amount)+' '+CUR()}</b></div>
-        ${c.fx?`<div><span>${L('تم تحويله','Converted')}</span><b>${fxAmt(c.transUSD,c.fx)}</b></div>
-        <div><span>${L('لم يُحوَّل بعد','Not converted')}</span><b>${fxAmt(c.usdLeft,c.fx)}</b></div>`
-        :`<div class="tap" data-go="fixed"><span>${L('الأساسية','Bills')}</span><b>${fmt(c.fixedAll)} ${CUR()}</b></div>
+        <div class="tap" data-act="goMoney"><span>${c.fx?L('حوّلت ✎','Converted ✎'):L('الراتب ✎','Salary ✎')}</span><b>${c.fx?fmt(c.transEGP)+' '+CUR():fmt(p.salary.amount)+' '+CUR()}</b></div>
+        ${`<div class="tap" data-go="fixed"><span>${L('الأساسية','Bills')}</span><b>${fmt(c.fixedAll)} ${CUR()}</b></div>
         <div class="tap" data-go="daily"><span>${L('اليومية','Daily')}</span><b>${fmt(c.daily)} ${CUR()}</b></div>`}
       </div>
     </div>
@@ -2206,7 +2204,7 @@ function home0(){
   ${homeCards().filter(x=>x.on&&blocks[x.k]&&!(SKIN()!=='classic'&&(x.k==='wallets'||x.k==='unpaid'||x.k==='salary'))).map(x=>blocks[x.k]()).join('')}
   <section><div class="btnrow" style="justify-content:center"><button class="chip" data-act="goReports">📊 ${L('التقارير','Reports')}</button><button class="chip" data-open="look">✎ ${L('تخصيص الشكل والرئيسية','Customize look and home')}</button></div></section>`;
 }
-const walletRow=w=>{const m=wMoves(w)[0];return `<div class="item tap" data-wallet="${w.id}"><div class="ic usd">${esc(initial(w.name))}</div><div class="txt"><b>${esc(w.name)}</b><span>${m?L('آخر حركة ','Last move ')+dshort(m.date):L('اضغط للإيداع أو السحب','Tap to add or withdraw')}</span>${goalHtml(w)}</div><div class="amt">${w.cur?fxAmt(wBal(w),w.cur):fmt(wBal(w))}<small>${w.cur?(RATEOF(w.cur)>0?`≈ ${fmt(wEGP(w))} ${CUR()}`:''):CUR()}</small></div></div>`};
+const walletRow=(w,home)=>{const m=wMoves(w)[0];if(home===true&&w.cur)return `<div class="item tap" data-wallet="${w.id}"><div class="ic usd">${esc(initial(w.name))}</div><div class="txt"><b>${esc(w.name)}</b><span>${m?L('آخر حركة ','Last move ')+dshort(m.date):''}</span></div><div class="amt">${fmt(wEGP(w))}<small>${CUR()}</small></div></div>`;return `<div class="item tap" data-wallet="${w.id}"><div class="ic usd">${esc(initial(w.name))}</div><div class="txt"><b>${esc(w.name)}</b><span>${m?L('آخر حركة ','Last move ')+dshort(m.date):L('اضغط للإيداع أو السحب','Tap to add or withdraw')}</span>${goalHtml(w)}</div><div class="amt">${w.cur?fxAmt(wBal(w),w.cur):fmt(wBal(w))}<small>${w.cur?(RATEOF(w.cur)>0?`≈ ${fmt(wEGP(w))} ${CUR()}`:''):CUR()}</small></div></div>`};
 function wallets(){return walletsBeit()}
 /* Mizan keeps its own written look: four figures, then one list with every place the money is */
 function walletsMizan(){
@@ -2229,7 +2227,7 @@ function walletsMizan(){
     ${n?`<p class="note" style="margin:0">${L('اضغط على أي محفظة للإيداع أو السحب أو عرض حركاتها.','Tap a wallet to add, withdraw or see its moves.')}</p>`:''}
   </section>`}
 function histRow(p){
-  const c=calc(p), diff=c.income-c.carry+c.usdLeft*RATEOF(c.fx)-c.spent;
+  const c=calc(p), diff=c.income-c.carry-c.spent;
   return `<div class="hist ${p.id===curId?'on':''}" data-period="${p.id}">
     <b>${pname(p)} <span class="badge ${p.end?'closed':'open'}">${p.end?L('مغلق','Closed'):L('الحالي','Current')}</span></b>
     <div class="r">${fmt(c.spent)} ${CUR()}</div>
