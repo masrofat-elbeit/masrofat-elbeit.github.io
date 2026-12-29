@@ -2108,7 +2108,7 @@ function lookSheet(){
     <div class="btnrow lookbar"><button class="btn ghost" data-act="lookBack">${L('رجوع','Back')}</button><button class="btn" data-act="lookDone" style="flex:2">${L('اعتماد','Apply')}</button></div>`;
 }
 let PRECAT=null;
-const NAVMODE=()=>S.nav==='full'||S.nav==='short'?S.nav:(SKIN()==='classic'?'full':'short');
+const NAVMODE=()=>S.nav==='full'||S.nav==='short'?S.nav:'short'; /* v95: every look starts with the short bar (classic used to show all 7 pages); «متقدم» turns the full bar on */
 const daysTxt=n=>LANG==='en'?`${n} day${n===1?'':'s'}`:n===1?'يوم واحد':n===2?'يومان':n<=10?`${n} أيام`:`${n} يومًا`;
 /* v85: on a phone with an allowance AND personal spending: «العهدة | مصروفاتي» at the top; «+» records into the one shown.
    It starts on «مصروفاتي» each time the app opens, so personal spending never goes to the allowance by mistake. */
