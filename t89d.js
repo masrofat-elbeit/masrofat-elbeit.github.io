@@ -17,10 +17,12 @@ const tap=async(p,s)=>{await p.click(s,{timeout:4000})};
 for(const [nm,ua] of [['chrome',null],['samsung',SAMS]]){console.log('--',nm);
  for(const role of ['karim','mona']){const {c,p}=await mk(b,role,ua);await p.goto(B);await sleep(2500);
   await tap(p,'[data-tab="settings"]');await sleep(500);await tap(p,'[data-open="sg_danger"]');await sleep(700);
-  await tap(p,'[data-act="deleteAll"]');await sleep(1800);
-  ok(role+': first tap only asks «متأكد؟», nothing deleted',(await keys(p)).includes('masrofat_pm_v1')&&!(+await p.evaluate(()=>localStorage.getItem('__c')||0)));
-  await tap(p,'[data-act="deleteAll"]');await sleep(2500);const k=await keys(p);
-  ok(role+': second tap deletes everything on the phone (allowance too)',!k.length,k.join(','));ok(role+': no errors',!p.errs.length,p.errs.join(';'));await c.close()}
+  await tap(p,'[data-act="deleteAll"]');await sleep(900);
+  ok(role+': «احذف كل بياناتي» opens the app own confirmation (no browser box)',await p.isVisible('[data-act="delGo"]')&&!(+await p.evaluate(()=>localStorage.getItem('__c')||0)));
+  ok(role+': first tap only asks, nothing deleted',(await keys(p)).includes('masrofat_pm_v1')&&!(+await p.evaluate(()=>localStorage.getItem('__c')||0)));
+  await tap(p,'[data-act="delGo"]');await sleep(500);const SHOWN=(await p.evaluate(()=>document.body.innerText)).includes('تم حذف كل بياناتك');await sleep(2500);const k=await keys(p);
+  ok(role+': «تم حذف كل بياناتك» shown in the app',SHOWN);
+  ok(role+': confirming deletes everything on the phone (allowance too)',!k.length,k.join(','));ok(role+': no errors',!p.errs.length,p.errs.join(';'));await c.close()}
  for(const role of ['karim','mona'])for(const act of ['fresh','reset']){const {c,p}=await mk(b,role,ua);await p.goto(B);await sleep(2500);
   const S0=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_elbeit_app_v1')||'{}'));const before=JSON.stringify((await S0()).periods||[]);
   await tap(p,'[data-tab="settings"]');await sleep(500);await tap(p,'[data-open="sg_danger"]');await sleep(700);
@@ -35,10 +37,16 @@ for(const [nm,ua] of [['chrome',null],['samsung',SAMS]]){console.log('--',nm);
  // one tap, wait 6 s, one more tap: it only asks again, nothing deleted (owner too)
  for(const role of ['owner','mona']){const {c,p}=await mk(b,role,ua);await p.goto(B);await sleep(2500);
   await tap(p,'[data-tab="settings"]');await sleep(500);await tap(p,'[data-open="sg_danger"]');await sleep(700);
-  await tap(p,'[data-act="deleteAll"]');await sleep(6500);const txt=await p.evaluate(()=>(document.querySelector('[data-act="deleteAll"]')||{}).textContent||'');
+  await tap(p,'[data-act="fresh"]');await sleep(6500);const txt=await p.evaluate(()=>(document.querySelector('[data-act="fresh"]')||{}).textContent||'');
   ok(role+': after 6 s the button is back to normal',!txt.includes('متأكد'),txt.slice(0,40));
-  await tap(p,'[data-act="deleteAll"]');await sleep(2000);ok(role+': a single tap after 6 s deletes nothing',(await keys(p)).includes('masrofat_elbeit_app_v1')&&!(+await p.evaluate(()=>localStorage.getItem('__c')||0)));
+  const n0=await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_elbeit_app_v1')||'{}').periods?.length||0);await tap(p,'[data-act="fresh"]');await sleep(2000);ok(role+': a single tap after 6 s deletes nothing',(await p.evaluate(()=>JSON.parse(localStorage.getItem('masrofat_elbeit_app_v1')||'{}').periods?.length||0))===n0);
   await c.close()}
+ // owner saving to Google Drive, sign-in expired: deleting asks to sign in, then deletes the Drive file too (so nothing comes back)
+ {const {c,p}=await mk(b,'owner',ua);await c.addInitScript(()=>{if(!localStorage.getItem('__exp')){localStorage.setItem('__exp','1');localStorage.removeItem('masrofat_gd_tok')}});
+  F.files.F1={id:'F1',name:'masrofati.json',owner:'owner@gmail.com',perms:[],picked:[],content:SEED.owner.masrofat_elbeit_app_v1,appProperties:{},v:1};
+  await p.goto(B);await sleep(2500);await tap(p,'[data-tab="settings"]');await sleep(500);await tap(p,'[data-open="sg_danger"]');await sleep(700);await tap(p,'[data-act="deleteAll"]');await sleep(900);
+  const bt=await p.evaluate(()=>(document.querySelector('[data-act="delGo"]')||{}).textContent||'');ok('owner, sign-in expired: button says «ادخل بحساب Google واحذف»',bt.includes('ادخل بحساب Google'),bt);
+  await tap(p,'[data-act="delGo"]');await sleep(4000);ok('owner: Drive file deleted too',!F.files.F1);ok('owner: phone cleared',!(await keys(p)).length,(await keys(p)).join(','));ok('owner no errors',!p.errs.length,p.errs.join(';'));await c.close()}
  // «احذف العهدة دي بس»: the «العهدة» place stays and waits for a new allowance
  for(const role of ['karim','mona']){const {c,p}=await mk(b,role,ua);await p.goto(B);await sleep(2500);await tap(p,'[data-tab="settings"]');await sleep(500);
   await tap(p,'[data-act="pmLeave"][data-k="one"]');await sleep(1500);await tap(p,'[data-act="pmLeave"][data-k="one"]');await sleep(1200);

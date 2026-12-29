@@ -24,6 +24,7 @@ async function handle(route){const req=route.request(),u=new URL(req.url()),a=ac
  if((mm=p.match(/^\/drive\/v3\/files\/([^/]+)$/))&&m==='GET'){const f=files[mm[1]];if(!f||!can(f,a))return J({error:'notFound'},404);
    if(u.searchParams.get('alt')==='media')return route.fulfill({status:200,contentType:'application/json',body:f.content});
    return J({id:f.id,trashed:false,appProperties:f.appProperties,owners:[{emailAddress:f.owner}]})}
+ if((mm=p.match(/^\/drive\/v3\/files\/([^/]+)$/))&&m==='DELETE'){const f=files[mm[1]];if(!f)return J({},404);if(f.owner!==a)return J({},403);delete files[mm[1]];log.push(['delete',mm[1],a]);return J({})}
  if(p==='/drive/v3/files'&&m==='GET'){const q=u.searchParams.get('q')||'';const n=(q.match(/name='([^']+)'/)||[])[1];const mine=/'me' in owners/.test(q);
    const l=Object.values(files).filter(f=>(!n||f.name===n)&&(mine?f.owner===a:can(f,a)||(f.perms.includes(a))));return J({files:l.map(f=>({id:f.id,appProperties:f.appProperties}))})}
  return J({})}
