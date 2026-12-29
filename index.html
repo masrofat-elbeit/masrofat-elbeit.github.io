@@ -1288,14 +1288,14 @@ const DRIVE={on:!!GD_CLIENT_ID,lib:false,libLoading:false,client:null,token:null
   /* must run straight from a tap, or the browser blocks Google's window */
   connect(){if(!this.lib||typeof google==='undefined'||!google.accounts){this.loadLib();toast(navigator.onLine?L('لحظة، ثم حاول مجددًا','One moment, then try again'):L('يلزم اتصال بالإنترنت لربط Google Drive','You need internet to link Google Drive'));return}
     if(!this.client)this.client=google.accounts.oauth2.initTokenClient({client_id:GD_CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.file',
-      callback:r=>this.onToken(r),error_callback:()=>{this.status=L('لم يتم الربط. حاول مجددًا','Not linked. Try again');rerenderDrive()}});
+      callback:r=>this.onToken(r),error_callback:()=>{if(DEL_AFTER&&delWanted())toast(L('لم يكتمل الدخول بحساب Google، ولم يُحذف شيء','Google sign-in did not finish; nothing was deleted'));DEL_AFTER=0;this.status=L('لم يتم الربط. حاول مجددًا','Not linked. Try again');rerenderDrive()}});
     this.status=L('لحظة…','One moment…');rerenderDrive();
     this.client.requestAccessToken(this.st.email?{prompt:'',hint:this.st.email}:{prompt:'consent'})},
   onToken(r){if(!r||r.error||!r.access_token){this.status=L('لم يتم الربط. حاول مجددًا','Not linked. Try again');rerenderDrive();return}
     if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file')){this.status=L('يجب أن توافق على أن يحفظ التطبيق ملفه على Drive','Please allow the app to save its file in Drive');rerenderDrive();return}
     this.token=r.access_token;this.exp=Date.now()+((+r.expires_in||3600)-120)*1000;
     try{localStorage.setItem('masrofat_gd_tok',JSON.stringify({tok:this.token,exp:this.exp}))}catch(e){}
-    if(DEL_AFTER){DEL_AFTER=false;deleteAll();return}
+    if(delWanted()){DEL_AFTER=0;deleteAll();return}DEL_AFTER=0;
     setStore('drive');this.sync()},
   async api(url,opt={}){const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+this.token}});
     if(r.status===401){this.token=null;this.exp=0;try{localStorage.removeItem('masrofat_gd_tok')}catch(e){}throw {auth:1}}
@@ -3387,11 +3387,15 @@ addEventListener('keydown',e=>{if(PIN.locked&&(/^\d$/.test(e.key)||e.key==='Back
 
 /* delete everything: the Drive file first (stop if that fails), then this phone */
 function wipeLocal(){try{caches.delete('masrofat-remind').catch(()=>{})}catch(e){}try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.periodicSync&&r.periodicSync.unregister('masrofat-due')).catch(()=>{})}catch(e){}try{Object.keys(localStorage).filter(k=>k.startsWith('masrofat')).forEach(k=>localStorage.removeItem(k))}catch(e){}try{sessionStorage.clear()}catch(e){}}
-let DEL_AFTER=false;
+let DEL_AFTER=0; /* when «ادخل بحساب Google واحذف» was tapped; honoured only for 2 minutes and only while that sheet is open */
+const delWanted=()=>DEL_AFTER&&Date.now()-DEL_AFTER<120000&&!!document.querySelector('#overlay [data-act="delGo"]');
 async function deleteAll(){
   WIPING=true;clearTimeout(DRIVE.timer);DRIVE.timer=null;
   const fid=DRIVE.linked()&&!DRIVE.st.joined&&DRIVE.st.fileId;
-  if(fid){if(DRIVE.ok()){try{await DRIVE.api(GD_API+'drive/v3/files/'+fid,{method:'DELETE'})}catch(e){if(!(e&&e.code===404)){WIPING=false;toast(L('تعذّر حذف الملف من Google Drive. تأكد من الإنترنت وحاول مجددًا، ولم يُحذف شيء','Could not delete the file in Google Drive. Check the internet and try again; nothing was deleted'));return}}}
+  if(fid){if(DRIVE.ok()){try{const me=await (await DRIVE.api(GD_API+'drive/v3/about?fields=user(emailAddress)')).json();const em=((me&&me.user&&me.user.emailAddress)||'').toLowerCase();
+        if(DRIVE.st.email&&em&&em!==String(DRIVE.st.email).toLowerCase()){WIPING=false;toast(L(`دخلت بحساب آخر (${em}). ادخل بحساب ${DRIVE.st.email} ليُحذف ملفك، ولم يُحذف شيء`,`You signed in with another account (${em}). Sign in with ${DRIVE.st.email} so your file is deleted; nothing was deleted`));return}
+        const q=encodeURIComponent(`name='${GD_FILE}' and trashed=false and 'me' in owners`);let ids=[fid];try{const l=await (await DRIVE.api(GD_API+'drive/v3/files?q='+q+'&fields=files(id)')).json();ids=[...new Set([fid,...((l&&l.files)||[]).map(f=>f.id)])]}catch(e){if(e&&e.auth)throw e}
+        for(const id of ids){try{await DRIVE.api(GD_API+'drive/v3/files/'+id,{method:'DELETE'})}catch(e){if(!(e&&e.code===404))throw e}}}catch(e){if(!(e&&e.code===404)){WIPING=false;toast(L('تعذّر حذف الملف من Google Drive. تأكد من الإنترنت وحاول مجددًا، ولم يُحذف شيء','Could not delete the file in Google Drive. Check the internet and try again; nothing was deleted'));return}}}
     else{WIPING=false;toast(L('ادخل بحساب Google أولًا حتى يُحذف ملفك من Drive أيضًا','Sign in with Google first so your Drive file is deleted too'));return}}
   try{if(DRIVE.token&&typeof google!=='undefined'&&google.accounts)google.accounts.oauth2.revoke(DRIVE.token,()=>{})}catch(e){}
   wipeLocal();{const ov=$('#overlay .sheet')||$('#overlay');if(ov)ov.innerHTML=`<div style="text-align:center;padding:28px 12px"><div style="font-size:44px">✅</div><h3>${L('تم حذف كل بياناتك','All your data was deleted')}</h3></div>`}setTimeout(()=>location.reload(),1600)}
@@ -4294,9 +4298,9 @@ document.addEventListener('click',e=>{
   if(a==='shareSum'){const tx=summaryText();if(navigator.share)navigator.share({title:L('ملخص الشهر','Month summary'),text:tx}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(tx).then(()=>toast(L('تم نسخ الملخص','Summary copied'))):Promise.reject()).catch(()=>prompt(L('انسخ الملخص:','Copy the summary:'),tx));return}
   if(a==='pinSet'){PIN.set();return}
   if(a==='pinOff'){PIN.off();return}
-  if(a==='closeSheet'){closeSheet();return}
+  if(a==='closeSheet'){DEL_AFTER=0;closeSheet();return}
   if(a==='deleteAll'){openSheet('delAll');return}
-  if(a==='delGo'){if(DRIVE.linked()&&!DRIVE.st.joined&&DRIVE.st.fileId&&!DRIVE.ok()){DEL_AFTER=true;DRIVE.connect();return}deleteAll();return}
+  if(a==='delGo'){if(DRIVE.linked()&&!DRIVE.st.joined&&DRIVE.st.fileId&&!DRIVE.ok()){DEL_AFTER=Date.now();DRIVE.connect();return}deleteAll();return}
   if(a==='close') closeSheet();
   if(a==='refresh'){if(window.__upd)return;window.__upd=1;save(true);toast(L('جارٍ التحديث…','Updating…'));let gone=false;const go2=()=>{if(gone)return;gone=true;try{location.reload()}catch(e){}};
     const reg=navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve(null);
