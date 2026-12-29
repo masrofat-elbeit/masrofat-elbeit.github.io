@@ -676,6 +676,7 @@ nav.tabs div[data-n="7"] button{font-size:9.5px;padding-inline:0}
 #lookpv .pvbtns{display:flex;gap:8px}#lookpv .pvbtns .btn{min-height:46px}
 body.pvon #app{padding-bottom:150px}
 .lk b{font-size:14px}
+.lookbar2{display:flex;flex-direction:column;gap:8px}.lookbar2 .lkzoom{margin:0}.lookbar2 .lkzoom label{margin-bottom:2px}.lookbar2 .btnrow{display:flex;gap:8px}
 .lookbar{position:sticky;bottom:-16px;z-index:3;background:var(--card);margin:0 -16px -16px;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 16px -12px rgba(0,0,0,.25)}
 .lk.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .lk.on::after{content:'✓';position:absolute;top:10px;inset-inline-end:10px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:14px}
@@ -2095,14 +2096,15 @@ function lookSheet(){
   if(!LOOK0)LOOK0=JSON.parse(JSON.stringify({skin:S.skin,tint:S.tint,nav:S.nav,bar:S.bar,cards:S.cards}));
   const cards=homeCards();
   if(LOOKPG===2)return lookSheet2(cards);
-  return `<div class="lksteps"><b class="on">1 ${L('الشكل','Look')}</b><span>${L('‹','›')}</span><b>2 ${L('الرئيسية والشريط','Home and bar')}</b></div><h3>${L('الخط واللون والشكل','Text, colour and look')}</h3>
-    <div class="field"><label for="zoomR">${L('حجم الخط','Text size')} <b class="num" id="zoomV">${Math.round(+zoomNow()/.9*100)}%</b></label>
-    <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px">${L('أ','A')}</span><input type="range" id="zoomR" min=".8" max="1.3" step=".05" value="${zoomNow()}" style="flex:1;accent-color:var(--accent)" aria-label="${L('حجم الخط','Text size')}"><span style="font-size:22px;font-weight:700">${L('أ','A')}</span></div>
-    ${zoomNow()!=='.9'?`<button class="chip" type="button" data-zoom=".9" style="margin-top:6px">${L('رجّع الحجم العادي','Back to normal size')}</button>`:''}</div>
-    <div class="field"><label>${L('اللون','Colour')}</label><div class="tints"><button class="def ${S.tint?'':'on'}" data-tint="" aria-label="${L('لون الشكل الأصلي','Shape colour')}"></button>${TINTS.map(t=>`<button class="${S.tint===t?'on':''}" data-tint="${t}" style="background:${t}" aria-label="${t}"></button>`).join('')}</div></div>
+  return `<div class="lksteps"><b class="on">1 ${L('الشكل','Look')}</b><span>${L('‹','›')}</span><b>2 ${L('الرئيسية والشريط','Home and bar')}</b></div><h3>${L('الشكل واللون والخط','Look, colour and text')}</h3>
     <div class="lkl">${SKINS.map(([k,n,c])=>`<button class="lkr ${SKIN()===k?'on':''}" data-act="lookTry" data-k="${k}"><i>${c.map(x=>`<u style="background:${x}"></u>`).join('')}</i><b>${n()}</b><span>${SKIN()===k?L('المستخدم الآن','In use'):L('جرّبه ‹','Try it ›')}</span></button>`).join('')}</div>
     <p class="note" style="margin:0">${L('اضغط على أي شكل، والبرنامج كله يتحوّل له وتجرّبه كأنك تستخدمه. أرقامك لا تتغير بتغيير الشكل.','Tap a look and the whole app turns into it, so you can try it as if you use it. Changing the look never changes your numbers.')}</p>
-    <div class="btnrow lookbar"><button class="btn ghost" data-act="lookBack">${L('رجوع','Back')}</button><button class="btn" data-act="lookDone" style="flex:2">${L('اعتماد والتالي ‹','Apply and next ›')}</button></div>`;
+    <div class="field"><label>${L('اللون','Colour')}</label><div class="tints"><button class="def ${S.tint?'':'on'}" data-tint="" aria-label="${L('لون الشكل الأصلي','Shape colour')}"></button>${TINTS.map(t=>`<button class="${S.tint===t?'on':''}" data-tint="${t}" style="background:${t}" aria-label="${t}"></button>`).join('')}</div></div>
+    <div class="lookbar lookbar2">
+    <div class="field lkzoom"><label for="zoomR">${L('حجم الخط','Text size')} <b class="num" id="zoomV">${Math.round(+zoomNow()/.9*100)}%</b></label>
+    <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px">${L('أ','A')}</span><input type="range" id="zoomR" min=".8" max="1.3" step=".05" value="${zoomNow()}" style="flex:1;accent-color:var(--accent)" aria-label="${L('حجم الخط','Text size')}"><span style="font-size:22px;font-weight:700">${L('أ','A')}</span></div>
+    ${zoomNow()!=='.9'?`<button class="chip" type="button" data-zoom=".9" style="margin-top:6px">${L('رجّع الحجم العادي','Back to normal size')}</button>`:''}</div>
+    <div class="btnrow"><button class="btn ghost" data-act="lookBack">${L('رجوع','Back')}</button><button class="btn" data-act="lookDone" style="flex:2">${L('اعتماد والتالي ‹','Apply and next ›')}</button></div></div>`;
 }
 function lookSheet2(cards){return `<div class="lksteps"><button type="button" class="lkb" data-act="lookPg1">1 ${L('الشكل','Look')}</button><span>${L('‹','›')}</span><b class="on">2 ${L('الرئيسية والشريط','Home and bar')}</b></div><h3>${L('الرئيسية والشريط اللي تحت','Home and the bottom bar')}</h3>
     <div class="field"><label>${L('الصفحات في الشريط اللي تحت','Pages in the bottom bar')}</label><p class="note" style="margin:0 0 6px">${L(`«الرئيسية» ثابتة. اختار لحد ${BARMAX} صفحات، والباقي تلاقيه في «المزيد».`,`Home is always there. Pick up to ${BARMAX}; the rest are in «More».`)}</p><div>${BARPAGES.filter(k=>k!=='people'||peopleOn()).map(k=>`<div class="cardrow"><label><input type="checkbox" class="chk" id="bar-${k}" data-bar="${k}" ${barKeys().includes(k)?'checked':''}> ${TABS.find(x=>x[0]===k)[2]()}</label></div>`).join('')}</div><button class="chip" type="button" data-bardef="1" style="margin-top:6px">${L('رجّع الشريط الافتراضي','Default bar')}</button></div>
