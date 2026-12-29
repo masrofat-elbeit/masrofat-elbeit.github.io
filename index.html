@@ -2087,7 +2087,6 @@ function pvBar(){let b=document.getElementById('lookpv');if(!LOOKPV){if(b)b.remo
   const i=Math.max(0,SKINS.findIndex(x=>x[0]===LOOKPV.k));
   b.innerHTML=`<div class="pvrow"><button class="pvar" data-act="lookPv" data-d="-1" aria-label="${L('الشكل السابق','Previous look')}">${LANG==='en'?'‹':'›'}</button><div class="pvn"><small>${L('معاينة','Preview')} · <span class="num">${i+1}/${SKINS.length}</span></small><b>${SKINS[i][1]()}</b></div><button class="pvar" data-act="lookPv" data-d="1" aria-label="${L('الشكل التالي','Next look')}">${LANG==='en'?'›':'‹'}</button></div>
   <div class="pvbtns"><button class="btn ghost" data-act="lookPvBack">${L('رجوع','Back')}</button><button class="btn" data-act="lookPvOk" style="flex:2">${L('اعتمد هذا الشكل','Use this look')}</button></div>`}
-const ZOOMS=[['.9',()=>L('عادي','Normal')],['1',()=>L('كبير','Large')],['1.12',()=>L('أكبر','Larger')]];
 const zoomNow=()=>{try{return localStorage.getItem('masrofat_zoom')||'.9'}catch(e){return '.9'}};
 const zoomApply=()=>{try{document.documentElement.style.setProperty('--zm',zoomNow())}catch(e){}};zoomApply();
 function lookSheet(){
@@ -2097,7 +2096,9 @@ function lookSheet(){
     <div class="lkl">${SKINS.map(([k,n,c])=>`<button class="lkr ${SKIN()===k?'on':''}" data-act="lookTry" data-k="${k}"><i>${c.map(x=>`<u style="background:${x}"></u>`).join('')}</i><b>${n()}</b><span>${SKIN()===k?L('المستخدم الآن','In use'):L('جرّبه ‹','Try it ›')}</span></button>`).join('')}</div>
     <p class="note" style="margin:0">${L('اضغط على أي شكل، والبرنامج كله يتحوّل له وتجرّبه كأنك تستخدمه. أرقامك لا تتغير بتغيير الشكل.','Tap a look and the whole app turns into it, so you can try it as if you use it. Changing the look never changes your numbers.')}</p>
     <div class="field"><label>${L('اللون','Colour')}</label><div class="tints"><button class="def ${S.tint?'':'on'}" data-tint="" aria-label="${L('لون الشكل الأصلي','Shape colour')}"></button>${TINTS.map(t=>`<button class="${S.tint===t?'on':''}" data-tint="${t}" style="background:${t}" aria-label="${t}"></button>`).join('')}</div></div>
-    <div class="field"><label>${L('حجم الخط','Text size')}</label><div class="seg">${ZOOMS.map(([v,n])=>`<button class="${zoomNow()===v?'on':''}" data-zoom="${v}">${n()}</button>`).join('')}</div></div>
+    <div class="field"><label for="zoomR">${L('حجم الخط','Text size')} <b class="num" id="zoomV">${Math.round(+zoomNow()/.9*100)}%</b></label>
+    <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px">${L('أ','A')}</span><input type="range" id="zoomR" min=".8" max="1.3" step=".05" value="${zoomNow()}" style="flex:1;accent-color:var(--accent)" aria-label="${L('حجم الخط','Text size')}"><span style="font-size:22px;font-weight:700">${L('أ','A')}</span></div>
+    ${zoomNow()!=='.9'?`<button class="chip" type="button" data-zoom=".9" style="margin-top:6px">${L('رجّع الحجم العادي','Back to normal size')}</button>`:''}</div>
     <button class="btn ghost full" data-act="lookAdv" aria-expanded="${LOOKADV}">${L('متقدم','Advanced')} ${LOOKADV?'▴':'▾'}</button>
     <div ${LOOKADV?'':'hidden'}>
     <div class="field"><label>${L('الشريط السفلي','Bottom bar')}</label><div class="seg"><button class="${NAVMODE()==='short'?'on':''}" data-nav="short">${L('مختصر + «المزيد»','Short + "More"')}</button><button class="${NAVMODE()==='full'?'on':''}" data-nav="full">${L('كل الصفحات','All pages')}</button></div></div>
@@ -4290,7 +4291,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.vsave){S.voiceSave=t.dataset.vsave;save();render();return}
   if(t.dataset.inc){S.income=t.dataset.inc;if(S.income==='multi'&&!S.srcs){S.srcs=[];S.extraSrc=[]}if(S.income==='multi'&&!S.periods.length&&tab!=='settings'){ONBSTEP='src';save();render();scrollTo(0,0);return}save();render();toast(L('تم الحفظ','Saved'));return}
   if(t.dataset.dist){S.dist=t.dataset.dist;if(S.dist==='people'&&!S.periods.length){ONBSTEP='people';save();render();scrollTo(0,0);return}save();render();return}
-  if(t.dataset.zoom){try{localStorage.setItem('masrofat_zoom',t.dataset.zoom)}catch(e){}zoomApply();render();openSheet('look');return}
+  if(t.dataset.zoom){try{localStorage.setItem('masrofat_zoom',t.dataset.zoom)}catch(e){}zoomApply();render();openSheet('look');toast(L('رجع الخط لحجمه العادي','Text size back to normal'));return}
   if(t.dataset.nav){S.nav=t.dataset.nav;save();render();openSheet('look');return}
   if(t.dataset.skin){S.skin=t.dataset.skin;save();render();openSheet('look');return}
   if(t.dataset.tint!==undefined&&t.closest('.tints')){S.tint=t.dataset.tint||undefined;if(!S.tint)delete S.tint;save();render();openSheet('look');return}
@@ -4664,6 +4665,7 @@ document.addEventListener('input',e=>{const sa=e.target.dataset&&e.target.datase
   const id=e.target.id;if(id==='setQ'){setFilter(e.target.value);return}
   if(id==='dSearch')searchRun(e.target.value);
   if(id==='cvUsd'||id==='cvRate')updConv();
+  if(id==='zoomR'){const v=String(+(+e.target.value).toFixed(2)).replace(/^0\./,'.');try{localStorage.setItem('masrofat_zoom',v)}catch(x){}zoomApply();const o=$('#zoomV');if(o)o.textContent=Math.round(+v/.9*100)+'%';return}
   if(id==='salAmt'||id==='salRate')updSal();
   if(id==='wmAmt')updWm();
   if(id==='xAmt'||id==='xRate')updX();
