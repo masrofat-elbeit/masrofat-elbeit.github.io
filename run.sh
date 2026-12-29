@@ -24,5 +24,9 @@ echo "== 5) نسخة 89: رابط ?k= على موبايل جديد، العهد�
 node "$K/t89.js" 2>&1 | tail -30 | grep -q "T89 OK" || { node "$K/t89.js" 2>&1 | grep "✗"; fail=1; }
 echo "== 6) موبايل العهدة: التلات اختيارات في «مسح البيانات» و«أزل العهدة» بضغطتين وبيشتغلوا فعلًا"
 node "$K/t89d.js" 2>&1 | tail -3 | grep -q "T89D OK" || { node "$K/t89d.js" 2>&1 | grep "✗"; fail=1; }
+echo "== 7) «احذف كل بياناتي»: رسالة جوه البرنامج، يمسح ملف Drive كمان، وإلغاء جوجل مايمسحش حاجة بعدين"
+mkdir -p "$K/out"; node "$K/t91.js" 2>&1 | tail -2 | grep -q "ALL OK" || { node "$K/t91.js" 2>&1 | grep "✗"; fail=1; }
+echo "== 8) الدولارات اللي ماتحوّلتش بتنتقل للشهر الجديد وتتضاف على الراتب"
+node "$K/t91u.js" 2>&1 | tail -2 | grep -q "T91U OK" || { node "$K/t91u.js" 2>&1 | grep "✗"; fail=1; }
 pkill -f "http.server 8765" 2>/dev/null
 [ $fail = 0 ] && echo "✅ كله نجح" || { echo "❌ فيه حاجة فشلت. ماتنشرش."; exit 1; }
