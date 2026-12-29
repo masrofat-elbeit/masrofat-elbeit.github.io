@@ -14,3 +14,6 @@ Read `HANDOVER.md` first. It has the full status, the data model, the Google Dri
 - Never change the localStorage key `masrofat_elbeit_app_v1` or the data shape without a migration. Real user data lives there.
 - Each user's numbers stay on their phone and, if they choose, in their own Google Drive (`drive.file` scope, one file). The owner must never be able to read users' data. Keep it that way.
 - Test over http://localhost with Playwright at phone size, with Google mocked. Don't link real Google accounts while testing.
+
+## Updates from a helper (pull requests)
+A friend of the owner may send changes as pull requests from his own fork (see `CONTRIBUTING.md`). The owner tries the preview link, then asks you. Before he approves: review the whole diff for anything that sends data off the phone (fetch/XHR/beacons/new scripts or hosts, Drive scope changes), changes to the storage key or data shape without a migration, secrets, and the owner's settled decisions; run the checks; tell him plainly in Arabic what the change does and whether it is safe. Merge only after he says «انشر».
