@@ -1032,7 +1032,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-29 · 91';
+const VER='2026-12-29 · 92';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1609,7 +1609,7 @@ function calc(p=P()){
   const left=Math.max(0,D-el);
   const usdIn=fx?usdInOf(p):0,usdMv=fx&&usdMoved(p)?usdAvail(p):0,usdLeft=fx?(usdMv?0:usdAvail(p)):0,usdCn=fx?usdCan(p):0; // v91: dollars not converted last month come along (worked out live)
   const cash=income-fixedPaid-daily+wallet-lent, free=income-fixedAll-daily+wallet-lent;
-  const avg=el?daily/el:0, projected=fixedAll+avg*D, budget=salaryEGP+(usdIn-usdMv)*RATEOF(fx)+carry+extra-extraW; // dollars that moved on are next month's money
+  const avg=el?daily/el:0, projected=fixedAll+avg*D, budget=(fx?transEGP+usdLeft*RATEOF(fx):salaryEGP)+carry+extra-extraW; // v91b: dollars already converted count at the rate of their own day, fixed; only dollars still not converted use today's rate; dollars that moved on are next month's money
   const tdy=p.end?0:p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0);
   const allow=p.end?0:el<1?(left?free/left:0):(free+tdy)/(left+1); // v86: dollars not yet converted are not counted until converted
   const spent=(p.end?fixedPaid:fixedAll)+daily;
@@ -2229,7 +2229,7 @@ function walletsMizan(){
     ${n?`<p class="note" style="margin:0">${L('اضغط على أي محفظة للإيداع أو السحب أو عرض حركاتها.','Tap a wallet to add, withdraw or see its moves.')}</p>`:''}
   </section>`}
 function histRow(p){
-  const c=calc(p), diff=c.income-c.carry+(c.fx?(usdAvail(p)-c.usdIn):0)*RATEOF(c.fx)-c.spent;
+  const c=calc(p), diff=c.income-c.carry+c.usdLeft*RATEOF(c.fx)-c.spent;
   return `<div class="hist ${p.id===curId?'on':''}" data-period="${p.id}">
     <b>${pname(p)} <span class="badge ${p.end?'closed':'open'}">${p.end?L('مغلق','Closed'):L('الحالي','Current')}</span></b>
     <div class="r">${fmt(c.spent)} ${CUR()}</div>
