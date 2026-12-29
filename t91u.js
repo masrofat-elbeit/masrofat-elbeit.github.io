@@ -50,7 +50,8 @@ for(const [nm,ua] of [['chrome',null],['samsung',SAMS]]){console.log('--',nm);
   const txt=()=>p.evaluate(()=>document.body.innerText.replace(/\s+/g,' '));
   await pick('2026-12');let t=await txt();ok('closed Dec (moved $906): «صرفت 0 … انتقل $906 للشهر التالي»',/صرفت 0(?![\d,])/.test(t)&&t.includes('انتقل $906 للشهر التالي'),(t.match(/صرفت[^·]{0,20}/g)||[]).slice(0,2).join(' | '));
   await money();t=await txt();ok('Dec money page: «انتقل $906 … حتى $506» (Jan used $400 of it)',t.includes('انتقل')&&t.includes('906')&&t.includes('506'),(t.match(/انتقل.{0,120}/)||[''])[0]);
-  await pick('2026-11');await money();t=await txt();ok('Nov: $500 moved, later months used only their own salaries → can record up to $500',t.includes('الشهر التالي $500')&&t.includes('حتى $500'),(t.match(/انتقل.{0,120}/)||[''])[0]);
+  await pick('2026-11');await p.click('[data-tab="home"]');await sleep(600);t=await txt();ok('closed Nov: income at the rate of its own conversion ($500 × 50 = 25,000), not today\'s 54; spent 0',/دخل الشهر 25,000/.test(t)&&/صرفت 0(?![\d,])/.test(t),(t.match(/(دخل الشهر|الدخل|صرفت).{0,60}/g)||[]).slice(0,4).join(' | '));
+  await money();t=await txt();ok('Nov: $500 moved, later months used only their own salaries → can record up to $500',t.includes('الشهر التالي $500')&&t.includes('حتى $500'),(t.match(/انتقل.{0,120}/)||[''])[0]);
   ok('no errors',!p.errs.length,p.errs.join(';'));await c.close()}
  // F) Dec converted all $1,906 (Nov's $500 inside it): Nov can't record those $500 again
  {const s0=seed(true);const a=JSON.parse(s0.masrofat_elbeit_app_v1);const dec=a.periods.find(x=>!x.end);dec.end='2026-12-27';dec.usdLink=1;dec.transfers=[{id:'t2',date:'2026-12-02',usd:1906,rate:54}];dec.fixed=[];dec.daily=[];
