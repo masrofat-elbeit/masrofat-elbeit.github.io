@@ -551,6 +551,8 @@ div.srow{cursor:default}div.srow:active{background:none}
 .hst small{font-size:11.5px;color:var(--hero-muted)}.bh2{margin-top:2px}.bh2>div{display:flex;flex-direction:column;gap:2px}.bh .bh2 .bv,:root[data-skin="beit"] .bh .bh2 .bv{font-size:34px;margin:0}.bh2 .ov{color:var(--hero-warn,#FFB4A8)}.hst b{font-family:var(--f-num);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 /* next bill to pay */
 .todob{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 13px;border-radius:20px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer}.todob svg{width:16px!important;height:16px!important;fill:none!important;stroke:var(--gold,#D9AA28)!important;stroke-width:2.2;stroke-linecap:round}.todob[hidden]{display:none}
+.nl .qk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}.nl .qk button{width:100%!important;max-width:none!important;min-height:92px}
+.ndue{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.ndue .bi{width:34px;height:34px;border-radius:10px;background:var(--gold-soft,#FBF1D3);color:var(--gold-ink,#5C4508);display:grid;place-items:center;flex:none}.ndue .bi svg{width:18px;height:18px}.ndue .w{flex:1;display:flex;flex-direction:column;min-width:0}.ndue b{font-size:14px}.ndue small{font-size:12px;color:var(--muted)}.ndue .pay{border:0;background:var(--accent,#D9AA28);color:var(--accent-ink,#2A2108);font:inherit;font-weight:700;border-radius:12px;padding:0 14px;min-height:40px;font-size:13px;flex:none;cursor:pointer}.ndue.late small{color:#B0452A;font-weight:600}
 .todol{display:flex;flex-direction:column;gap:10px}.todol>*{margin:0!important}
 .bleft{text-align:center;font-size:13px;font-weight:600;color:var(--muted);min-height:18px;margin:-4px 0 6px}.bleft.ok{color:#3B7A57}.bleft.over{color:#B0452A}[data-theme="dark"] .bleft.ok{color:#7CC79A}[data-theme="dark"] .bleft.over{color:#F09677}
 .bal{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:11px 12px;box-shadow:var(--shadow)}
@@ -1966,7 +1968,10 @@ function beitTop(c,closed){const p=c.p,today=p.daily.filter(d=>d.date===TODAY).r
   </div>`}
 function todoItems(){const p=P();if(!p||!NEWLOOK())return [];const c=calc(p),closed=!!p.end,L0=[];
   if(!closed&&c.left<=3)L0.push(`<div class="lock" style="background:var(--accent-soft)"><span>${L('اقترب موعد الدخل الجديد','Next income is close')}</span><button class="chip" data-open="newPeriod">${L('ابدأ شهرًا جديدًا','Start a new month')}</button></div>`);
-  const a=beitAlert(p);if(a)L0.unshift(a);const d=driveNudge();if(d)L0.push(d);const i=installBanner();if(i)L0.push(i);return L0}
+  const d=driveNudge();if(d)L0.push(d);const i=installBanner();if(i)L0.push(i);return L0}
+function nlDue(p){if(!p||p.end)return '';const l=dueList(p),x=l[0],un=p.fixed.filter(f=>!f.paid),ro=isRO();if(!x&&!un.length)return '';
+  const nm=x?x.name:un[0].name,am=x?x.amount:un[0].amount,more=(x?l.length:un.length)-1,late=x&&x.left<0;
+  return `<div class="ndue ${late?'late':''}"><span class="bi" aria-hidden="true">${IC_BILL}</span><div class="w"><b>${esc(nm)} · <span class="num">${fmt(am)}</span> ${CUR()}</b><small>${x?dayName(x.date)+' '+dshort(x.date)+' · '+dueTxt(x.left):L('لم يُدفع بعد','Not paid yet')}${more>0?L(` · و${more} غيره`,` · and ${more} more`):''}</small></div>${x&&!ro?`<button class="pay" data-act="${x.k==='p'?'payPlan':'payDue'}" data-id="${x.id}">${L('ادفع','Pay')}</button>`:`<button class="pay" data-go="fixed">${L('عرض','View')}</button>`}</div>`}
 function todoRefresh(){const b=document.querySelector('.sheet>div');if(!b||b.dataset.kind!=='todo')return;if(todoItems().length)openSheet('todo');else closeSheet()}
 function canAfter(x,from,date){const p=P();if(!p||p.end||isRO()||(date&&date!==TODAY))return null;try{if(PM.on())return null}catch(e){}
   const f=()=>{const c=calc(p),t=p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0);return (c.free+t)/(c.left+1)-t};
@@ -2232,7 +2237,7 @@ function home0(){
     ${DRIVE.on&&!STORE&&!SYNC.user?storeChoice(false):''}${driveBar()}
     ${lockBanner(c)}
     ${topFor(c,closed)}
-    ${NEWLOOK()?'':`${!closed&&c.left<=3?`<div class="lock" style="background:var(--accent-soft)"><span>${L('اقترب موعد الدخل الجديد','Next income is close')}</span><button class="chip" data-open="newPeriod">${L('ابدأ شهرًا جديدًا','Start a new month')}</button></div>`:''}
+    ${NEWLOOK()?nlDue(p):`${!closed&&c.left<=3?`<div class="lock" style="background:var(--accent-soft)"><span>${L('اقترب موعد الدخل الجديد','Next income is close')}</span><button class="chip" data-open="newPeriod">${L('ابدأ شهرًا جديدًا','Start a new month')}</button></div>`:''}
     ${beitAlert(p)}${driveNudge()}`}
   </section>
   ${beitQuick(p)}
@@ -4217,7 +4222,7 @@ function render0(){
     const PT={people:[L('الأشخاص','People'),L('المصروفات التي تعطيها','The allowances you give')],wallets:[L('المحافظ','Wallets'),L('أموالك في كل مكان','Your money, everywhere')],reports:[L('التقارير','Reports'),L('أين ذهب المال','Where the money went')],settings:[L('الإعدادات','Settings'),L('حسابك وتطبيقك','Your account and app')],daily:[L('المصروفات اليومية','Daily spending'),L('كل ما صرفته يومًا بيوم','Everything you spent, day by day')],fixed:[L('المصروفات الأساسية','Bills'),L('أسبوعية وشهرية وسنوية','Weekly, monthly and yearly')],money:[L('الدخل','Income'),L('الراتب والدخل الإضافي','Salary and extra money')]}[tab];
     if(PT){$('#title').textContent=PT[0];$('#sub').textContent=PT[1]}}
   if(tab==='people'&&!peopleOn())tab='home';
-  $('#app').dataset.tab=tab;
+  $('#app').dataset.tab=tab;document.documentElement.classList.toggle('nl',NEWLOOK());
   {const bb=$('#bellBtn'),op=openP(),n=op?dueList(op).filter(x=>x.left<=3).length+(zDueItem()?1:0):0;bb.hidden=SKIN()!=='beit'||!P();const tb=$('#todoBtn'),tn=tab==='home'?todoItems().length:0;tb.hidden=!tn;if(tn){bb.hidden=true;tb.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>${L('بانتظارك','Waiting')} <span class="num">${tn}</span>`;tb.setAttribute('aria-label',L(`بانتظارك ${tn}`,`${tn} things waiting for you`))}bb.setAttribute('aria-label',L('المواعيد والتذكير','Due dates and reminders')+(n?' ('+n+')':''));if(n)bb.dataset.n=n;else delete bb.dataset.n}
   $('#backBtn').hidden=tab==='home';$('#backBtn').setAttribute('aria-label',L('رجوع','Back'));
   $('#avBtn').innerHTML=avatar(); $('#avBtn').setAttribute('aria-label',L('حسابي','My account'));
