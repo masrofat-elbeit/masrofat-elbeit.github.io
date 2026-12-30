@@ -8,8 +8,8 @@
 5 person signed in; pickers opened: 1 needPick 0 given [3000]
   person sheet: 
 6 person recorded 250; owner sees it after (s): 5
-7 after reopening the app, person recorded 120 (no «حدّث» tap); owner sees it after (s): 6
-9 sign-in expired, person tapped «احفظ» 75 once; owner sees it after (s): 8 ; Google windows asked: 1
+7 after reopening the app, person recorded 120 (no «حدّث» tap); owner sees it after (s): 7
+9 sign-in expired, person tapped «احفظ» 75 once; owner sees it after (s): 7 ; Google windows asked: 1
 8 owner person card: given 3000 entries 250+120+75 ; owner daily total 3100 (must stay 3100 = no double count)
 10 shared file has no phone-only times (gs/ec): true
   person entries 75✓ 120✓ 250✓
