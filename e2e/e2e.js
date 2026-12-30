@@ -15,7 +15,7 @@ async function ctx(b,acct,{ua=CHR,owner=false}={}){const c=await b.newContext({v
    if(owner){localStorage.setItem('masrofat_elbeit_app_v1',s);localStorage.setItem('masrofat_store','drive');localStorage.setItem('masrofat_look48','1');localStorage.setItem('masrofat_skin','beit');localStorage.setItem('masrofat_seen','64');
      localStorage.setItem('masrofat_gd',JSON.stringify({email:acct}));localStorage.setItem('masrofat_gd_tok',JSON.stringify({tok:'tok:'+acct,exp:Date.now()+3.4e6}))}
    window.open=(u)=>{window.__opened=u;return null};},[acct,owner,JSON.stringify(D)]);
- const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('dialog',d=>{p.errs.push('dialog: '+d.message().slice(0,80));d.accept()});return {c,p}}
+ const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('console',m=>{if(/Content Security Policy|Refused to (load|connect|frame|execute)/i.test(m.text()))p.errs.push('CSP: '+m.text().slice(0,120))});p.on('dialog',d=>{p.errs.push('dialog: '+d.message().slice(0,80));d.accept()});return {c,p}}
 const acts=p=>p.evaluate(()=>[...document.querySelectorAll('[data-act],[data-open]')].map(e=>(e.dataset.act||'open:'+e.dataset.open)+(e.dataset.id?'#'+e.dataset.id:'')).filter((v,i,a)=>a.indexOf(v)===i).join(' '));
 const click=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return 'NOEL '+s;e.click();return 'ok'},sel);
 const txt=(p,s='#overlay')=>p.evaluate(s=>(document.querySelector(s)||{}).innerText||'',s).then(t=>t.replace(/\s+/g,' '));

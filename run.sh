@@ -44,5 +44,11 @@ node "$K/t95n.js" 2>&1 | tail -1 | grep -q "T95N OK" || { node "$K/t95n.js" 2>&1
 node "$K/t95f.js" 2>&1 | tail -1 | grep -q "T95F OK" || { node "$K/t95f.js" 2>&1 | grep "✗"; fail=1; }
 node "$K/t95g.js" 2>&1 | tail -1 | grep -q "T95G OK" || { node "$K/t95g.js" 2>&1 | grep "✗"; fail=1; }
 node "$K/t96b.js" 2>&1 | tail -1 | grep -q "T96B OK" || { node "$K/t96b.js" 2>&1 | grep "✗"; fail=1; }
+echo "== نسخة 97: إدّاء العهدة مايطلّعش «صرفت أكثر من حدّك»، والكارت بيقول «أعطيت عهدة … اليوم»، ومصروفك إنت بيطلّعها"
+node "$K/t97a.js" 2>&1 | tail -1 | grep -q "T97A OK" || { node "$K/t97a.js" 2>&1 | grep "✗"; fail=1; }
+echo "== نسخة 97: شاشة دخول العهدة 3 خطوات وزرار جوجل باين"
+node "$K/t97b.js" 2>&1 | tail -1 | grep -q "T97B OK" || { node "$K/t97b.js" 2>&1 | grep "✗"; fail=1; }
+echo "== نسخة 97: حماية الصفحة مابتمنعش حاجة البرنامج بيستعملها، وبتمنع أي عنوان غريب"
+node "$K/t97c.js" 2>&1 | tail -1 | grep -q "T97C OK" || { node "$K/t97c.js" 2>&1 | grep "✗"; fail=1; }
 pkill -f "http.server 8765" 2>/dev/null
 [ $fail = 0 ] && echo "✅ كله نجح" || { echo "❌ فيه حاجة فشلت. ماتنشرش."; exit 1; }
