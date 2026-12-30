@@ -1,0 +1,19 @@
+<script>/* trial: if this viewer blocks storage, keep everything in memory */
+(function(){var ok=true;try{localStorage.setItem('__t','1');localStorage.removeItem('__t')}catch(e){ok=false}
+if(!ok){var m={},st={getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}};
+try{Object.defineProperty(window,'localStorage',{value:st,configurable:true})}catch(e){}try{Object.defineProperty(window,'sessionStorage',{value:st,configurable:true})}catch(e){}}
+window.__NL='1';try{var v=localStorage.getItem('masrofat_newlook');if(v!=null)window.__NL=v}catch(e){}})();
+</script>
+<script>/* TRIAL COPY ONLY: sample numbers, nothing leaves this page, no Google, no install */
+(function(){try{var ls=localStorage;
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function ago(n){var d=new Date();d.setDate(d.getDate()-n);return iso(d)}
+if(!ls.getItem('masrofat_elbeit_app_v1')){var st=new Date();st.setDate(st.getDate()-26);var due=new Date();due.setDate(due.getDate()+2);
+var D={skin:'beit',lang:'ar',rate:54,budgets:{'مصاريف البيت':2000,'بنزين':1200,'أكل وشرب':1500,'مواصلات':500},cur:'EGP',cats:['مصاريف البيت','بنزين','أكل وشرب','مواصلات','أخرى'],fixedCats:['إيجار'],plans:[],debts:[],profile:{name:'أحمد',home:'',email:'',phone:'',photo:''},
+wallets:[{id:'w1',name:'فودافون كاش',start:{EGP:3500},startDate:ago(26),moves:[]}],
+periods:[{id:'p1',key:iso(st).slice(0,7),start:iso(st),end:null,salary:{amount:18000,cur:'EGP'},transfers:[],carry:0,
+fixed:[{id:'f1',name:'الإيجار',cat:'إيجار',amount:5000,paid:true},{id:'f2',name:'الكهرباء',cat:'إيجار',amount:650,paid:false,due:due.getDate()}],
+daily:[[25,'بنزين',1000],[18,'أكل وشرب',275],[9,'مصاريف البيت',1320],[3,'مصاريف البيت',390],[1,'مواصلات',120]].map(function(x,i){return {id:'d'+i,date:ago(x[0]),cat:x[1],amount:x[2],note:''}})}]};
+ls.setItem('masrofat_elbeit_app_v1',JSON.stringify(D));ls.setItem('masrofat_store','local');ls.setItem('masrofat_look48','1');ls.setItem('masrofat_skin','beit');ls.setItem('masrofat_seen','64');ls.setItem('masrofat_ss_asked','1');
+if(ls.getItem('masrofat_newlook')==null)ls.setItem('masrofat_newlook','1')}}catch(e){}})();
+</script>

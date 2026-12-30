@@ -1,0 +1,15 @@
+<style>html.modal #trialbar{display:none!important}</style><div id="trialbar" dir="rtl" style="position:fixed;z-index:99999;left:8px;right:8px;bottom:84px;display:flex;align-items:center;gap:6px;padding:6px;border-radius:16px;background:#1F1D19;color:#fff;font:600 13px 'Noto Kufi Arabic',system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)">
+<span style="padding:0 6px;font-size:12px;color:#D6D0C2">نسخة تجربة · أرقام وهمية</span>
+<span style="flex:1"></span>
+<button type="button" data-trial="0" style="min-height:40px;padding:0 12px;border-radius:12px;border:0;font:inherit;cursor:pointer">الحالي</button>
+<button type="button" data-trial="1" style="min-height:40px;padding:0 12px;border-radius:12px;border:0;font:inherit;cursor:pointer">الجديد</button>
+<button type="button" data-trial="r" aria-label="ابدأ التجربة من الأول" title="ابدأ من الأول" style="min-height:40px;width:40px;border-radius:12px;border:0;background:#3A3630;color:#fff;font:inherit;cursor:pointer">↺</button>
+</div>
+<script>(function(){function paint(){document.querySelectorAll('#trialbar [data-trial]').forEach(function(b){var v=b.dataset.trial;if(v==='r')return;var on=v===window.__NL||(v==='0'&&window.__NL!=='1');b.style.background=on?'#D9AA28':'#3A3630';b.style.color=on?'#1F1D19':'#fff';b.setAttribute('aria-pressed',on)})}
+function flash(t){var f=document.getElementById('trialflash');f.textContent=t;f.style.opacity='1';clearTimeout(f._t);f._t=setTimeout(function(){f.style.opacity='0'},1800)}
+paint();document.querySelectorAll('#trialbar [data-trial]').forEach(function(b){b.addEventListener('click',function(){var v=b.dataset.trial;
+if(v==='r'){try{Object.keys(localStorage).filter(function(k){return k.indexOf('masrofat')===0}).forEach(function(k){localStorage.removeItem(k)})}catch(e){}try{localStorage.setItem('masrofat_newlook',window.__NL)}catch(e){}location.reload();return}
+window.__NL=v==='1'?'1':'0';try{localStorage.setItem('masrofat_newlook',window.__NL)}catch(e){}
+try{window.__trialRender()}catch(e){console.error('TRIAL',e&&e.message);location.reload()}
+paint();flash(v==='1'?'دلوقتي: الشكل الجديد':'دلوقتي: الشكل الحالي')})})})();</script>
+<div id="trialflash" aria-live="polite" style="position:fixed;z-index:99999;top:40%;left:50%;transform:translateX(-50%);background:#1F1D19;color:#fff;padding:12px 18px;border-radius:14px;font:700 16px 'Noto Kufi Arabic',system-ui,sans-serif;opacity:0;transition:opacity .2s;pointer-events:none"></div>

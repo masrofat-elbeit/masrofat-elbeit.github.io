@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');const O=process.argv[2];(async()=>{const b=await chromium.launch();
+for(const block of [false,true]){const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+if(block)await pg.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')},configurable:true})});
+await pg.route(/google|githubusercontent|abacus|cibeg/,r=>r.abort());
+await pg.goto('http://localhost:8766/index.html');await pg.waitForTimeout(2500);
+const look=async()=>pg.evaluate(()=>({todo:!document.querySelector('#todoBtn').hidden,bills:!!document.querySelector('#view .bal'),hero:(document.querySelector('.bh')||{}).textContent?.replace(/\s+/g,' ').slice(0,40)}));
+console.log(block?'BLOCKED':'normal','start',JSON.stringify(await look()));
+await pg.click('[data-trial="0"]');await pg.waitForTimeout(600);console.log(' old',JSON.stringify(await look()));
+await pg.click('[data-trial="1"]');await pg.waitForTimeout(600);console.log(' new',JSON.stringify(await look()));
+if(block)await pg.screenshot({path:O+'/t-blocked.png'});
+console.log(' errs',errs);await ctx.close()}await b.close()})();
