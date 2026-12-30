@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- v97: the page may load code and talk only to the places listed here (Google sign-in/Drive/Picker, the dollar and gold rates, fonts, the visit counter). Anything else is blocked by the browser. Add a host here before using a new one. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://www.gstatic.com https://ssl.gstatic.com; media-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://content.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://apis.google.com https://www.cibeg.com https://raw.githubusercontent.com https://api.gold-api.com https://cdn.jsdelivr.net https://latest.currency-api.pages.dev https://abacus.jasoncameron.dev; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com https://content.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#FBF5EC">
 <meta name="color-scheme" content="light dark">
@@ -1034,7 +1036,7 @@ body.pvon #app{padding-bottom:150px}
 <script>
 (function(){
 const KEY='masrofat_elbeit_app_v1';
-const VER='2026-12-29 · 96';
+const VER='2026-12-30 · 97';
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const MONTHS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1621,7 +1623,7 @@ function calc(p=P()){
   const usdIn=fx?usdInOf(p):0,usdMv=fx&&usdMoved(p)?usdAvail(p):0,usdLeft=fx?(usdMv?0:usdAvail(p)):0,usdCn=fx?usdCan(p):0; // v91: dollars not converted last month come along (worked out live)
   const cash=income-fixedPaid-daily+wallet-lent, free=income-fixedAll-daily+wallet-lent;
   const avg=el?daily/el:0, projected=fixedAll+avg*D, budget=(fx?transEGP:salaryEGP)+carry+extra-extraW; // v93: dollars not converted are not pounds yet, they show in «المحافظ»; v91b: dollars already converted count at the rate of their own day, fixed; only dollars still not converted use today's rate; dollars that moved on are next month's money
-  const tdy=p.end?0:p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0);
+  const tdy=p.end?0:p.daily.filter(d=>d.date===TODAY&&d.cat!==PCAT).reduce((a,d)=>a+d.amount,0); // v97: an allowance handed out today is not the owner's own spending today: it comes off the month (free), spread over the days left, and never shows «صرفت اليوم أكثر من حدّك»
   const allow=p.end?0:el<1?(left?free/left:0):(free+tdy)/(left+1); // v86: dollars not yet converted are not counted until converted
   const spent=(p.end?fixedPaid:fixedAll)+daily;
   return {p,fx,usdIn,usdMv,usdCn,act,carry,extra,extraW,lent,toW,fromW,dailyW,salaryEGP,transUSD,transEGP,income,fixedAll,fixedPaid,daily,end,D,el,left,usdLeft,cash,free,avg,projected,budget,allow,spent};
@@ -1928,7 +1930,7 @@ const BEIT_OPT=['pace','days','cats','months','report','budgets','plans','debts'
 const bOn=k=>!!(homeCards().find(x=>x.k===k)||{}).b;
 let TOPSAL=true; // v48: the compact home shows salary as a tile, not under the hero
 const BEIT_TILE=['salary','report','budgets','plans','debts'];
-function beitTop(c,closed){const p=c.p,today=p.daily.filter(d=>d.date===TODAY).reduce((a,d)=>a+d.amount,0),fxL=0/* v86: unconverted dollars stay in «المحافظ», not in today's limit */,unpaid=c.fixedAll-c.fixedPaid;
+function beitTop(c,closed){const p=c.p,today=p.daily.filter(d=>d.date===TODAY&&d.cat!==PCAT).reduce((a,d)=>a+d.amount,0)/* v97: allowance handed out is not today's own spending */,fxL=0/* v86: unconverted dollars stay in «المحافظ», not in today's limit */,unpaid=c.fixedAll-c.fixedPaid;
   let lbl,big,sub,warn=false;
   if(closed){lbl=L('المتبقي في نهاية الشهر','Left at the end of the month');big=c.cash;sub=`${dshort(p.start)} ${L('إلى','to')} ${dshort(c.end)}`}
   else{const days=c.left+1,per=(c.free+fxL+today)/days,can=per-today,rest=c.left?L(`${daysTxt(c.left)} على الراتب`,`${daysTxt(c.left)} to salary`):L(`آخر يوم قبل الراتب`,`Last day before salary`);
@@ -4069,10 +4071,14 @@ function pmDash(){const st=PM.st,G=(st.given||[]).reduce((a,g)=>a+(+g.amount||0)
 function pmBody(dash){const st=PM.st,me=st.ownerName||L('صاحب الحساب','the account owner'),f=st.g==='f',left=PM.left(),un=(st.entries||[]).some(e=>!e.sent);
   if(!PM.ok()&&!st.last&&!st.okAt&&!st.needPick)return `<div class="pmbox" style="display:flex;flex-direction:column;gap:10px">
     <img src="logo.png" alt="" style="width:110px;margin:0 auto;display:block"><b style="text-align:center;font-size:18px">${L('مرحبًا ','Hi ')}${esc(st.name)}</b>
-    <p class="note" style="margin:0;text-align:center">${f?L(`أرسل لكِ ${esc(me)} عهدة. سجّلي ما تنفقينه منها، فيصل إليه. مصروفاتك الخاصة تبقى لكِ.`,`${esc(me)} sent you an allowance. Record what you spend from it and it reaches them. Your own spending stays yours.`):L(`أرسل لك ${esc(me)} عهدة. سجّل ما تنفقه منها، فيصل إليه. مصروفاتك الخاصة تبقى لك.`,`${esc(me)} sent you an allowance. Record what you spend from it and it reaches them. Your own spending stays yours.`)}</p>
+    <p style="margin:0;text-align:center;font-size:16px">${L(`${esc(me)} ${f?'أرسل لكِ':'أرسل لك'} عهدة.`,`${esc(me)} sent you an allowance.`)}</p>
+    <ol class="pmsteps" style="margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:6px;line-height:1.5">
+      <li>${f?L('ادخلي بحساب Google. مرة واحدة فقط.','Sign in with Google. Only once.'):L('ادخل بحساب Google. مرة واحدة فقط.','Sign in with Google. Only once.')}</li>
+      <li>${f?L('سجّلي كل ما تصرفينه من العهدة بزر «+».','Record everything you spend from it with «+».'):L('سجّل كل ما تصرفه من العهدة بزر «+».','Record everything you spend from it with «+».')}</li>
+      <li>${L(`يصل إلى ${esc(me)} وحده خلال ثوانٍ.`,`It reaches ${esc(me)} by itself within seconds.`)}</li></ol>
     <button class="btn full" data-act="pmGo">${f?L('ادخلي بحساب Google','Sign in with Google'):L('ادخل بحساب Google','Sign in with Google')}</button>
     ${PM.status?`<p class="note" style="margin:0;text-align:center;color:var(--bad)">${esc(PM.status)}</p>`:''}
-    <p class="note" style="margin:0;text-align:center">${L(`تُحفظ عهدتك في حسابك على Google Drive، ويُفتح لـ${esc(me)} فقط. لا يمر على أي خادم آخر، ولا يراه صاحب التطبيق.`,`Your allowance is kept in your own Google Drive and opened only to ${esc(me)}. It passes through no other server; the app maker cannot see it.`)}</p>
+    <p class="note" style="margin:0;text-align:center">🔒 ${f?L(`مصروفاتكِ الخاصة لا يراها أحد. والعهدة تُحفظ في Google Drive الخاص بكِ، ولا يراها إلا أنتِ و${esc(me)}.`,`Your own spending is seen by no one. The allowance is kept in your own Google Drive, seen only by you and ${esc(me)}.`):L(`مصروفاتك الخاصة لا يراها أحد. والعهدة تُحفظ في Google Drive الخاص بك، ولا يراها إلا أنت و${esc(me)}.`,`Your own spending is seen by no one. The allowance is kept in your own Google Drive, seen only by you and ${esc(me)}.`)}</p>
     <button class="btn ghost full" data-act="pmLeave">${L('ليس الآن','Not now')}</button></div>`;
   return dash?pmView(1):pmView()}
 function pmView(noCard){const st=PM.st,me=st.ownerName||L('صاحب الحساب','the account owner'),f=st.g==='f',left=PM.left(),un=(st.entries||[]).some(e=>e.phone&&!e.sent)||!!st.dz;
